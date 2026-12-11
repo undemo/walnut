@@ -45,6 +45,7 @@ leaf/
 ├── crates/
 │   ├── leaf-core/             领域类型：TextRange、BlockId、Diagnostic、FileChange。无 IO
 │   ├── leaf-tex/              编译：PreviewEngine trait，FullBuild 与 Live 两种实现，页面光栅化
+│   │   └── texpresso/        产品 C 引擎的固定上游版本、补丁系列、export.c 与构建脚本
 │   ├── leaf-synctex/          SyncTeX 解析，正向与反向查询
 │   ├── leaf-blocks/           tree-sitter-latex 分块，块 ID 协调（reconcile）
 │   ├── leaf-vcs/              gix：快照、里程碑、差异、读取历史版本
@@ -59,7 +60,7 @@ leaf/
 │   ├── agent/                 @leaf/agent：pi 集成，工具定义，补丁生成
 │   ├── bilingual/             @leaf/bilingual：对齐、增量翻译、术语表
 │   └── web/                   @leaf/web：验证期前端
-├── spikes/                    技术验证原型，不进入产品代码，P0 后只读
+├── spikes/                    技术验证原型，live2 只保留基准协议薄壳和实验
 ├── fixtures/
 │   ├── zh-thesis/             中文 ctex 论文，约 20 页，多文件，含图表公式与参考文献
 │   └── en-ieee/               英文 IEEEtran 论文，约 8 页
@@ -235,46 +236,65 @@ export const handlers = defineHandlers(methods, {
 
 ## 7. 预览管线
 
-### 引擎接口
+### 修订、输入与页事件
+
+PreviewService 为每次接受的工作区改动分配递增的项目修订 revision。两级引擎共用此修订。文档版本用于协作变基。打开项目和调试切换引擎也分配修订，使之前的任务失效。
 
 ```rust
-// crates/leaf-tex/src/engine.rs
-pub trait PreviewEngine: Send {
-    /// 把文件改动同步给引擎并产出新的预览帧。
-    /// 收到更新的请求时，调用方通过 cancel 令牌取消旧调用。
-    fn update(&mut self, changes: &[FileChange], cancel: &CancelToken) -> Result<PreviewFrame, TexError>;
-
-    /// 把指定页面光栅化为 PNG。
-    fn render_page(&self, page: PageRef, scale: f32) -> Result<Vec<u8>, TexError>;
-}
-
-pub struct PreviewFrame {
-    pub revision: u64,
-    pub pages: Vec<PageRef>,          // 每页：序号、尺寸、内容哈希
-    pub diagnostics: Vec<Diagnostic>,
-    pub sync: SyncIndex,              // 本次产物的 SyncTeX 索引
+// leaf-tex 接口示意
+trait PreviewEngine: Send {
+    fn update(&mut self, request: Update<'_>, cancel: &CancelToken,
+              on_page: &mut dyn FnMut(PageReady)) -> Result<PreviewFrame, TexError>;
+    fn render_page(&self, hash: &str, scale: f64) -> Result<Vec<u8>, TexError>;
 }
 ```
 
-两个实现：
+Update 含修订、从引擎已同步状态到目标状态的改动及可选的视口主页面号（从 1 开始）。浏览器随编辑附上页号，Rust 用编辑起点的字节偏移选择段落快照，无须额外传光标。没有页提示时按排版顺序发布。外部保存、增删子文件及图片变化也产生修订。取消和合并须补齐中间输入；Workspace 将宿主保存的文本转换为范围编辑。多个文本改动按顺序在同一进程组执行，最后一个改动确认后才对外发布该修订。修改的文本保存在会话内存中，创建候选或冷启动时写入隔离镜像。图片内容变化和文件删除须重新解析依赖，从最新工程重建。FullBuild 读取该修订已落盘的工程，如果编译期间发生改动则丢弃旧结果。
 
-| 实现 | 原理 | 用途 |
-|---|---|---|
-| `FullBuild` | Tectonic 完整编译；导言区预编译为 format 文件缓存；产出 PDF 后用 MuPDF 计算每页内容哈希 | P1 起可用；实时引擎不可用时作为回退；L2 收敛编译（交叉引用、参考文献） |
-| `Live` | 基于 TeXpresso：修改版 XeTeX 在排版过程中保留检查点，改动后从受影响位置之前的检查点恢复，只重排后续内容 | P2 起的默认引擎，前提是 P0 验证通过 |
+`PageReady { revision, page }` 是 Rust 有序回调，表示新图已可读取。终帧携带完整页表、诊断及引擎耗时。成功终帧确定总页数。FullBuild 输出本修订的辅助文件和诊断，故障兜底时可直接输出页面。源码错误返回诊断，取消和进程故障走错误通道。leaf-node 转换类型、在线程池运行阻塞调用并依序转发页事件和结束事件。
 
-### 变化页刷新
+### 两级调度
 
-预览帧只包含页面哈希列表。前端对比新旧列表，只请求哈希变了的页面图片。无论用哪个引擎，“只刷新变化的页”这个行为都由同一机制保证。
-
-### 调度
-
-```
-changed 事件 ─► 防抖 30ms ─► 取消在途 Live 更新 ─► Live.update ─► preview.frame（快速、可能含未收敛引用）
-                         └─► 防抖 1.5s ─► FullBuild（后台）  ─► preview.frame（收敛后的最终结果）
+```text
+工作区接受改动 → 分配修订 r → 取消旧定时器和在途任务
+  ├─ 立即调度 Live，只合并尚未处理的编辑
+  │    └─ 当前页 → 后续变化页 → 文末，各次发布 preview.frame(r, live)
+  └─ 停笔 → flush → FullBuild 多轮 → aux/bbl → 候选 Live2 会话从头排至文末
+        修订仍为 r → 原子提升候选会话并发布 converged → 回收旧交互进程组
+        新编辑先到 → 取消并回收候选会话 → 当前交互会话处理新输入
+  Live2 故障、退出或活动任务超时 → 直接以 FullBuild 页面兜底
 ```
 
-前端始终显示 `revision` 最大的帧。
+Live 的 Rust 会话管理修订、取消、段落快照和页事件，驱动独立的 TeXpresso/XeTeX 子进程。C 引擎沿用固定上游版本与 P0b 的最终补丁，额外支持候选会话启动时设置段落检查点，并在达到进程数上限抽稀时保留该检查点。共享内存传输 RGB/QOI，局部重画纯文字页。基准薄壳调用同一会话。构建使用 O2 和 glibc。
+
+FullBuild 复用 P1 的 Tectonic 和导言区缓存，隔离辅助文件，按工程需要运行 BibTeX 或 Biber，再排版至辅助文件稳定。辅助文件稳定后，从该修订一致的源码、图片及 aux/bbl 创建候选 Live2 会话，由它从头排到文末。启动时把最近的编辑文件和段落字节位置传给候选引擎，在首次读过段落前保存检查点，快照抽稀时保留它。候选页在本地暂存直到整篇成功。
+
+在工作区的一次串行操作内复核修订、切换活动会话并发布 converged，此后同页输入沿用该会话的引用编号和快照。旧会话在提升后首个当前页可读时开始后台回收，最长等待 32 ms。回收任务等待整个旧进程组退出。若新编辑先到，立即使候选失效并停止其排版，交互会话照常处理输入；后台完成候选进程组与临时产物的回收。下次停笔时再收敛。达到轮数上限仍未收敛时报告诊断。快速路径跳过 P1 的 350 ms 等待，后台等待值由阶段 2 连续打字与停笔实测确定。调试模式 full 仅调度 FullBuild。
+
+### 服务端合并与前端显示
+
+每个修订维护已发布页集合和最近好页。每次通知都是完整的可显示页表，首次打开可以从空表渐进增加。新标签通过 preview.current 读取相同的合并结果。
+
+| 当前修订的事件 | 页表处理 |
+|---|---|
+| 渐进页 | 图像可读后替换该页，其他页继续显示。 |
+| 首条 TeX 错误 | 立即停止本修订发布新页。错误终帧保留本修订已经发布的页，从首个未发布页起沿用最近好页。用 P1 的日志解析器生成 Diagnostic。普通未解析引用警告允许继续排版。 |
+| 同修订收敛终帧 | 完整且成功收敛时以实际变化的页原位更新引用等内容，此时才可移除已消失的尾页。遇错时两级共用已发布集合，旧 PDF、截短的终帧或后到的诊断均不能撤回好页。已因源码错误停止发布的修订等修正后在新修订恢复。 |
+| 取消或过期事件 | 服务端按最新请求修订丢弃，已收敛修订的迟到 live 事件也丢弃。 |
+
+服务端为同修订的每次发布递增 seq。浏览器按 (revision, seq) 接受通知和 preview.current 响应，拒绝同修订从 converged 回到 live。stage 表示调度阶段。正常的 live 和 converged 画面都由 Live2 渲染。Live2 故障期间允许直接用 FullBuild 的整篇图像兜底，即使所有页的哈希都变化。converged 的失败结果带诊断。错误期间新旧页交界可能缺行或重复，修复后按正常分页恢复。
+
+两引擎在同一原生倍率内计算 XXH3-128（种子 0），以 32 个小写十六进制字符表示。输入为宽、高（各 4 字节大端）及该倍率下白底无 alpha 的紧凑 RGB 像素。1×、2×、3× 分别以 72、144、216 dpi 光栅化，每页仅绘制一次。客户端打开或变更倍率时上报当前档位，服务端按已连接预览中的最高档位建会话。档位变化分配新修订并从最新源码和已收敛辅助文件重建。低倍率请求可缩小原生图。高倍率等待相应档位的新页，期间保留屏幕上的旧图。合并页表要持有各页可渲染的产物，在途请求结束后才可清理被替换的版本。前端按页号、哈希与倍率复用图片，只预加载并解码变化页，解码完成时再次核对目标哈希和倍率后原位换图，保留页面占位和滚动锚点。
+
+timings 的单位为毫秒。queueMs 从接受改动到本级任务开始，engineMs 从引擎调用到本次页事件或终帧，rasterMs 是其中已观测到的累计光栅化时间，totalMs 从接受改动到服务端发帧。日志按相同修订和阶段记录上述值，并记录恢复原因、收敛轮数和 HTTP 编码耗时。浏览器在本地时钟上单独测图片请求、解码和显示。
+
+### 崩溃恢复与内存
+
+EOF、异常退出或活动任务超时后，回收整个引擎进程组，释放未引用的临时目录及 /dev/shm 文件。保留已发布图像，FullBuild 立即兜底。用最新工程自动重建 Live，连续失败时退避。重建期间的新编辑保存在待提交的文件镜像中，冷启动有独立的取消令牌。若有待提交编辑，替代进程排出当前可见页后即可追平最新修订，连续输入期间也可重新发布快速帧。没有该页的事件时等待终帧。切换到 FullBuild 与关闭会话会取消重建。
+
+每个 Live2 会话的快照私有页预算默认 64 MiB（LEAF_SNAPSHOT_BUDGET_MIB），最多 32 个引擎进程。正文每次新页 shipout 后，在下一次有新读取记录时建检查点，尚未编辑过的段落可从附近恢复。已知编辑段落仍保留段首检查点。达到预算时优先保留光标前驱，按相邻快照间的物理页跨度、读取记录跨度依次选择淘汰项。回滚时立即停止活动分支，并唤醒要恢复的快照。失效的中间快照退出可推迟到首张替换页 shipout 后，期间计入同一预算，遇到进程退出或会话关闭即回收。
+
+当前页及前后邻页各最多缓存一张 8 MiB 原始图。低配目标为 4 核、8 GB，docker/compose.lowend.yaml 将容器限定在 CPU 0、1，配额 2 CPU、内存 2 GiB、无交换。常规档由操作系统调度。记录交互 Live2 进程组（含被重新托管的快照）、候选 Live2 进程组和同时运行的 FullBuild 等预览进程，总 PSS ≤1.5 GB；另列共享内存文件大小、峰值及 OOM 计数。[P0b 内存与风险](../spikes/p0b-live2.md)
 
 ## 8. 定位：SyncTeX 与锚点
 

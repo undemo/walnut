@@ -1,10 +1,5 @@
 import { expect, it } from "vitest";
-import {
-	byteOffset,
-	Cancellation,
-	NativeFullBuild,
-	utf16Offset,
-} from "./index.ts";
+import { byteOffset, Cancellation, NativeBuild, utf16Offset } from "./index.ts";
 
 it("converts UTF-16 offsets and preserves invalid offset codes", () => {
 	expect(byteOffset("中🙂", 3)).toBe(7);
@@ -15,10 +10,11 @@ it("converts UTF-16 offsets and preserves invalid offset codes", () => {
 });
 
 it("cancels a superseded build on the native worker", async () => {
-	const engine = new NativeFullBuild("fixtures/zh-thesis"),
-		token = new Cancellation();
+	const token = new Cancellation();
 	token.cancel();
-	await expect(engine.update(token)).rejects.toMatchObject({
+	await expect(
+		NativeBuild.run("fixtures/zh-thesis", 1, 72, false, token),
+	).rejects.toMatchObject({
 		code: "Cancelled",
 	});
 });

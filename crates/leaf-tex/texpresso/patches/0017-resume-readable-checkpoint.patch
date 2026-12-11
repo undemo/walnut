@@ -1,0 +1,25 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -1120,8 +1120,10 @@
+ static void discard_suffix(fz_context *ctx, struct tex_engine *self, int trace)
+ {
+   int top = self->process_count - 1;
+-  for (int i = top; i >= 0 && self->processes[i].trace_len > trace; i--) {
++  for (int i = top; i >= 0; i--) {
+     process_t *p = &self->processes[i];
++    /* A killed worker at exactly the target trace cannot resume. */
++    if (p->fd >= 0 && p->trace_len <= trace) break;
+     /* Stop the active branch and unblock the retained parent's waitpid.
+      * Park intermediate checkpoints until rendering can proceed on that parent. */
+     if (i < top && i > 0 && self->processes[i-1].trace_len > trace && p->fd >= 0) {
+@@ -1522,6 +1524,10 @@
+   // No transaction opened: legitimate when begin was a no-op (no worker).
+   if (trace_len == NOT_IN_TRANSACTION)
+     return;
++
++  /* The frontend records the first open before supplying any file bytes.
++   * An unopened include cannot have stale data buffered in the worker. */
++  if (e->seen < 0) return;
+ 
+   if (e->seen < changed && trace_len == get_process(self)->trace_len)
+   {

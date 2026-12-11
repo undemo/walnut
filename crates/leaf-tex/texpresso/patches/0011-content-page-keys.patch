@@ -1,0 +1,23 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1190,3 +1190,4 @@
+ #include "leaf_tiles.h"
++#include "leaf_hash.h"
+ 
+ static void write_raw_rgb(fz_context *ctx, const fz_pixmap *pix, const char *path)
+@@ -1237,12 +1238,10 @@
+   char hash[64];
+   if (raw) write_raw_rgb(ctx, pix, path);
+   long long written = monotonic_ns();
+   if (qoi) {
+-    XXH128_hash_t id = XXH3_128bits(pix->samples, (size_t)pix->stride * pix->h);
+-    snprintf(hash, sizeof(hash), "%dx%d-%016llx%016llx", pix->w, pix->h,
+-             (unsigned long long)id.high64, (unsigned long long)id.low64);
++    leaf_page_key(ctx, pix, hash, sizeof hash);
+     if (raw) {
+-      printf("[\"leaf-pixels\",%d,%lld,%lld,%lld,%lld,\"%s\"]\n", page + 1,
+-             start, listed, raster, written, hash);
++      printf("[\"leaf-pixels\",%d,%lld,%lld,%lld,%lld,\"%s\",%lld]\n", page + 1,
++             start, listed, raster, written, hash, monotonic_ns());
+       fflush(stdout);
+     }

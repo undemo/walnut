@@ -16,6 +16,7 @@ import {
 	update,
 } from "@leaf/protocol";
 import { basicSetup } from "codemirror";
+import { mathPreview } from "./math.ts";
 /** Keep pending changes alive when the user switches source files. */
 export class DocumentSession {
 	readonly view: EditorView;
@@ -25,12 +26,14 @@ export class DocumentSession {
 		state: DocState,
 		private rpc: RpcClient,
 		private fault: (message: string) => void,
+		private visiblePage: () => number | undefined,
 	) {
 		this.view = new EditorView({
 			state: EditorState.create({
 				doc: state.text,
 				extensions: [
 					basicSetup,
+					mathPreview,
 					EditorView.lineWrapping,
 					StreamLanguage.define(stex),
 					collab({
@@ -69,6 +72,7 @@ export class DocumentSession {
 			await this.rpc.call("doc.push", {
 				path: this.path,
 				version: getSyncedVersion(state),
+				visiblePage: this.visiblePage(),
 				updates,
 			});
 			this.sending = false;

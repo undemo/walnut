@@ -20,17 +20,27 @@ export const diagnostic = z.object({
 	raw: z.string(),
 });
 export type Diagnostic = z.infer<typeof diagnostic>;
-export const frame = z.object({
+export const previewPage = z.object({
+	index: z.number().int().positive(),
+	width: z.number().positive(),
+	height: z.number().positive(),
+	hash: z.string().regex(/^[0-9a-f]{32}$/),
+});
+export type PreviewPage = z.infer<typeof previewPage>;
+export const rawFrame = z.object({
 	revision: z.number().int().nonnegative(),
-	pages: z.array(
-		z.object({
-			index: z.number().int().positive(),
-			width: z.number().positive(),
-			height: z.number().positive(),
-			hash: z.string().regex(/^[0-9a-f]{64}$/),
-		}),
-	),
+	pages: z.array(previewPage),
 	diagnostics: z.array(diagnostic),
+});
+export const frame = rawFrame.extend({
+	seq: z.number().int().nonnegative(),
+	stage: z.enum(["live", "converged"]),
+	timings: z.object({
+		queueMs: z.number().nonnegative(),
+		engineMs: z.number().nonnegative(),
+		totalMs: z.number().nonnegative(),
+		rasterMs: z.number().nonnegative().optional(),
+	}),
 });
 export type PreviewFrame = z.infer<typeof frame>;
 export const version = z.number().int().nonnegative();
@@ -44,6 +54,7 @@ export const push = z.object({
 	path: filePath,
 	version,
 	updates: z.array(update).min(1),
+	visiblePage: z.number().int().positive().optional(),
 });
 export const changed = push.extend({
 	origin: z.enum(["user", "external", "agent", "translator", "history"]),

@@ -17,6 +17,14 @@ export const methods = {
 	"doc.open": method(z.object({ path: filePath }), state),
 	"doc.push": method(push, z.object({ accepted: z.boolean() })),
 	"preview.current": method(empty, frame.nullable()),
+	"preview.setEngine": method(
+		z.object({ engine: z.enum(["live", "full"]) }),
+		empty,
+	),
+	"preview.setScale": method(
+		z.object({ scale: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
+		empty,
+	),
 };
 export const notifications = {
 	"doc.updates": changed,

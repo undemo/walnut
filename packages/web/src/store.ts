@@ -29,11 +29,23 @@ export class WorkspaceView {
 		{ ready: Promise<DocumentSession>; close: () => void }
 	>();
 	private focus = 0;
+	visiblePage: () => number | undefined = () => undefined;
+	matches(index: number, hash: string) {
+		return this.store
+			.getState()
+			.frame?.pages.some((p) => p.index === index && p.hash === hash);
+	}
+	requested(index: number, hash: string, scale: number) {
+		const f = this.store.getState().frame;
+		this.note(
+			`PNG #${f?.revision}.${f?.seq} · 第 ${index} 页 · ${scale}× · ${hash.slice(0, 8)}`,
+		);
+	}
 	constructor(readonly rpc: RpcClient) {}
 	note(message: string) {
 		this.store.setState((s) => ({ log: [message, ...s.log].slice(0, 80) }));
 	}
-	private fault = (error: unknown) =>
+	readonly fault = (error: unknown) =>
 		this.store.setState({ error: String(error) });
 	private load(path: FilePath) {
 		const queue: DocUpdates[] = [];
@@ -47,7 +59,9 @@ export class WorkspaceView {
 		const ready = this.rpc
 			.call("doc.open", { path })
 			.then((state) => {
-				session = new DocumentSession(path, state, this.rpc, this.fault);
+				session = new DocumentSession(path, state, this.rpc, this.fault, () =>
+					this.visiblePage(),
+				);
 				if (closed) {
 					session.view.destroy();
 					throw new Error("文件已移除");
@@ -83,11 +97,23 @@ export class WorkspaceView {
 		}
 	}
 	private show = (frame: PreviewFrame) => {
-		if ((this.store.getState().frame?.revision ?? -1) >= frame.revision) return;
-		this.store.setState({ frame });
-		this.note(
-			`preview.frame #${frame.revision} · ${Math.round(performance.now())} ms`,
-		);
+		const previous = this.store.getState().frame;
+		if (
+			previous &&
+			(previous.revision > frame.revision ||
+				(previous.revision === frame.revision &&
+					(previous.seq >= frame.seq ||
+						(previous.stage === "converged" && frame.stage === "live"))))
+		)
+			return;
+		const t = frame.timings;
+		const raster =
+			t.rasterMs === undefined ? "" : ` · 光栅 ${t.rasterMs.toFixed(1)}`;
+		const entry = `#${frame.revision}.${frame.seq} ${frame.stage} · 总计 ${t.totalMs.toFixed(1)} ms · 排队 ${t.queueMs.toFixed(1)} · 引擎 ${t.engineMs.toFixed(1)}${raster}`;
+		this.store.setState((s) => ({
+			frame,
+			log: [entry, ...s.log].slice(0, 80),
+		}));
 	};
 	private async refresh(removed: FilePath[]) {
 		for (const path of removed) {

@@ -6,12 +6,12 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { frame } from "../../packages/protocol/src/index.ts";
 
-export const output = "out/p1";
+export const output = "out/p2";
 export const chapter = "sections/study4.tex";
 export const desktop = { width: 1500, height: 960 };
 
 /** Read the launch URL from the same executable that just dev runs. */
-export function startServer(project, cache) {
+export function startServer(project, cache, onLog) {
 	const started = performance.now();
 	const child = spawn(
 		process.execPath,
@@ -26,7 +26,10 @@ export function startServer(project, cache) {
 	const address = new Promise((resolve) =>
 		lines.on("line", (line) => {
 			if (line.startsWith("http://")) resolve(new URL(line));
-			else console.log(line);
+			else {
+				if (onLog && line.startsWith("{")) onLog(JSON.parse(line));
+				console.log(line);
+			}
 		}),
 	);
 	const ready = Promise.race([
@@ -36,6 +39,7 @@ export function startServer(project, cache) {
 		}),
 	]);
 	return {
+		pid: child.pid,
 		started,
 		ready,
 		async close() {

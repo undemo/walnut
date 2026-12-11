@@ -1,5 +1,5 @@
 /* Verify delivered RGB samples or save a QOI page as an acceptance PNG. */
-#include <openssl/evp.h>
+#include <mupdf/fitz.h>
 #include <png.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,14 +58,15 @@ int main(int argc, char **argv)
         }
         int ok;
         if (digest) {
-            unsigned char hash[EVP_MAX_MD_SIZE];
-            unsigned length;
-            ok = EVP_Digest(rgb, PNG_IMAGE_SIZE(png), hash, &length, EVP_sha256(), NULL);
-            if (ok) {
-                printf("%ux%u-", png.width, png.height);
-                for (unsigned i = 0; i < length; i++) printf("%02x", hash[i]);
-                putchar('\n');
-            }
+            unsigned char hash[32];
+            fz_sha256 state;
+            fz_sha256_init(&state);
+            fz_sha256_update(&state, rgb, PNG_IMAGE_SIZE(png));
+            fz_sha256_final(&state, hash);
+            printf("%ux%u-", png.width, png.height);
+            for (size_t i = 0; i < sizeof hash; i++) printf("%02x", hash[i]);
+            putchar('\n');
+            ok = 1;
         } else {
             ok = png_image_write_to_file(&png, argv[++arg], 0, rgb, 0, NULL);
         }

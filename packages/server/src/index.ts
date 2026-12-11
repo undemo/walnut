@@ -1,7 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer, type Server } from "node:http";
-import { NativeFullBuild } from "@leaf/native";
 import { defineHandlers, type Notice, type Payload } from "@leaf/protocol";
 import { type Logger, pino } from "pino";
 import { WebSocket, WebSocketServer } from "ws";
@@ -9,29 +8,26 @@ import { docHandlers } from "./handlers/doc.ts";
 import { fsHandlers } from "./handlers/fs.ts";
 import { previewHandlers } from "./handlers/preview.ts";
 import { projectHandlers } from "./handlers/project.ts";
+import { nativeEngines } from "./services/engines.ts";
 import { PreviewService } from "./services/preview.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
 /** Serve a single project until the caller closes its listening socket. */
-export async function serve(root: string, port = 0, host = "127.0.0.1") {
+export async function serve(
+	root: string,
+	port = 0,
+	host = "127.0.0.1",
+	previewDelay?: number,
+) {
 	const log = pino(),
 		workspace = new Workspace(root),
 		ws = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
-	const preview = attachWorkspace(workspace, ws, log);
-	const dispatch = dispatcher(
-		defineHandlers({
-			...projectHandlers(workspace),
-			...docHandlers(workspace),
-			...fsHandlers(workspace),
-			...previewHandlers(preview),
-		}),
-		log,
-	);
+	const preview = attachWorkspace(workspace, ws, log, previewDelay);
 	const access = { token: randomBytes(32).toString("hex"), origin: "" };
 	const server = createServer(httpHandler(access, preview, log));
-	attachRpc(server, ws, access, dispatch, log);
+	attachRpc(server, ws, access, connection(workspace, preview, log), log);
 	server.listen(port, host);
 	await once(server, "listening");
 	const address = server.address();
@@ -40,20 +36,40 @@ export async function serve(root: string, port = 0, host = "127.0.0.1") {
 	access.origin = `http://127.0.0.1:${address.port}`;
 	return {
 		url: new URL(`/?token=${access.token}`, access.origin),
-		close: () => {
+		close: async () => {
 			for (const client of ws.clients) client.terminate();
 			ws.close();
 			workspace.close();
-			preview.close();
 			server.close();
+			await preview.close();
 		},
 	};
 }
 
+function connection(
+	workspace: Workspace,
+	preview: PreviewService,
+	log: Logger,
+) {
+	return (client: WebSocket) => {
+		const key = Symbol();
+		client.once("close", () => preview.setScale(key, undefined));
+		return dispatcher(
+			defineHandlers({
+				...projectHandlers(workspace),
+				...docHandlers(workspace),
+				...fsHandlers(workspace),
+				...previewHandlers(preview, key),
+			}),
+			log,
+		);
+	};
+}
 function attachWorkspace(
 	workspace: Workspace,
 	ws: WebSocketServer,
 	log: Logger,
+	delay?: number,
 ) {
 	const broadcast = <K extends Notice>(method: K, params: Payload<K>) => {
 		const msg = JSON.stringify({ jsonrpc: "2.0", method, params });
@@ -62,20 +78,14 @@ function attachWorkspace(
 	};
 	const preview = new PreviewService(
 		workspace,
-		new NativeFullBuild(workspace.root),
+		nativeEngines,
 		log,
 		(value) => broadcast("preview.frame", value),
+		delay,
 	);
 	workspace.on("change", (v) => {
-		log.info(
-			{
-				traceId: randomUUID(),
-				path: v.path,
-				origin: v.origin,
-				version: v.version,
-			},
-			"doc.updates",
-		);
+		const { path, origin, version } = v;
+		log.info({ traceId: randomUUID(), path, origin, version }, "doc.updates");
 		broadcast("doc.updates", v);
 	});
 	workspace.on("files", (v, source) => {
@@ -92,7 +102,7 @@ function attachRpc(
 	server: Server,
 	ws: WebSocketServer,
 	access: Access,
-	dispatch: ReturnType<typeof dispatcher>,
+	connect: (client: WebSocket) => ReturnType<typeof dispatcher>,
 	log: Logger,
 ) {
 	server.on("upgrade", (req, socket, head) => {
@@ -102,6 +112,7 @@ function attachRpc(
 			return;
 		}
 		ws.handleUpgrade(req, socket, head, (client) => {
+			const dispatch = connect(client);
 			client.on("error", (err) => log.warn({ err }, "WebSocket"));
 			client.on("message", async (message) => {
 				const reply = await dispatch(message.toString());

@@ -5,8 +5,16 @@ const binding: typeof import("./binding.d.ts") = createRequire(import.meta.url)(
 );
 export const {
 	Cancellation,
-	NativeFullBuild,
+	NativeLive,
+	NativeBuild,
 	ProjectWatcher,
 	byteOffset,
 	utf16Offset,
 } = binding;
+
+export type {
+	NativeCandidate,
+	NativeImage,
+	NativePacket,
+	NativeSource,
+} from "./binding.d.ts";

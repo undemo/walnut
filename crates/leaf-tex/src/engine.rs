@@ -1,9 +1,9 @@
-use crate::{CancelToken, TexError, diagnostics, format, pages};
+use crate::{CancelToken, TexError, format, pages};
 use leaf_core::{Diagnostic, FileChange};
 pub use pages::PageRef;
 use serde::Serialize;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -16,6 +16,14 @@ pub struct PreviewFrame {
     pub diagnostics: Vec<Diagnostic>,
 }
 
+/// Project and document revisions are separate. One request applies an atomic project edit.
+pub struct Update<'a> {
+    pub revision: u32,
+    pub changes: &'a [FileChange],
+    pub external: &'a [String],
+    pub visible_page: usize,
+}
+
 /// Compile workspace source and render immutable page references.
 pub trait PreviewEngine: Send {
     /// # Errors
@@ -25,15 +33,30 @@ pub trait PreviewEngine: Send {
         changes: &[FileChange],
         cancel: &CancelToken,
     ) -> Result<PreviewFrame, TexError>;
+    /// Deliver a progressive revision. Full builds publish only their final frame.
+    /// # Errors
+    /// Returns cancellation, file or renderer failures.
+    fn update_progressive(
+        &mut self,
+        request: &Update<'_>,
+        cancel: &CancelToken,
+        _on_page: &mut dyn FnMut(u32, &PageRef),
+    ) -> Result<PreviewFrame, TexError> {
+        let mut frame = self.update(request.changes, cancel)?;
+        frame.revision = request.revision;
+        Ok(frame)
+    }
+
     /// # Errors
     /// Returns an error for unknown hashes, invalid scale or renderer failures.
     fn render_page(&self, hash: &str, scale: f64) -> Result<Vec<u8>, TexError>;
 }
 
 pub struct FullBuild {
-    root: PathBuf,
-    frame: PreviewFrame,
-    pdf: Option<TempDir>,
+    pub(super) root: PathBuf,
+    pub(super) frame: PreviewFrame,
+    dpi: u16,
+    vector_keys: HashMap<String, String>,
     images: TempDir,
 }
 
@@ -41,10 +64,19 @@ impl FullBuild {
     /// # Errors
     /// Requires a readable project and writable temporary directory.
     pub fn new(root: &Path) -> Result<Self, TexError> {
+        Self::at_density(root, 72)
+    }
+
+    /// Open a full build whose page keys describe native pixels at the chosen density.
+    /// # Errors
+    /// Returns an error for unsupported densities or inaccessible paths.
+    pub fn at_density(root: &Path, dpi: u16) -> Result<Self, TexError> {
+        crate::check_density(dpi)?;
         Ok(Self {
             root: root.canonicalize()?,
             images: tempfile::tempdir()?,
-            pdf: None,
+            dpi,
+            vector_keys: HashMap::new(),
             frame: PreviewFrame {
                 revision: 0,
                 pages: vec![],
@@ -58,7 +90,7 @@ impl FullBuild {
         for entry in fs::read_dir(self.images.path())? {
             let entry = entry?;
             let name = entry.file_name();
-            if let Some((hash, _)) = name.to_str().and_then(|name| name.split_once('-'))
+            if let Some(hash) = name.to_str()
                 && !hashes.contains(hash)
             {
                 fs::remove_file(entry.path())?;
@@ -67,16 +99,29 @@ impl FullBuild {
         Ok(())
     }
 
-    fn build(&mut self, cancel: &CancelToken) -> Result<(), TexError> {
+    pub(super) fn compile_pdf(&self, cancel: &CancelToken) -> Result<(TempDir, String), TexError> {
         let build = tempfile::tempdir()?;
         let source = fs::read_to_string(self.root.join("main.tex"))?;
         let log = format::compile(&source, &self.root, build.path(), cancel)?;
-        let pages = pages::inspect(build.path(), cancel)?;
+        Ok((build, log))
+    }
+
+    pub(super) fn inspect_pdf(
+        &mut self,
+        build: &Path,
+        cancel: &CancelToken,
+    ) -> Result<(), TexError> {
+        let (pages, keys) = pages::inspect(
+            build,
+            self.images.path(),
+            &self.vector_keys,
+            self.dpi,
+            cancel,
+        )?;
         cancel.check()?;
         self.prune_images(&pages)?;
-        self.pdf = Some(build);
+        self.vector_keys = keys;
         self.frame.pages = pages;
-        self.frame.diagnostics = diagnostics::parse(&log, &self.root);
         Ok(())
     }
 }
@@ -89,23 +134,7 @@ impl PreviewEngine for FullBuild {
         _changes: &[FileChange],
         cancel: &CancelToken,
     ) -> Result<PreviewFrame, TexError> {
-        match self.build(cancel) {
-            Err(TexError::Compiler(log)) => {
-                self.frame.diagnostics = diagnostics::parse(&log, &self.root);
-                if self.frame.diagnostics.is_empty() {
-                    self.frame.diagnostics.push(Diagnostic {
-                        severity: "error",
-                        path: "main.tex".into(),
-                        line: 1,
-                        message: log.trim().into(),
-                        raw: log,
-                    });
-                }
-            }
-            result => result?,
-        }
-        self.frame.revision += 1;
-        Ok(self.frame.clone())
+        Ok(self.converge(self.frame.revision + 1, true, cancel)?.frame)
     }
 
     fn render_page(&self, hash: &str, scale: f64) -> Result<Vec<u8>, TexError> {
@@ -115,23 +144,7 @@ impl PreviewEngine for FullBuild {
             .iter()
             .find(|page| page.hash == hash)
             .ok_or(TexError::PageUnavailable)?;
-        let build = self.pdf.as_ref().ok_or(TexError::PageUnavailable)?;
-        // Bound the working pixmap before handing its dimensions to MuPDF.
-        if !scale.is_finite()
-            || scale <= 0.0
-            || page.width * page.height * scale * scale > 32_000_000.0
-        {
-            return Err(TexError::InvalidScale);
-        }
-        // Keep the three browser density tiers on disk; other requested scales are one-off.
-        if !matches!(scale, 1.0 | 2.0 | 3.0) {
-            return pages::render(build.path(), page.index, scale);
-        }
-        let file = self.images.path().join(format!("{hash}-{scale}.png"));
-        if !file.exists() {
-            fs::write(&file, pages::render(build.path(), page.index, scale)?)?;
-        }
-        Ok(fs::read(file)?)
+        crate::raster::png(&self.images.path().join(hash), page, self.dpi, scale)
     }
 }
 

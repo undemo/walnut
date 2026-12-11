@@ -87,12 +87,24 @@ nav button:hover {
 	background: #d9dedb;
 	padding: 12px;
 }
-.pages img {
+.sheet {
 	display: block;
 	width: 100%;
 	height: auto;
+	background: white;
 	margin: 0 auto 12px;
 	box-shadow: 0 1px 4px #0003;
+}
+.sheet img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.math-preview {
+	cursor: text;
+}
+.math-preview .katex-display {
+	margin: 0.25em 0;
 }
 footer {
 	background: white;

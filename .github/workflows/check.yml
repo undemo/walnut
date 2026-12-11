@@ -3,8 +3,19 @@ on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-24.04-arm
+    env:
+      COMPOSE_PROJECT_NAME: leaf-ci
     steps:
       - uses: actions/checkout@v4
       - run: scripts/dev just setup
       - run: scripts/dev just lint
-      - run: scripts/dev just test
+      - id: tests
+        run: scripts/dev just test
+      - run: scripts/dev just bench-ci normal
+      - if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
+        run: COMPOSE_FILE="$PWD/docker/compose.yaml:$PWD/docker/compose.lowend.yaml" scripts/dev just bench-ci lowend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leaf-bench
+          path: out/p2/bench

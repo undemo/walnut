@@ -15,3 +15,4 @@ RUN curl --retry 3 -fsSL https://registry.npmjs.org/node-linux-arm64/-/node-linu
 RUN mkdir -p /opt/pnpm && curl --retry 3 -fsSL https://registry.npmjs.org/pnpm/-/pnpm-${PNPM_VERSION}.tgz | tar -xz -C /opt/pnpm --strip-components=1 && ln -s /opt/pnpm/bin/pnpm.cjs /usr/local/bin/pnpm && pnpm --version
 RUN apt-get update && apt-get install -y --no-install-recommends mupdf-tools=1.21.1+ds2-1+deb12u1 chromium=156.0.8078.129-1~deb12u1 && rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends libxxhash-dev=0.8.1-1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends biber=2.18-1 texlive-bibtex-extra=2022.20230122-4 && rm -rf /var/lib/apt/lists/*

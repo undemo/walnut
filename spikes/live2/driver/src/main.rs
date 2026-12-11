@@ -1,97 +1,153 @@
-mod engine;
-mod pages;
-mod source;
-
+//! Translate the historical benchmark's JSON lines to the product Live2 session.
 use anyhow::{Context, Result, ensure};
-use engine::{Engine, now};
-use serde_json::Value;
-use source::Sources;
+use leaf_core::{FileChange, TextRange};
+use leaf_tex::live::{Live, LiveEvent, LivePage};
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::{
     env,
     io::{self, BufRead},
     path::Path,
-    process::Command,
     sync::mpsc,
     thread,
+    time::Duration,
 };
 
-pub(crate) enum Message {
-    Request(i64, Value),
-    Engine(Vec<Value>),
-    Quit,
+#[derive(Deserialize)]
+struct Request {
+    op: String,
+    #[serde(default)]
+    path: String,
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    from: usize,
+    #[serde(default)]
+    to: usize,
+    #[serde(default)]
+    visible: usize,
+    dpi: Option<u16>,
+    cursor: Option<usize>,
 }
-
-fn read_requests(tx: &mpsc::Sender<Result<Message>>) -> Result<()> {
-    for line in io::stdin().lock().lines() {
-        let line = line?;
-        let stamp = now();
-        let request: Value = serde_json::from_str(&line)?;
-        if request["op"] == "quit" {
-            break;
-        }
-        tx.send(Ok(Message::Request(stamp, request)))?;
-    }
-    tx.send(Ok(Message::Quit))?;
-    Ok(())
+fn page(p: &LivePage) -> Value {
+    let path = p.image();
+    let fmt = path.extension().and_then(|s| s.to_str()).unwrap_or("qoi");
+    json!({"index":p.page.index,"hash":p.page.hash,"image":path,"format":fmt,fmt:path})
 }
-
-fn serve(root: &Path, tmp: &Path) -> Result<()> {
-    let (tx, rx) = mpsc::channel();
-    let input = tx.clone();
-    thread::spawn(move || {
-        if let Err(e) = read_requests(&input) {
-            let _ = input.send(Err(e));
-        }
-    });
-    let mut sources = Sources::default();
-    let mut engine: Option<Engine> = None;
-    for msg in rx {
-        match msg? {
-            Message::Quit => break,
-            Message::Request(stamp, mut request) => {
-                let source = sources.apply(root, &mut request, engine.is_none())?;
-                let dpi = request.get("dpi").map_or_else(
-                    || Ok(engine.as_ref().map_or(72, |e| e.dpi)),
-                    |v| v.as_u64().context("invalid dpi"),
-                )?;
-                ensure!(matches!(dpi, 72 | 144), "unsupported dpi");
-                let visible = request.get("visible").map_or(Ok(0), |v| {
-                    v.as_u64()
-                        .filter(|p| *p > 0 && i32::try_from(*p).is_ok())
-                        .context("invalid visible page")
-                })?;
-                if let Some(engine) = engine.as_mut() {
-                    ensure!(engine.dpi == dpi, "dpi must be constant within a session");
-                    engine.change(&request, source, visible, stamp)?;
-                } else {
-                    engine = Some(Engine::start(root, tmp, visible, dpi, stamp, tx.clone())?);
+fn emit(e: LiveEvent) {
+    match e {
+        LiveEvent::Cancelled(r) => println!("{}", json!({"event":"cancelled","revision":r})),
+        LiveEvent::Fault { message, .. } => eprintln!("{message}"),
+        LiveEvent::Page {
+            revision,
+            page: p,
+            visible,
+            changed,
+        } => {
+            let mut v = page(&p);
+            v["page"] = json!(p.page.index);
+            v["revision"] = json!(revision);
+            for (send, event) in [(visible, "visible"), (changed, "page")] {
+                if send {
+                    v["event"] = json!(event);
+                    println!("{v}");
                 }
             }
-            Message::Engine(event) => engine
-                .as_mut()
-                .context("engine event before open")?
-                .event(&event)?,
+        }
+        LiveEvent::Frame {
+            frame,
+            pages,
+            changed,
+            trace,
+            rasterized,
+        } => {
+            println!(
+                "{}",
+                json!({"event":"frame","revision":frame.revision,"diagnostics":frame.diagnostics,
+                "pages":pages.iter().map(page).collect::<Vec<_>>(),"changed":changed,"timings":{"trace":trace,"rasterized":rasterized}})
+            );
+        }
+    }
+}
+fn apply(live: &mut Live, rev: u32, r: &Request) -> Result<()> {
+    match r.op.as_str() {
+        "open" => live.set_source(rev, &r.path, &r.text, r.visible, r.cursor)?,
+        "change" => live.submit_edit(
+            rev,
+            &FileChange {
+                path: r.path.clone(),
+                range: TextRange {
+                    from: r.from,
+                    to: r.to,
+                },
+                insert: r.text.clone(),
+            },
+            r.visible,
+            r.cursor,
+        )?,
+        _ => anyhow::bail!("unknown request"),
+    }
+    Ok(())
+}
+fn serve(root: &Path, rx: &mpsc::Receiver<io::Result<String>>) -> Result<()> {
+    let first: Request = serde_json::from_str(&rx.recv()??)?;
+    if first.op == "quit" {
+        return Ok(());
+    }
+    let dpi = first.dpi.unwrap_or(72);
+    let mut live = Live::new(root, dpi)?;
+    apply(&mut live, 1, &first)?;
+    stream(&mut live, dpi, rx)
+}
+fn stream(live: &mut Live, dpi: u16, rx: &mpsc::Receiver<io::Result<String>>) -> Result<()> {
+    let mut revision = 1;
+    let mut idle = false;
+    loop {
+        let wait = if idle {
+            Duration::from_millis(5)
+        } else {
+            Duration::ZERO
+        };
+        match rx.recv_timeout(wait) {
+            Ok(message) => {
+                let req: Request = serde_json::from_str(&message?)?;
+                if req.op == "quit" {
+                    break;
+                }
+                ensure!(
+                    req.dpi.unwrap_or(dpi) == dpi,
+                    "density changed in one session"
+                );
+                idle = false;
+                revision += 1;
+                apply(live, revision, &req)?;
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+        let wait = if idle {
+            Duration::ZERO
+        } else {
+            Duration::from_micros(500)
+        };
+        if let Some(event) = live.poll(wait)? {
+            idle = matches!(event, LiveEvent::Frame { .. });
+            emit(event);
         }
     }
     Ok(())
 }
-
 fn main() -> Result<()> {
-    let args: Vec<_> = env::args_os().skip(1).collect();
-    let [project, _output] = args.as_slice() else {
-        anyhow::bail!("usage: leaf-live PROJECT OUTPUT");
-    };
-    let tmp = tempfile::tempdir()?;
-    let root = tmp.path().join("paper");
-    ensure!(
-        Command::new("cp")
-            .arg("-RL")
-            .arg("--")
-            .arg(project)
-            .arg(&root)
-            .status()?
-            .success(),
-        "copy project"
-    );
-    serve(&root, tmp.path())
+    let root = env::args_os()
+        .nth(1)
+        .context("usage: leaf-live PROJECT OUTPUT")?;
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        for line in io::stdin().lock().lines() {
+            if tx.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    serve(Path::new(&root), &rx)
 }

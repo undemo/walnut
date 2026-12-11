@@ -1,7 +1,7 @@
 use crate::{CancelToken, TexError, command::run};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{fs, path::Path};
+use std::{collections::HashMap, fs, path::Path};
 
 #[derive(Clone, Serialize)]
 pub struct PageRef {
@@ -18,7 +18,53 @@ fn dimension(svg: &str, name: &str) -> Result<f64, TexError> {
         .ok_or_else(|| TexError::Render(format!("missing SVG {name}")))
 }
 
-pub fn inspect(build: &Path, cancel: &CancelToken) -> Result<Vec<PageRef>, TexError> {
+type PageKeys = HashMap<String, String>;
+
+fn pixel_key(
+    build: &Path,
+    captures: &Path,
+    index: usize,
+    dpi: u16,
+    cancel: &CancelToken,
+) -> Result<String, TexError> {
+    run(
+        "mutool",
+        &[
+            "draw",
+            "-q",
+            "-r",
+            &dpi.to_string(),
+            "-F",
+            "ppm",
+            "-o",
+            "identity.ppm",
+            "main.pdf",
+            &index.to_string(),
+        ],
+        build,
+        cancel,
+    )?;
+    let path = build.join("identity.ppm");
+    let rgb = image::open(&path)
+        .map_err(|e| TexError::Render(e.to_string()))?
+        .into_rgb8();
+
+    let mut hasher = xxhash_rust::xxh3::Xxh3::new();
+    hasher.update(&rgb.width().to_be_bytes());
+    hasher.update(&rgb.height().to_be_bytes());
+    hasher.update(rgb.as_raw());
+    let key = format!("{:032x}", hasher.digest128());
+    fs::rename(path, captures.join(&key))?;
+    Ok(key)
+}
+
+pub fn inspect(
+    build: &Path,
+    captures: &Path,
+    previous: &PageKeys,
+    dpi: u16,
+    cancel: &CancelToken,
+) -> Result<(Vec<PageRef>, PageKeys), TexError> {
     run(
         "mutool",
         &["draw", "-q", "-F", "svg", "-o", "page-%d.svg", "main.pdf"],
@@ -26,6 +72,7 @@ pub fn inspect(build: &Path, cancel: &CancelToken) -> Result<Vec<PageRef>, TexEr
         cancel,
     )?;
     let mut pages = Vec::new();
+    let mut keys = PageKeys::new();
     for index in 1.. {
         cancel.check()?;
         let path = build.join(format!("page-{index}.svg"));
@@ -33,7 +80,12 @@ pub fn inspect(build: &Path, cancel: &CancelToken) -> Result<Vec<PageRef>, TexEr
             break;
         }
         let svg = fs::read_to_string(&path)?;
-        let hash = format!("{:x}", Sha256::digest(svg.as_bytes()));
+        let vector = format!("{:x}", Sha256::digest(svg.as_bytes()));
+        let hash = match previous.get(&vector).or_else(|| keys.get(&vector)) {
+            Some(key) => key.clone(),
+            None => pixel_key(build, captures, index, dpi, cancel)?,
+        };
+        keys.insert(vector, hash.clone());
         pages.push(PageRef {
             index,
             hash,
@@ -42,27 +94,5 @@ pub fn inspect(build: &Path, cancel: &CancelToken) -> Result<Vec<PageRef>, TexEr
         });
         fs::remove_file(path)?;
     }
-    Ok(pages)
-}
-
-pub fn render(build: &Path, index: usize, scale: f64) -> Result<Vec<u8>, TexError> {
-    let png = tempfile::Builder::new().suffix(".png").tempfile()?;
-    run(
-        "mutool",
-        &[
-            "draw",
-            "-q",
-            "-F",
-            "png",
-            "-r",
-            &(72.0 * scale).to_string(),
-            "-o",
-            &png.path().to_string_lossy(),
-            "main.pdf",
-            &index.to_string(),
-        ],
-        build,
-        &CancelToken::default(),
-    )?;
-    Ok(fs::read(png.path())?)
+    Ok((pages, keys))
 }

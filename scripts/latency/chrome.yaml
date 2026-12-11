@@ -1,0 +1,4 @@
+services:
+  dev:
+    cpuset: "${LEAF_BROWSER_CPUS}"
+    cpus: 2

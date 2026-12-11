@@ -61,6 +61,6 @@ pub fn compile(
         }
     }
     fs::write(build.join("main.tex"), body)?;
-    args.extend(["--keep-logs", "main.tex"]);
+    args.extend(["--keep-logs", "--keep-intermediates", "main.tex"]);
     run("tectonic", &args, build, cancel)
 }

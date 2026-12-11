@@ -1,0 +1,3 @@
+#!/bin/bash
+# Keep the frontend as the process group leader while recording its JSON stream.
+exec "$LEAF_MEASURE_ENGINE" "$@" > >(tee "$LEAF_MEASURE_EVENTS/$$.jsonl")

@@ -36,9 +36,9 @@ async function pageImage(
 	preview: PreviewService,
 	log: Logger,
 ) {
-	const hash = /^\/pages\/([a-f0-9]{64})\.png$/.exec(url.pathname)?.[1];
+	const hash = /^\/pages\/([a-f0-9]{32})\.png$/.exec(url.pathname)?.[1];
 	const scale = Number(url.searchParams.get("scale") ?? 1);
-	if (!hash || !Number.isFinite(scale) || scale <= 0) {
+	if (!hash || !Number.isFinite(scale) || scale <= 0 || scale > 3) {
 		reply(res, 404, "Unknown page");
 		return;
 	}
@@ -56,7 +56,7 @@ export function httpHandler(
 	return async (req: IncomingMessage, res: ServerResponse) => {
 		try {
 			const url = new URL(req.url ?? "/", access.origin),
-				asset = /^\/assets\/[\w.-]+\.(js|css)$/.exec(url.pathname);
+				asset = /^\/assets\/[\w.-]+\.(js|css|woff2?|ttf)$/.exec(url.pathname);
 			const cookie = `leaf_${new URL(access.origin).port}=${access.token}`;
 			const authorized =
 				allowed(req, url, access) ||
@@ -105,10 +105,16 @@ async function serveStatic(
 			res,
 			200,
 			await readFile(`/build/leaf-web${url.pathname}`),
-			asset[1] === "css" ? "text/css" : "text/javascript",
+			assetType(asset[1]),
 		);
 		return true;
 	}
 
 	return false;
+}
+
+function assetType(extension: string | undefined) {
+	if (extension === "css") return "text/css";
+	if (extension === "js") return "text/javascript";
+	return `font/${extension}`;
 }

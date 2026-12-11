@@ -1,0 +1,242 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -57,6 +57,7 @@
+   int pid, fd;
+   int trace_len;
+   mark_t snap;
++  int page; /* Completed physical pages at this checkpoint. */
+ } process_t;
+ 
+ enum
+@@ -81,6 +82,9 @@
+   channel_t *c;
+   process_t processes[MAX_PROCESS];
+   int process_count;
++  /* Invalidated checkpoints remain parked until the first replacement page ships. */
++  process_t retired[MAX_PROCESS];
++  int retired_count, retired_page;
+   int cursor_trace;
+   fence_t initial_paragraph;
+   int snapshot_budget_kib, snapshot_cost_kib;
+@@ -233,6 +237,12 @@
+   }
+ }
+ 
++static void release_retired(struct tex_engine *self)
++{
++  while (self->retired_count)
++    close_process(&self->retired[--self->retired_count]);
++}
++
+ static void pop_process(fz_context *ctx, struct tex_engine *self)
+ {
+   process_t *p = get_process(self);
+@@ -268,6 +278,7 @@
+   {
+     fprintf(stderr, "[process] terminating process\n");
+     close_process(p);
++    release_retired(self);
+   }
+   return result;
+ }
+@@ -305,87 +316,30 @@
+     self->snapshot_cost_kib = snapshot_cost(older->pid, self->snapshot_cost_kib);
+   }
+   int limit = 2 + self->snapshot_budget_kib / fz_maxi(512, self->snapshot_cost_kib);
++  limit = fz_mini(MAX_PROCESS, limit);
++  while (self->retired_count && self->retired_count + self->process_count >= limit)
++    close_process(&self->retired[--self->retired_count]);
+   while (self->process_count >= limit) {
+     int victim = 0;
+     int cursor = cursor_predecessor(self);
+-    /* Keep the cursor predecessor and a sparse history. Remove whichever
+-     * interior checkpoint covers the smallest interval between neighbors. */
+-    int best = INT_MAX;
++    /* Protect the cursor predecessor and spread retained checkpoints across
++     * physical pages. Use source trace distance to break same-page ties. */
++    int best = INT_MAX, best_pages = INT_MAX;
+     for (int i = 1; i < self->process_count - 1; i++) {
+       if (i == cursor) continue;
+       int span = self->processes[i + 1].trace_len - self->processes[i - 1].trace_len;
+-      if (span < best) { victim = i; best = span; }
++      int pages = self->processes[i + 1].page - self->processes[i - 1].page;
++      if (pages < best_pages || (pages == best_pages && span < best)) {
++        victim = i;
++        best = span;
++        best_pages = pages;
++      }
+     }
+     close_process(&self->processes[victim]);
+     self->process_count--;
+     memmove(self->processes + victim, self->processes + victim + 1,
+             (self->process_count - victim) * sizeof(process_t));
+-  }
+-}
+-
+-static void decimate_processes(struct tex_engine *self)
+-{
+-  bool keep[MAX_PROCESS] = {0,};
+-
+-  int target = 32;
+-  fprintf(stderr, "before process decimation:\n");
+-  for  (int i = 0; i < self->process_count; ++i)
+-  {
+-    process_t *p = &self->processes[i];
+-    fprintf(stderr, "- position %d, time %dms [pid %d]\n",
+-            p->trace_len,
+-            p->trace_len == 0 ? 0 : self->trace[p->trace_len - 1].time,
+-            p->pid);
+-    if (p->trace_len >= target)
+-    {
+-        keep[i] = true;
+-        target *= 2;
+-    }
+-  }
+-
+-  target = self->processes[self->process_count - 1].trace_len;
+-  int delta = 32;
+-  for (int i = self->process_count - 1; i >= 0; --i)
+-  {
+-    process_t *p = &self->processes[i];
+-    if (p->trace_len <= target)
+-    {
+-      keep[i] = true;
+-      delta *= 2;
+-      target -= delta;
+-    }
+-    else if (keep[i])
+-    {
+-      delta *= 2;
+-      target = p->trace_len - delta;
+-    }
+   }
+-
+-  int cursor = cursor_predecessor(self);
+-  if (cursor >= 0) keep[cursor] = true;
+-  int i = 0;
+-  for (int j = 0; j < self->process_count; j++)
+-  {
+-    if (!keep[j])
+-    {
+-      close_process(&self->processes[j]);
+-      continue;
+-    }
+-    if (i != j)
+-      self->processes[i] = self->processes[j];
+-    i++;
+-  }
+-  self->process_count = i;
+-
+-  fprintf(stderr, "after process decimation:\n");
+-  for  (int i = 0; i < self->process_count; ++i)
+-  {
+-    process_t *p = &self->processes[i];
+-    fprintf(stderr, "- position %d, time %dms [pid %d]\n",
+-            p->trace_len,
+-            p->trace_len == 0 ? 0 : self->trace[p->trace_len - 1].time,
+-            p->pid);
+-  }
+ }
+ 
+ // Engine class implementation
+@@ -395,6 +349,7 @@
+   SELF;
+   while (self->process_count > 0)
+     pop_process(ctx, self);
++  release_retired(self);
+   incdvi_free(ctx, self->dvi);
+   synctex_free(ctx, self->stex);
+   fz_free(ctx, self->name);
+@@ -545,6 +500,9 @@
+     if (self->processes[process].trace_len == self->processes[process-1].trace_len)
+       return 0;
+ 
++    /* A page checkpoint serves the first edit before a paragraph fence is known. */
++    if (incdvi_output_started(self->dvi))
++      return incdvi_page_count(self->dvi) > self->processes[process-1].page;
+     last_time = self->trace[self->processes[process-1].trace_len - 1].time;
+ 
+     // TODO Alternative
+@@ -764,6 +722,8 @@
+     }
+     case Q_READ:
+     {
++      if (self->retired_count && incdvi_page_count(self->dvi) > self->retired_page)
++        release_retired(self);
+       check_fid(q->read.fid);
+       fileentry_t *e = self->st.table[q->read.fid].entry;
+       if (e == NULL) mabort();
+@@ -824,6 +784,8 @@
+         a.tag = A_READ;
+         a.read.size = n;
+       }
++      if (a.tag == A_FORK)
++        p->page = incdvi_page_count(self->dvi);
+       if (0)
+       {
+         if (fork)
+@@ -1029,15 +991,11 @@
+     {
+       budget_snapshots(self);
+       p = get_process(self);
+-      if (self->process_count == MAX_PROCESS)
+-      {
+-        decimate_processes(self);
+-        p = get_process(self);
+-      }
+       channel_reset(self->c);
+       self->process_count += 1;
+       process_t *p2 = get_process(self);
+       p->snap = log_snapshot(ctx, self->log);
++      p2->page = p->page;
+       p2->fd = q->chld.fd;
+       p2->pid = q->chld.pid;
+       p2->trace_len = p->trace_len;
+@@ -1059,6 +1017,21 @@
+ static void revert_trace(trace_entry_t *te)
+ {
+   te->entry->seen = te->seen;
++}
++
++static void discard_suffix(fz_context *ctx, struct tex_engine *self, int trace)
++{
++  int top = self->process_count - 1;
++  for (int i = top; i >= 0 && self->processes[i].trace_len > trace; i--) {
++    process_t *p = &self->processes[i];
++    /* Stop the active branch and unblock the retained parent's waitpid.
++     * Park intermediate checkpoints until rendering can proceed on that parent. */
++    if (i < top && i > 0 && self->processes[i-1].trace_len > trace && p->fd >= 0) {
++      self->retired[self->retired_count++] = *p;
++      p->fd = -1;
++    }
++    pop_process(ctx, self);
++  }
+ }
+ 
+ static void rollback_processes(fz_context *ctx, struct tex_engine *self, int reverted, int trace)
+@@ -1096,8 +1069,7 @@
+             p->trace_len == 0 ? 0 : self->trace[p->trace_len - 1].time);
+   }
+ 
+-  while (self->process_count > 0 && get_process(self)->trace_len > trace)
+-    pop_process(ctx, self);
++  discard_suffix(ctx, self, trace);
+ 
+   int trace_len = self->process_count == 0 ? 0 : get_process(self)->trace_len;
+   while (reverted > trace_len)
+@@ -1128,6 +1100,7 @@
+   }
+   else
+     synctex_rollback(ctx, self->stex, 0);
++  self->retired_page = incdvi_page_count(self->dvi);
+   editor_truncate(BUF_OUT, output_data(self->st.stdout.entry));
+   editor_truncate(BUF_LOG, output_data(self->st.log.entry));
+ }
+@@ -1732,6 +1705,7 @@
+   self->snapshot_cost_kib = 2048;
+   self->cursor_trace = 0;
+   self->fork_count = 0;
++  self->retired_count = 0;
+ 
+   self->dvi = incdvi_new(ctx, hooks);
+   self->use_texlive = use_texlive;

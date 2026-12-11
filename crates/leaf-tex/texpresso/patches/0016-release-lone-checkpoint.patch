@@ -1,0 +1,57 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -331,6 +331,23 @@
+   }
+   self->aux_dirty = false;
+   self->finishing = false;
++}
++
++/* When the last worker exits, a solitary checkpoint becomes the sole owner
++ * of the shared TeX format. Drop it before that memory becomes private. */
++static void drop_lone_checkpoint(struct tex_engine *self)
++{
++  process_t *lone = NULL;
++  for (int i = 0; i + 1 < self->process_count; i++) {
++    if (self->processes[i].fd < 0) continue;
++    if (lone) return;
++    lone = &self->processes[i];
++  }
++  if (!lone) return;
++  close_process(self, lone);
++  self->processes[0] = *get_process(self);
++  self->process_count = 1;
++  record_checkpoints(self);
+ }
+ 
+ static bool read_query(struct tex_engine *self, channel_t *t, query_t *q)
+@@ -340,8 +357,10 @@
+   if (!result)
+   {
+     fprintf(stderr, "[process] terminating process\n");
+-    close_process(self, p);
+     release_retired(self);
++    drop_lone_checkpoint(self);
++    close_process(self, get_process(self));
++    record_checkpoints(self);
+   }
+   return result;
+ }
+@@ -962,6 +981,8 @@
+       if (self->st.document.entry == e)
+       {
+         fprintf(stderr, "[info] finished output\n");
++        drop_lone_checkpoint(self);
++        p = get_process(self);
+         // log_filecell(ctx, log, &st->document);
+         // st->document.entry = NULL;
+       }
+@@ -1465,7 +1486,8 @@
+       fprintf(stderr, "[kill] worker might be stuck, killing\n");
+       // The process hasn't answered in 10ms
+       // It might be stuck in long computation or a loop, kill it to start from the previous one.
+-      close_process(self, p);
++      drop_lone_checkpoint(self);
++      close_process(self, get_process(self));
+       record_checkpoints(self);
+       break;
+     }

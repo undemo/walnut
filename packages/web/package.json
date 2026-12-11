@@ -4,13 +4,14 @@
 	"type": "module",
 	"exports": "./src/index.ts",
 	"dependencies": {
-		"@leaf/protocol": "workspace:*",
-		"@codemirror/state": "6.5.2",
 		"@codemirror/collab": "6.1.1",
-		"@codemirror/view": "6.38.8",
 		"@codemirror/language": "6.11.3",
 		"@codemirror/legacy-modes": "6.5.2",
+		"@codemirror/state": "6.7.6",
+		"@codemirror/view": "6.44.3",
+		"@leaf/protocol": "workspace:*",
 		"codemirror": "6.0.2",
+		"katex": "0.16.22",
 		"react": "19.2.1",
 		"react-dom": "19.2.1",
 		"zustand": "5.0.9"

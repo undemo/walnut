@@ -1,17 +1,16 @@
 //! Asynchronous native interfaces for the Node service.
 #![allow(clippy::missing_errors_doc, clippy::needless_pass_by_value)]
+mod live;
+mod packet;
 use leaf_core::text::Utf16Index;
-use leaf_tex::{
-    CancelToken, TexError,
-    engine::{FullBuild, PreviewEngine},
-};
-use napi::{Env, Error, Result, Status, bindgen_prelude::Buffer};
+use leaf_tex::{CancelToken, TexError};
+use napi::{Error, Result, Status};
 use napi_derive::napi;
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use std::{
     path::Path,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -45,57 +44,6 @@ impl Cancellation {
     #[napi]
     pub fn cancel(&self) {
         self.inner.cancel();
-    }
-}
-
-/// Owned project engine. Blocking subprocess work runs off the JS event loop.
-#[napi]
-pub struct NativeFullBuild {
-    engine: Arc<Mutex<FullBuild>>,
-}
-#[napi]
-impl NativeFullBuild {
-    #[napi(constructor)]
-    pub fn new(root: String) -> Result<Self> {
-        Ok(Self {
-            engine: Arc::new(Mutex::new(
-                FullBuild::new(Path::new(&root)).map_err(engine_error)?,
-            )),
-        })
-    }
-    #[napi(ts_return_type = "Promise<unknown>")]
-    pub fn update(&self, env: Env, cancel: &Cancellation) -> Result<napi::JsObject> {
-        let engine = self.engine.clone();
-        let token = cancel.inner.clone();
-        env.execute_tokio_future(
-            async move {
-                napi::tokio::task::spawn_blocking(move || {
-                    let frame = engine
-                        .lock()
-                        .map_err(failure)?
-                        .update(&[], &token)
-                        .map_err(engine_error)?;
-                    serde_json::to_value(frame).map_err(failure)
-                })
-                .await
-                .map_err(failure)?
-            },
-            |env, value| env.to_js_value(&value),
-        )
-    }
-    #[napi]
-    pub async fn render(&self, hash: String, scale: f64) -> Result<Buffer> {
-        let engine = self.engine.clone();
-        napi::tokio::task::spawn_blocking(move || {
-            engine
-                .lock()
-                .map_err(failure)?
-                .render_page(&hash, scale)
-                .map(Buffer::from)
-                .map_err(engine_error)
-        })
-        .await
-        .map_err(failure)?
     }
 }
 
@@ -143,4 +91,12 @@ impl ProjectWatcher {
     pub fn changed(&self) -> bool {
         self.dirty.swap(false, Ordering::AcqRel)
     }
+}
+
+async fn blocking<T: Send + 'static>(
+    job: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    napi::tokio::task::spawn_blocking(job)
+        .await
+        .map_err(failure)?
 }

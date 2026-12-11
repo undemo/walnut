@@ -1,9 +1,12 @@
-//! Full document compilation and content-addressed page rendering.
+//! Incremental and full document compilation with content-addressed page rendering.
 mod command;
+pub mod convergence;
 mod diagnostics;
 pub mod engine;
 mod format;
+pub mod live;
 mod pages;
+mod raster;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 #[derive(Default)]
@@ -23,6 +26,10 @@ impl CancelToken {
 
 #[derive(Debug, thiserror::Error)]
 pub enum TexError {
+    #[error("Live2: {0}")]
+    Live(String),
+    #[error("Live2 protocol: {0}")]
+    Protocol(#[from] serde_json::Error),
     #[error("build superseded")]
     Cancelled,
     #[error("unknown page")]
@@ -35,4 +42,12 @@ pub enum TexError {
     Compiler(String),
     #[error("{0}")]
     Render(String),
+}
+
+pub(crate) fn check_density(dpi: u16) -> Result<(), TexError> {
+    if matches!(dpi, 72 | 144 | 216) {
+        Ok(())
+    } else {
+        Err(TexError::InvalidScale)
+    }
 }

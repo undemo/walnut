@@ -1,0 +1,4 @@
+services:
+  dev:
+    cpuset: "${LEAF_PREVIEW_CPUS}"
+    network_mode: "container:${LEAF_CHROME_ID}"

@@ -1,0 +1,182 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -30,6 +30,9 @@
+ #include <string.h>
+ #include <fcntl.h>
+ #include <sys/wait.h>
++#include <sys/syscall.h>
++#include <errno.h>
++#include <poll.h>
+ #include <sys/stat.h>
+ #include <sys/socket.h>
+ #include <signal.h>
+@@ -85,6 +88,8 @@
+   /* Invalidated checkpoints remain parked until the first replacement page ships. */
+   process_t retired[MAX_PROCESS];
+   int retired_count, retired_page;
++  struct pollfd exiting[MAX_PROCESS];
++  int exiting_count;
+   int cursor_trace;
+   fence_t initial_paragraph;
+   int snapshot_budget_kib, snapshot_cost_kib;
+@@ -210,12 +215,31 @@
+   return pid;
+ }
+ 
++/* A signalled child can remain resident after its channel has closed. Reserve
++ * capacity before creating a worker, including those still exiting. */
++static void reserve_worker(struct tex_engine *self)
++{
++  while (self->process_count + self->retired_count + self->exiting_count >= MAX_PROCESS) {
++    if (!self->exiting_count)
++      mabort("no worker slot available");
++    int ready = poll(self->exiting, self->exiting_count, -1);
++    if (ready < 0 && errno == EINTR) continue;
++    if (ready < 0) mabort("poll pidfds");
++    for (int i = self->exiting_count - 1; i >= 0; i--) {
++      if (!self->exiting[i].revents) continue;
++      close(self->exiting[i].fd);
++      self->exiting[i] = self->exiting[--self->exiting_count];
++    }
++  }
++}
++
+ static void prepare_process(fz_context *ctx, struct tex_engine *self)
+ {
+   if (self->process_count == 0)
+   {
+     self->deferred.active = false;
+     log_rollback(ctx, self->log, self->restart);
++    reserve_worker(self);
+     self->process_count = 1;
+     process_t *p = get_process(self);
+     p->pid = exec_xelatex(self->engine_path, self->use_texlive, self->name, &p->fd);
+@@ -227,10 +251,15 @@
+ 
+ // Terminating processes
+ 
+-static void close_process(process_t *p)
++static void close_process(struct tex_engine *self, process_t *p)
+ {
+   if (p->fd != -1)
+   {
++    int fd = syscall(SYS_pidfd_open, p->pid, 0);
++    if (fd >= 0)
++      self->exiting[self->exiting_count++] = (struct pollfd){ .fd = fd, .events = POLLIN };
++    else if (errno != ESRCH)
++      mabort("pidfd_open");
+     kill(p->pid, SIGTERM);
+     close(p->fd);
+     p->fd = -1;
+@@ -240,13 +269,13 @@
+ static void release_retired(struct tex_engine *self)
+ {
+   while (self->retired_count)
+-    close_process(&self->retired[--self->retired_count]);
++    close_process(self, &self->retired[--self->retired_count]);
+ }
+ 
+ static void pop_process(fz_context *ctx, struct tex_engine *self)
+ {
+   process_t *p = get_process(self);
+-  close_process(p);
++  close_process(self, p);
+   channel_reset(self->c);
+   self->process_count -= 1;
+   mark_t mark =
+@@ -277,7 +306,7 @@
+   if (!result)
+   {
+     fprintf(stderr, "[process] terminating process\n");
+-    close_process(p);
++    close_process(self, p);
+     release_retired(self);
+   }
+   return result;
+@@ -318,7 +347,7 @@
+   int limit = 2 + self->snapshot_budget_kib / fz_maxi(512, self->snapshot_cost_kib);
+   limit = fz_mini(MAX_PROCESS, limit);
+   while (self->retired_count && self->retired_count + self->process_count >= limit)
+-    close_process(&self->retired[--self->retired_count]);
++    close_process(self, &self->retired[--self->retired_count]);
+   while (self->process_count >= limit) {
+     int victim = 0;
+     int cursor = cursor_predecessor(self);
+@@ -335,7 +364,7 @@
+         best_pages = pages;
+       }
+     }
+-    close_process(&self->processes[victim]);
++    close_process(self, &self->processes[victim]);
+     self->process_count--;
+     memmove(self->processes + victim, self->processes + victim + 1,
+             (self->process_count - victim) * sizeof(process_t));
+@@ -350,6 +379,7 @@
+   while (self->process_count > 0)
+     pop_process(ctx, self);
+   release_retired(self);
++  for (int i = 0; i < self->exiting_count; i++) close(self->exiting[i].fd);
+   incdvi_free(ctx, self->dvi);
+   synctex_free(ctx, self->stex);
+   fz_free(ctx, self->name);
+@@ -784,8 +814,12 @@
+         a.tag = A_READ;
+         a.read.size = n;
+       }
+-      if (a.tag == A_FORK)
++      if (a.tag == A_FORK) {
++        budget_snapshots(self);
++        reserve_worker(self);
++        p = get_process(self);
+         p->page = incdvi_page_count(self->dvi);
++      }
+       if (0)
+       {
+         if (fork)
+@@ -989,8 +1023,6 @@
+ 
+     case Q_CHLD:
+     {
+-      budget_snapshots(self);
+-      p = get_process(self);
+       channel_reset(self->c);
+       self->process_count += 1;
+       process_t *p2 = get_process(self);
+@@ -1226,11 +1258,7 @@
+     if (!channel_has_pending_query(self->c, fd, 10))
+       return 0;
+     if (!read_query(self, self->c, &q))
+-    {
+-      close(fd);
+-      get_process(self)->fd = -1;
+       return 0;
+-    }
+     answer_query(ctx, self, &q);
+     channel_flush(self->c, fd);
+     return 1;
+@@ -1392,7 +1420,7 @@
+       fprintf(stderr, "[kill] worker might be stuck, killing\n");
+       // The process hasn't answered in 10ms
+       // It might be stuck in long computation or a loop, kill it to start from the previous one.
+-      close_process(p);
++      close_process(self, p);
+       break;
+     }
+     // Process only pending SEEN to have an updated view on process state
+@@ -1403,8 +1431,6 @@
+           query_t q;
+           if (!read_query(self, self->c, &q))
+           {
+-            close(p->fd);
+-            p->fd = -1;
+             break;
+           }
+           answer_query(ctx, self, &q);
+@@ -1706,6 +1732,7 @@
+   self->cursor_trace = 0;
+   self->fork_count = 0;
+   self->retired_count = 0;
++  self->exiting_count = 0;
+ 
+   self->dvi = incdvi_new(ctx, hooks);
+   self->use_texlive = use_texlive;

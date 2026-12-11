@@ -1,0 +1,113 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -90,6 +90,7 @@
+   int retired_count, retired_page;
+   struct pollfd exiting[MAX_PROCESS];
+   int exiting_count;
++  int inventory;
+   int cursor_trace;
+   fence_t initial_paragraph;
+   int snapshot_budget_kib, snapshot_cost_kib;
+@@ -213,6 +214,37 @@
+   pid_t pid = exec_xelatex_generic(args, fd);
+   fprintf(stderr, "[process] launched pid %d (using %s)\n", pid, engine_path);
+   return pid;
++}
++
++/* Kernel wait states cannot distinguish a checkpoint from the worker chosen
++ * to resume. Export the frontend's actual ownership for memory accounting. */
++static void record_checkpoints(struct tex_engine *self)
++{
++  if (self->inventory < 0) return;
++  int row[3 + MAX_PROCESS] = { getpid(), 0, 0 };
++  for (int i = 0; i < self->process_count; i++) {
++    process_t *p = &self->processes[i];
++    if (p->fd < 0) continue;
++    if (i == self->process_count - 1) row[1] = p->pid;
++    else row[3 + row[2]++] = p->pid;
++  }
++  for (int i = 0; i < self->retired_count; i++)
++    row[3 + row[2]++] = -self->retired[i].pid;
++  if (pwrite(self->inventory, row, sizeof(row), 0) != (ssize_t)sizeof(row))
++    mabort("write checkpoint inventory");
++}
++
++static int open_inventory(void)
++{
++  const char *dir = getenv("LEAF_EXPORT_DIR");
++  const char *enabled = getenv("LEAF_CHECKPOINT_ACCOUNTING");
++  if (!dir || !enabled || strcmp(enabled, "1") != 0) return -1;
++  char path[PATH_MAX];
++  if (snprintf(path, sizeof(path), "%s/checkpoint-pids", dir) >= (int)sizeof(path))
++    mabort("checkpoint inventory path too long");
++  int fd = open(path, O_CREAT | O_TRUNC | O_CLOEXEC | O_WRONLY, 0600);
++  if (fd < 0) mabort("open checkpoint inventory");
++  return fd;
+ }
+ 
+ /* A signalled child can remain resident after its channel has closed. Reserve
+@@ -244,6 +275,7 @@
+     process_t *p = get_process(self);
+     p->pid = exec_xelatex(self->engine_path, self->use_texlive, self->name, &p->fd);
+     p->trace_len = 0;
++    record_checkpoints(self);
+     if (!channel_handshake(self->c, p->fd))
+       mabort();
+   }
+@@ -270,6 +302,7 @@
+ {
+   while (self->retired_count)
+     close_process(self, &self->retired[--self->retired_count]);
++  record_checkpoints(self);
+ }
+ 
+ static void pop_process(fz_context *ctx, struct tex_engine *self)
+@@ -278,6 +311,7 @@
+   close_process(self, p);
+   channel_reset(self->c);
+   self->process_count -= 1;
++  record_checkpoints(self);
+   mark_t mark =
+     self->process_count > 0 ? get_process(self)->snap : self->restart;
+   log_rollback(ctx, self->log, mark);
+@@ -380,6 +414,7 @@
+     pop_process(ctx, self);
+   release_retired(self);
+   for (int i = 0; i < self->exiting_count; i++) close(self->exiting[i].fd);
++  if (self->inventory >= 0) close(self->inventory);
+   incdvi_free(ctx, self->dvi);
+   synctex_free(ctx, self->stex);
+   fz_free(ctx, self->name);
+@@ -816,6 +851,7 @@
+       }
+       if (a.tag == A_FORK) {
+         budget_snapshots(self);
++        record_checkpoints(self);
+         reserve_worker(self);
+         p = get_process(self);
+         p->page = incdvi_page_count(self->dvi);
+@@ -1031,6 +1067,7 @@
+       p2->fd = q->chld.fd;
+       p2->pid = q->chld.pid;
+       p2->trace_len = p->trace_len;
++      record_checkpoints(self);
+       a.tag = A_DONE;
+       channel_write_answer(self->c, p->fd, &a);
+       break;
+@@ -1421,6 +1458,7 @@
+       // The process hasn't answered in 10ms
+       // It might be stuck in long computation or a loop, kill it to start from the previous one.
+       close_process(self, p);
++      record_checkpoints(self);
+       break;
+     }
+     // Process only pending SEEN to have an updated view on process state
+@@ -1733,6 +1771,8 @@
+   self->fork_count = 0;
+   self->retired_count = 0;
+   self->exiting_count = 0;
++  self->inventory = open_inventory();
++  record_checkpoints(self);
+ 
+   self->dvi = incdvi_new(ctx, hooks);
+   self->use_texlive = use_texlive;

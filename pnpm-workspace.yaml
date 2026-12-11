@@ -4,3 +4,6 @@ nodeLinker: hoisted
 onlyBuiltDependencies:
   - esbuild
 storeDir: /cache/pnpm-store
+overrides:
+  '@codemirror/state': 6.7.6
+  '@codemirror/view': 6.44.3

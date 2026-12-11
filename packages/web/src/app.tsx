@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { FileTree } from "./files.tsx";
+import { Preview } from "./preview.tsx";
 import type { WorkspaceView } from "./store.ts";
 
 function Editor({ workspace }: { workspace: WorkspaceView }) {
@@ -19,58 +20,27 @@ function Editor({ workspace }: { workspace: WorkspaceView }) {
 		</section>
 	);
 }
-function pixelScale() {
-	return Math.max(1, Math.min(3, Math.round(window.devicePixelRatio)));
-}
-
-// Moving a window between displays can change density without resizing its panels.
-function observeDensity(onChange: () => void) {
-	let query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-	function changed() {
-		query.removeEventListener("change", changed);
-		query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-		query.addEventListener("change", changed);
-		onChange();
-	}
-	query.addEventListener("change", changed);
-	return () => query.removeEventListener("change", changed);
-}
-function Preview({ workspace }: { workspace: WorkspaceView }) {
-	const frame = useStore(workspace.store, (s) => s.frame);
-	const scale = useSyncExternalStore(observeDensity, pixelScale);
+function DebugLog({ workspace }: { workspace: WorkspaceView }) {
+	const entries = useStore(workspace.store, (s) => s.log);
 	return (
-		<section>
-			<h2>
-				PDF 预览 <small>{frame && `${frame.pages.length} 页`}</small>
-			</h2>
-			<div className="pages">
-				{frame?.pages.map((p) => (
-					<img
-						key={p.index}
-						data-page={p.index}
-						src={workspace.rpc.pageUrl(p.hash, scale)}
-						width={p.width}
-						height={p.height}
-						alt={`第 ${p.index} 页`}
-						onLoad={() =>
-							workspace.note(`PNG · 第 ${p.index} 页 · ${p.hash.slice(0, 8)}`)
-						}
-					/>
-				))}
-				{!frame && <p>正在编译…</p>}
-			</div>
-		</section>
+		<ol>
+			{entries.map((entry, i) => (
+				<li key={`${entry}-${entries.length - i}`}>{entry}</li>
+			))}
+		</ol>
 	);
 }
 function Footer({ workspace }: { workspace: WorkspaceView }) {
-	const state = useStore(workspace.store);
+	const error = useStore(workspace.store, (s) => s.error);
+	const diagnostics = useStore(workspace.store, (s) => s.frame?.diagnostics);
+	const [debug, setDebug] = useState(false);
 	return (
 		<footer>
 			<h2>
-				诊断 <small>{state.frame?.diagnostics.length ?? 0}</small>
+				诊断 <small>{diagnostics?.length ?? 0}</small>
 			</h2>
-			{state.error && <p role="alert">{state.error}</p>}
-			{state.frame?.diagnostics.map((d, i) => (
+			{error && <p role="alert">{error}</p>}
+			{diagnostics?.map((d, i) => (
 				<button
 					type="button"
 					key={`${d.raw}-${i}`}
@@ -79,25 +49,21 @@ function Footer({ workspace }: { workspace: WorkspaceView }) {
 					{d.path}:{d.line} · {d.message}
 				</button>
 			))}
-			<details>
+			<details onToggle={(e) => setDebug(e.currentTarget.open)}>
 				<summary>调试记录</summary>
-				<ol>
-					{state.log.map((entry, i) => (
-						<li key={`${entry}-${state.log.length - i}`}>{entry}</li>
-					))}
-				</ol>
+				{debug && <DebugLog workspace={workspace} />}
 			</details>
 		</footer>
 	);
 }
 export function App({ workspace }: { workspace: WorkspaceView }) {
-	const state = useStore(workspace.store);
+	const revision = useStore(workspace.store, (s) => s.frame?.revision);
 	return (
 		<main>
 			<header>
 				<strong>小金 leaf</strong>
 				<span>
-					{state.frame ? `预览 #${state.frame.revision}` : "正在打开项目"}
+					{revision !== undefined ? `预览 #${revision}` : "正在打开项目"}
 				</span>
 			</header>
 			<div className="columns">

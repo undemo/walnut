@@ -1,4 +1,5 @@
 use leaf_core::Diagnostic;
+use std::fmt::Write as _;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -76,6 +77,43 @@ fn runaway_location(log: &str, root: &Path, path: &str, line: usize) -> Option<(
     hits.next()
         .is_none()
         .then(|| (relative.to_string_lossy().into_owned(), index + 1))
+}
+
+/// Normalize `XeTeX`'s error and source-line records for the shared diagnostic parser.
+pub(crate) fn live(lines: &[String], root: &Path, fallback: &str) -> Vec<Diagnostic> {
+    let log = lines.join("\n");
+    let mut messages = String::new();
+    let mut path = fallback;
+    for (i, line) in lines.iter().enumerate() {
+        if let Some((_, tail)) = line.rsplit_once("(./")
+            && let Some((name, _)) = tail.split_once(".tex")
+        {
+            let candidate = &tail[..name.len() + 4];
+            if root.join(candidate).is_file() {
+                path = candidate;
+            }
+        }
+        if let Some(body) = line.trim_start().strip_prefix('!') {
+            let line_number = lines
+                .iter()
+                .skip(i + 1)
+                .take_while(|s| !s.starts_with('!'))
+                .find_map(|s| {
+                    let digits = s
+                        .trim_start()
+                        .strip_prefix("l.")?
+                        .split_whitespace()
+                        .next()?;
+                    digits.parse::<usize>().ok()
+                })
+                .unwrap_or(1);
+            let _ = writeln!(messages, "error: {path}:{line_number}: {}", body.trim());
+        }
+    }
+    if messages.is_empty() {
+        messages = format!("error: {fallback}:1: No valid TeX page was produced.\n");
+    }
+    parse(&(messages + &log), root)
 }
 
 #[cfg(test)]

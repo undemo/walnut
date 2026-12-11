@@ -1,0 +1,33 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -360,7 +360,7 @@
+         sscanf(line, "Private_Dirty: %d", &kib) == 1)
+       total += kib;
+   fclose(input);
+-  return total ? (3 * previous + total) / 4 : previous;
++  return total ? total : previous;
+ }
+ 
+ /* The live process at the end of the stack is not a resumable predecessor. */
+@@ -375,10 +375,18 @@
+ static void budget_snapshots(struct tex_engine *self)
+ {
+   if (++self->fork_count % 8 == 0 && self->process_count >= 3) {
+-    process_t *older = &self->processes[self->process_count - 3];
+-    self->snapshot_cost_kib = snapshot_cost(older->pid, self->snapshot_cost_kib);
++    /* Recently forked neighbours still share most pages. Older, spaced
++     * checkpoints include COW pages that become private after eviction. */
++    int last = self->process_count - 2;
++    int cost = self->snapshot_cost_kib;
++    int early = snapshot_cost(self->processes[last / 3].pid, cost);
++    int late = snapshot_cost(self->processes[2 * last / 3].pid, cost);
++    int observed = fz_maxi(early, late);
++    self->snapshot_cost_kib = fz_maxi(observed, (3 * cost + observed) / 4);
+   }
+-  int limit = 2 + self->snapshot_budget_kib / fz_maxi(512, self->snapshot_cost_kib);
++  /* Leave one eighth for ownership changes between samples. */
++  int usable = self->snapshot_budget_kib * 7 / 8;
++  int limit = fz_maxi(2, 1 + usable / fz_maxi(512, self->snapshot_cost_kib));
+   limit = fz_mini(MAX_PROCESS, limit);
+   while (self->retired_count && self->retired_count + self->process_count >= limit)
+     close_process(self, &self->retired[--self->retired_count]);

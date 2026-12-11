@@ -1,101 +1,284 @@
 import { randomUUID } from "node:crypto";
-import { Cancellation, type NativeFullBuild } from "@leaf/native";
-import { frame, type PreviewFrame } from "@leaf/protocol";
+import type { NativePacket } from "@leaf/native";
+import type { PreviewFrame } from "@leaf/protocol";
 import type { Logger } from "pino";
-import type { Workspace } from "../workspace/workspace.ts";
+import { Convergence, Revision } from "./convergence.ts";
+import type { Engines, LiveSession } from "./engines.ts";
+import { delivery, discard, Frames, failurePacket } from "./frames.ts";
+import { IdleRecovery } from "./idle.ts";
+import { type Inputs, PendingInputs } from "./inputs.ts";
+import { Rebuild } from "./rebuild.ts";
 
-// P1 schedules FullBuild alone. Revisit this delay when P2 adds two-stage scheduling.
-const FULL_BUILD_DEBOUNCE_MS = 350;
+const SETTLE_MS = 180;
 
-/** Debounce full builds and publish only the most recent requested revision. */
 export class PreviewService {
-	current: PreviewFrame | null = null;
-	private lastBuild: PreviewFrame | null = null;
+	private frames = new Frames();
+	private idle = new IdleRecovery();
+	private rebuild = new Rebuild();
+	private job: Revision | undefined;
+	private session: Promise<LiveSession> | undefined;
+	private readonly inputs: PendingInputs;
 	private timer: ReturnType<typeof setTimeout> | undefined;
-	private active: AbortController | undefined;
-	private workspace: Workspace;
-	private engine: InstanceType<typeof NativeFullBuild>;
-	private log: Logger;
-	private publish: (value: PreviewFrame) => void;
+	private running = false;
+	private pending = false;
+	private closed = false;
+	private fallback = false;
+	private mode: "live" | "full" = "live";
+	private scale = 1;
+	private liveScale = 1;
+	private clients = new Map<symbol, number>();
+	private readonly full: Convergence;
+	private readonly engines: Engines;
+	private readonly workspace: Inputs;
+	private readonly delay: number;
+	private readonly log: Logger;
+	private readonly publish: (frame: PreviewFrame) => void;
 	constructor(
-		workspace: Workspace,
-		engine: InstanceType<typeof NativeFullBuild>,
+		workspace: Inputs,
+		engines: Engines,
 		log: Logger,
-		publish: (value: PreviewFrame) => void,
+		publish: (frame: PreviewFrame) => void,
+		delay = SETTLE_MS,
 	) {
 		this.workspace = workspace;
-		this.engine = engine;
+		this.engines = engines;
 		this.log = log;
 		this.publish = publish;
-		workspace.on("change", () => this.schedule(FULL_BUILD_DEBOUNCE_MS));
-		workspace.on("files", () => this.schedule(FULL_BUILD_DEBOUNCE_MS));
-		this.schedule(0);
-	}
-	private schedule(delay: number) {
-		this.close();
-		const controller = new AbortController();
-		this.active = controller;
-		const queued = performance.now();
-		this.timer = setTimeout(
-			() => void this.compile(controller.signal, queued),
-			delay,
+		this.delay = delay;
+		this.full = new Convergence(
+			{
+				active: (j) => this.active(j),
+				scale: () => this.scale,
+				flush: () => workspace.flush(),
+				session: () => this.live(),
+				promoted: (scale) => {
+					this.liveScale = scale;
+				},
+				sealed: () => this.frames.sealed,
+				emit: (...args) => this.emit(...args),
+				failed: (...args) => this.failed(...args),
+				fault: (...args) => this.fault(...args),
+			},
+			engines,
+			workspace.root,
+			log,
 		);
+		this.inputs = new PendingInputs(workspace, () => this.schedule());
+		this.schedule();
 	}
-	private async compile(signal: AbortSignal, queued: number) {
-		const start = performance.now(),
-			traceId = randomUUID(),
-			token = new Cancellation();
-		try {
-			this.workspace.flush();
-			if (signal.aborted) return;
-			signal.addEventListener("abort", () => token.cancel(), { once: true });
-			const value = frame.parse(await this.engine.update(token));
-			// A build can commit just before its cancellation reaches the JS thread.
-			// Its page list identifies the hashes still available for error frames.
-			if (this.lastBuild && value.revision <= this.lastBuild.revision) return;
-			this.lastBuild = value;
-			if (signal.aborted) return;
-			this.publishFrame(value);
-			this.log.info(
-				{
-					traceId,
-					debounceMs: start - queued,
-					engineMs: performance.now() - start,
-					revision: this.current?.revision,
-				},
-				"preview.frame",
-			);
-		} catch (err) {
-			if (signal.aborted) return;
-			this.log.error({ traceId, err }, "preview failed");
-			this.failed(traceId);
-		}
-	}
-	private failed(traceId: string) {
-		const message = `预览失败 (${traceId})`;
-		this.publishFrame({
-			revision: 0,
-			pages: this.lastBuild?.pages ?? [],
-			diagnostics: [
-				{
-					path: this.workspace.mainFile,
-					line: 1,
-					severity: "error",
-					message,
-					raw: message,
-				},
-			],
+	private live() {
+		this.session ??= this.engines.open(this.workspace.root, 72).catch((err) => {
+			this.session = undefined;
+			throw err;
 		});
+		return this.session;
 	}
-	private publishFrame(value: PreviewFrame) {
-		this.current = { ...value, revision: (this.current?.revision ?? 0) + 1 };
-		this.publish(this.current);
+	get current() {
+		return this.frames.current;
 	}
 	render(hash: string, scale: number) {
-		return this.engine.render(hash, scale);
+		return this.frames.render(hash, scale);
+	}
+	setScale(client: symbol, scale: number | undefined) {
+		if (scale === undefined) this.clients.delete(client);
+		else this.clients.set(client, scale);
+		const next = Math.max(1, ...this.clients.values());
+		if (next !== this.scale) {
+			this.scale = next;
+			this.schedule();
+		}
+	}
+	setEngine(mode: "live" | "full") {
+		if (mode === this.mode) return;
+		this.mode = mode;
+		this.rebuild.cancel();
+		if (mode === "full" && this.session)
+			this.session = this.session.then(async (s) => {
+				await s.stop();
+				return s;
+			});
+		this.schedule();
+	}
+	private active(job: Revision) {
+		return !this.closed && job === this.job;
+	}
+	private schedule() {
+		if (this.closed) return;
+		clearTimeout(this.timer);
+		this.idle.clear();
+		this.job?.retire();
+		this.full.cancel();
+		const job = new Revision((this.job?.id ?? 0) + 1);
+		this.job = job;
+		this.frames.begin(job.id);
+		this.pending = true;
+		if (this.mode === "live") queueMicrotask(() => void this.pump());
+		const fallback = this.mode === "full" || this.fallback;
+		this.timer = setTimeout(
+			() => void this.full.run(job, fallback),
+			this.mode === "full" ? 0 : this.delay,
+		);
+	}
+	private async pump() {
+		if (this.running || this.closed || !this.pending || this.mode === "full")
+			return;
+		this.running = true;
+		try {
+			while (this.pending && !this.closed && this.mode === "live" && this.job) {
+				this.pending = false;
+				const job = this.job;
+				try {
+					await this.fast(await this.live(), job);
+				} catch (err) {
+					if (this.active(job)) this.fault(job, err);
+				} finally {
+					job.finished.resolve();
+				}
+			}
+		} finally {
+			this.running = false;
+		}
+	}
+	private async fast(session: LiveSession, job: Revision) {
+		if (!this.active(job)) return;
+		const start = performance.now();
+		await this.inputs.submit(session, job.id);
+		await this.receive(session, job, start);
+		if (
+			this.active(job) &&
+			!this.frames.sealed &&
+			!this.fallback &&
+			this.scale !== this.liveScale
+		) {
+			await this.full.candidate(session, job, start, undefined, "live");
+		}
+	}
+	private async receive(session: LiveSession, job: Revision, start: number) {
+		while (this.active(job)) {
+			const packet = await session.next(job.cancel);
+			if (!packet) continue;
+			const data = delivery.parse(packet.data);
+			if (data.kind === "fault") {
+				await this.recover(session, job, start, data.message);
+				return;
+			}
+			if (data.kind === "cancelled") continue;
+			if (this.active(job)) this.fallback = false;
+			const sourceError =
+				data.kind === "frame" &&
+				data.frame.diagnostics.some((d) => d.severity === "error");
+			if (
+				this.active(job) &&
+				(sourceError || (!this.fallback && this.scale === this.liveScale))
+			)
+				this.emit(job, start, "live", packet);
+			else discard(packet);
+			if (data.kind === "frame" && data.frame.revision === job.id) break;
+		}
+	}
+	private async recover(
+		session: LiveSession,
+		job: Revision,
+		start: number,
+		reason: string,
+	) {
+		if (this.closed || this.mode === "full" || !this.job) return;
+		this.fault(this.job, reason);
+		const packet = await this.rebuild.finish(
+			session,
+			job.id,
+			(page) => this.pending && page === this.inputs.visiblePage,
+		);
+		if (!packet) return;
+		this.fallback = false;
+		const data = delivery.parse(packet.data);
+		if (
+			this.active(job) &&
+			data.kind === "frame" &&
+			data.frame.diagnostics.some((d) => d.severity === "error")
+		)
+			this.emit(job, start, "live", packet);
+		else discard(packet);
+	}
+	private async idleCheck(job: Revision, restart: boolean) {
+		if (!this.active(job) || this.running || this.mode === "full") return true;
+		this.running = true;
+		try {
+			const session = await this.live();
+			if (!this.active(job)) return true;
+			if (restart) {
+				await session.restart(job.id);
+				await this.receive(session, job, performance.now());
+				return true;
+			}
+			const packet = await session.next();
+			if (!packet) return true;
+			const data = delivery.parse(packet.data);
+			discard(packet);
+			if (data.kind === "fault" && this.active(job)) {
+				await this.recover(session, job, performance.now(), data.message);
+			}
+			return true;
+		} catch (err) {
+			if (this.active(job)) this.fault(job, err);
+			return false;
+		} finally {
+			this.running = false;
+			void this.pump();
+		}
+	}
+	private fault(job: Revision, err: unknown) {
+		if (this.fallback) return;
+		this.log.warn({ err, revision: job.id }, "preview.fallback");
+		this.fallback = true;
+		clearTimeout(this.timer);
+		void this.full.run(job, true);
+	}
+	private emit(
+		job: Revision,
+		start: number,
+		stage: PreviewFrame["stage"],
+		packet: NativePacket,
+		fallback = false,
+	) {
+		const now = performance.now();
+		const frame = this.frames.accept(
+			packet,
+			stage,
+			{
+				queueMs: start - job.accepted,
+				engineMs: now - start,
+				totalMs: now - job.accepted,
+			},
+			fallback,
+			stage === "live" ? this.liveScale : this.scale,
+		);
+		if (frame) {
+			frame.timings.totalMs = performance.now() - job.accepted;
+			this.publish(frame);
+			if (stage === "converged" && this.mode === "live")
+				this.idle.arm((restart) => this.idleCheck(job, restart));
+			this.log.info(
+				{ revision: job.id, seq: frame.seq, stage, ...frame.timings },
+				"preview.frame",
+			);
+		}
+	}
+	private failed(job: Revision, start: number, err: unknown) {
+		const traceId = randomUUID();
+		this.log.error({ err, traceId }, "preview.failed");
+		this.emit(job, start, "converged", failurePacket(job.id, traceId));
 	}
 	close() {
-		this.active?.abort();
+		this.closed = true;
+		this.rebuild.cancel();
+		this.idle.clear();
 		clearTimeout(this.timer);
+		this.job?.retire();
+		this.full.cancel();
+		this.frames.close();
+		return this.session
+			?.then((s) => s.stop())
+			.catch((err) => this.log.warn({ err }, "preview.stop"));
 	}
 }
