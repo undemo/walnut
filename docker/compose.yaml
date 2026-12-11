@@ -5,6 +5,7 @@ services:
       context: .
     platform: linux/arm64
     init: true
+    shm_size: 512m
     working_dir: /workspace
     environment:
       CARGO_TARGET_DIR: /build

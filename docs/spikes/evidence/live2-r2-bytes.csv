@@ -1,0 +1,611 @@
+scenario,region,symbol,state,different_bytes
+equation-adversarial-real,TeX array,TeX:eqtb,allocated,46
+equation-adversarial-real,TeX array,TeX:input_stack,above-next-slot,33
+equation-adversarial-real,TeX array,TeX:input_stack,beyond-pointer,8
+equation-adversarial-real,TeX array,TeX:input_stack,live-prefix,10
+equation-adversarial-real,TeX array,TeX:mem,allocated,8986
+equation-adversarial-real,TeX array,TeX:mem,avail-node,2445
+equation-adversarial-real,TeX array,TeX:mem,free-node-body,616
+equation-adversarial-real,TeX array,TeX:mem,free-node-links,182
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,allocated -> avail-node,1090
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-body,375
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-links,481
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,avail-node -> allocated,1114
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> allocated,875
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> free-node-links,184
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> allocated,511
+equation-adversarial-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> free-node-body,163
+equation-adversarial-real,TeX array,TeX:native_text,allocated,2
+equation-adversarial-real,TeX array,TeX:param_stack,beyond-pointer,56
+equation-adversarial-real,TeX array,TeX:param_stack,live-prefix,19
+equation-adversarial-real,TeX array,TeX:save_stack,beyond-pointer,12
+equation-adversarial-real,TeX array,TeX:save_stack,live-prefix,6
+equation-adversarial-real,glibc heap,glibc:allocated,in-use,4562
+equation-adversarial-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,67
+equation-adversarial-real,allocation layout,glibc:allocated -> glibc:free,in-use -> free-payload,148
+equation-adversarial-real,allocation layout,glibc:allocated -> glibc:free-list-links,in-use -> metadata,68
+equation-adversarial-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,74
+equation-adversarial-real,glibc heap,glibc:chunk-size,metadata,18
+equation-adversarial-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,81
+equation-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free,metadata -> free-payload,18
+equation-adversarial-real,glibc heap,glibc:free,free-payload,1727
+equation-adversarial-real,allocation layout,glibc:free -> glibc:allocated,free-payload -> in-use,141
+equation-adversarial-real,allocation layout,glibc:free -> glibc:chunk-size,free-payload -> metadata,25
+equation-adversarial-real,allocation layout,glibc:free -> glibc:free-list-links,free-payload -> metadata,118
+equation-adversarial-real,allocation layout,glibc:free -> glibc:prev_size,free-payload -> prior-payload-or-size,34
+equation-adversarial-real,glibc heap,glibc:free-list-links,metadata,379
+equation-adversarial-real,allocation layout,glibc:free-list-links -> glibc:allocated,metadata -> in-use,176
+equation-adversarial-real,allocation layout,glibc:free-list-links -> glibc:chunk-size,metadata -> metadata,12
+equation-adversarial-real,allocation layout,glibc:free-list-links -> glibc:prev_size,metadata -> prior-payload-or-size,12
+equation-adversarial-real,glibc heap,glibc:prev_size,prior-payload-or-size,15
+equation-adversarial-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,59
+equation-adversarial-real,allocation layout,glibc:prev_size -> glibc:free,prior-payload-or-size -> free-payload,8
+equation-adversarial-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,3
+equation-adversarial-real,glibc heap,glibc:top,reserve,7
+equation-adversarial-real,library ELF object,libc.so.6:main_arena,object,114
+equation-adversarial-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:active_width,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:advances.1,object,8
+equation-adversarial-real,XeTeX ELF object,r1-xetex:avail,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:best_bet,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:best_height_plus_depth,object,1
+equation-adversarial-real,XeTeX ELF object,r1-xetex:cond_ptr,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:cur_box,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:cur_c,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:cur_input,object,8
+equation-adversarial-real,XeTeX ELF object,r1-xetex:cur_list,object,5
+equation-adversarial-real,XeTeX ELF object,r1-xetex:cur_mlist,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:def_ref,object,5
+equation-adversarial-real,XeTeX ELF object,r1-xetex:dvi_gone,object,5
+equation-adversarial-real,XeTeX ELF object,r1-xetex:dvi_offset,object,5
+equation-adversarial-real,XeTeX ELF object,r1-xetex:first_p,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:format_buf,object,46
+equation-adversarial-real,XeTeX ELF object,r1-xetex:g,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:global_prev_p,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:glyphs.3,object,7
+equation-adversarial-real,XeTeX ELF object,r1-xetex:if_line,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:just_box,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:last_bop,object,4
+equation-adversarial-real,XeTeX ELF object,r1-xetex:last_line_fill,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:line,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:main_p,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:main_pp,object,8
+equation-adversarial-real,XeTeX ELF object,r1-xetex:main_ppp,object,8
+equation-adversarial-real,XeTeX ELF object,r1-xetex:name_of_file,object,9
+equation-adversarial-real,XeTeX ELF object,r1-xetex:page_so_far,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:passive,object,2
+equation-adversarial-real,XeTeX ELF object,r1-xetex:positions.2,object,1
+equation-adversarial-real,XeTeX ELF object,r1-xetex:pstack,object,11
+equation-adversarial-real,XeTeX ELF object,r1-xetex:r1_registers,object,4
+equation-adversarial-real,XeTeX ELF object,r1-xetex:rover,object,4
+equation-adversarial-real,XeTeX ELF object,r1-xetex:skip_line,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:synctex_ctxt,object,12
+equation-adversarial-real,XeTeX ELF object,r1-xetex:temp_ptr,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:xdv_buffer,object,3
+equation-adversarial-real,XeTeX ELF object,r1-xetex:xetex_tokens,object,7
+equation-adversarial-real,stack,stack:active,live,13
+equation-adversarial-real,stack,stack:below_sync_sp,inactive,585
+equation-adversarial-real,TeXpresso protocol,txp_client.append_buf,protocol,1144
+equation-adversarial-real,TeXpresso protocol,txp_client.append_len,protocol,2
+equation-adversarial-real,TeXpresso input slot,txp_input.buf_len,managed-input,3
+equation-adversarial-real,TeXpresso input slot,txp_input.buf_pos,managed-input,3
+equation-adversarial-real,TeXpresso input slot,txp_input.buffer,managed-input,384
+float-adversarial-real,TeX array,TeX:mem,allocated,183
+float-adversarial-real,TeX array,TeX:mem,free-node-body,51
+float-adversarial-real,glibc heap,glibc:allocated,in-use,2722
+float-adversarial-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,124
+float-adversarial-real,allocation layout,glibc:allocated -> glibc:free,in-use -> free-payload,2988
+float-adversarial-real,allocation layout,glibc:allocated -> glibc:free-list-links,in-use -> metadata,301
+float-adversarial-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,125
+float-adversarial-real,glibc heap,glibc:chunk-size,metadata,51
+float-adversarial-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,101
+float-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free,metadata -> free-payload,132
+float-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free-list-links,metadata -> metadata,15
+float-adversarial-real,glibc heap,glibc:free,free-payload,2751
+float-adversarial-real,allocation layout,glibc:free -> glibc:allocated,free-payload -> in-use,2976
+float-adversarial-real,allocation layout,glibc:free -> glibc:chunk-size,free-payload -> metadata,97
+float-adversarial-real,allocation layout,glibc:free -> glibc:free-list-links,free-payload -> metadata,129
+float-adversarial-real,allocation layout,glibc:free -> glibc:prev_size,free-payload -> prior-payload-or-size,200
+float-adversarial-real,glibc heap,glibc:free-list-links,metadata,1473
+float-adversarial-real,allocation layout,glibc:free-list-links -> glibc:allocated,metadata -> in-use,155
+float-adversarial-real,allocation layout,glibc:free-list-links -> glibc:chunk-size,metadata -> metadata,6
+float-adversarial-real,allocation layout,glibc:free-list-links -> glibc:free,metadata -> free-payload,195
+float-adversarial-real,allocation layout,glibc:free-list-links -> glibc:prev_size,metadata -> prior-payload-or-size,7
+float-adversarial-real,glibc heap,glibc:prev_size,prior-payload-or-size,157
+float-adversarial-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,102
+float-adversarial-real,allocation layout,glibc:prev_size -> glibc:free,prior-payload-or-size -> free-payload,191
+float-adversarial-real,allocation layout,glibc:prev_size -> glibc:free-list-links,prior-payload-or-size -> metadata,19
+float-adversarial-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,4
+float-adversarial-real,glibc heap,glibc:top,reserve,6
+float-adversarial-real,library ELF object,libc.so.6:main_arena,object,146
+float-adversarial-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,28
+float-adversarial-real,XeTeX ELF object,r1-xetex:advances.1,object,9
+float-adversarial-real,XeTeX ELF object,r1-xetex:cur_active_width,object,3
+float-adversarial-real,XeTeX ELF object,r1-xetex:dvi_gone,object,4
+float-adversarial-real,XeTeX ELF object,r1-xetex:dvi_offset,object,4
+float-adversarial-real,XeTeX ELF object,r1-xetex:glyphs.3,object,14
+float-adversarial-real,XeTeX ELF object,r1-xetex:last_bop,object,3
+float-adversarial-real,XeTeX ELF object,r1-xetex:name_of_file,object,12
+float-adversarial-real,XeTeX ELF object,r1-xetex:positions.2,object,6
+float-adversarial-real,XeTeX ELF object,r1-xetex:r1_registers,object,1
+float-adversarial-real,XeTeX ELF object,r1-xetex:xdv_buffer,object,8
+float-adversarial-real,XeTeX ELF object,r1-xetex:xetex_tokens,object,4
+float-adversarial-real,stack,stack:below_sync_sp,inactive,685
+float-adversarial-real,TeXpresso protocol,txp_client.append_buf,protocol,243
+float-adversarial-real,TeXpresso protocol,txp_client.append_len,protocol,1
+float-adversarial-real,TeXpresso input slot,txp_input.buf_len,managed-input,4
+float-adversarial-real,TeXpresso input slot,txp_input.buf_pos,managed-input,4
+float-adversarial-real,TeXpresso input slot,txp_input.buffer,managed-input,736
+macro-adversarial-real,TeX array,TeX:mem,allocated,148
+macro-adversarial-real,TeX array,TeX:mem,free-node-body,21
+macro-adversarial-real,TeX array,TeX:native_text,allocated,10
+macro-adversarial-real,glibc heap,glibc:allocated,in-use,1669
+macro-adversarial-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,52
+macro-adversarial-real,allocation layout,glibc:allocated -> glibc:free,in-use -> free-payload,158
+macro-adversarial-real,allocation layout,glibc:allocated -> glibc:free-list-links,in-use -> metadata,264
+macro-adversarial-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,43
+macro-adversarial-real,glibc heap,glibc:chunk-size,metadata,37
+macro-adversarial-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,60
+macro-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free,metadata -> free-payload,22
+macro-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free-list-links,metadata -> metadata,6
+macro-adversarial-real,glibc heap,glibc:free,free-payload,1533
+macro-adversarial-real,allocation layout,glibc:free -> glibc:allocated,free-payload -> in-use,128
+macro-adversarial-real,allocation layout,glibc:free -> glibc:chunk-size,free-payload -> metadata,12
+macro-adversarial-real,allocation layout,glibc:free -> glibc:free-list-links,free-payload -> metadata,30
+macro-adversarial-real,allocation layout,glibc:free -> glibc:prev_size,free-payload -> prior-payload-or-size,13
+macro-adversarial-real,glibc heap,glibc:free-list-links,metadata,932
+macro-adversarial-real,allocation layout,glibc:free-list-links -> glibc:allocated,metadata -> in-use,208
+macro-adversarial-real,allocation layout,glibc:free-list-links -> glibc:chunk-size,metadata -> metadata,1
+macro-adversarial-real,allocation layout,glibc:free-list-links -> glibc:free,metadata -> free-payload,81
+macro-adversarial-real,glibc heap,glibc:prev_size,prior-payload-or-size,57
+macro-adversarial-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,53
+macro-adversarial-real,allocation layout,glibc:prev_size -> glibc:free,prior-payload-or-size -> free-payload,19
+macro-adversarial-real,allocation layout,glibc:prev_size -> glibc:free-list-links,prior-payload-or-size -> metadata,6
+macro-adversarial-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,4
+macro-adversarial-real,library ELF object,libc.so.6:main_arena,object,159
+macro-adversarial-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,4
+macro-adversarial-real,XeTeX ELF object,r1-xetex:advances.1,object,10
+macro-adversarial-real,XeTeX ELF object,r1-xetex:cur_active_width,object,6
+macro-adversarial-real,XeTeX ELF object,r1-xetex:glyphs.3,object,8
+macro-adversarial-real,XeTeX ELF object,r1-xetex:name_of_file,object,8
+macro-adversarial-real,XeTeX ELF object,r1-xetex:positions.2,object,5
+macro-adversarial-real,XeTeX ELF object,r1-xetex:xdv_buffer,object,8
+macro-adversarial-real,stack,stack:below_sync_sp,inactive,177
+macro-adversarial-real,TeXpresso protocol,txp_client.append_buf,protocol,111
+macro-adversarial-real,TeXpresso input slot,txp_input.buffer,managed-input,20
+reopened-adversarial-real,other,/texpresso/r1/build/r1-xetex,unattributed,36
+reopened-adversarial-real,TeX array,TeX:mem,allocated,130
+reopened-adversarial-real,TeX array,TeX:mem,free-node-body,28
+reopened-adversarial-real,TeX array,TeX:native_text,allocated,8
+reopened-adversarial-real,glibc heap,glibc:allocated,in-use,3901
+reopened-adversarial-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,102
+reopened-adversarial-real,allocation layout,glibc:allocated -> glibc:free,in-use -> free-payload,5819
+reopened-adversarial-real,allocation layout,glibc:allocated -> glibc:free-list-links,in-use -> metadata,68
+reopened-adversarial-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,121
+reopened-adversarial-real,glibc heap,glibc:chunk-size,metadata,25
+reopened-adversarial-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,101
+reopened-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free,metadata -> free-payload,249
+reopened-adversarial-real,allocation layout,glibc:chunk-size -> glibc:free-list-links,metadata -> metadata,6
+reopened-adversarial-real,glibc heap,glibc:free,free-payload,3770
+reopened-adversarial-real,allocation layout,glibc:free -> glibc:allocated,free-payload -> in-use,4475
+reopened-adversarial-real,allocation layout,glibc:free -> glibc:chunk-size,free-payload -> metadata,92
+reopened-adversarial-real,allocation layout,glibc:free -> glibc:free-list-links,free-payload -> metadata,208
+reopened-adversarial-real,allocation layout,glibc:free -> glibc:prev_size,free-payload -> prior-payload-or-size,94
+reopened-adversarial-real,glibc heap,glibc:free-list-links,metadata,119
+reopened-adversarial-real,allocation layout,glibc:free-list-links -> glibc:allocated,metadata -> in-use,296
+reopened-adversarial-real,allocation layout,glibc:free-list-links -> glibc:chunk-size,metadata -> metadata,2
+reopened-adversarial-real,allocation layout,glibc:free-list-links -> glibc:free,metadata -> free-payload,286
+reopened-adversarial-real,allocation layout,glibc:free-list-links -> glibc:prev_size,metadata -> prior-payload-or-size,4
+reopened-adversarial-real,glibc heap,glibc:prev_size,prior-payload-or-size,652
+reopened-adversarial-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,149
+reopened-adversarial-real,allocation layout,glibc:prev_size -> glibc:free,prior-payload-or-size -> free-payload,242
+reopened-adversarial-real,allocation layout,glibc:prev_size -> glibc:free-list-links,prior-payload-or-size -> metadata,6
+reopened-adversarial-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,5
+reopened-adversarial-real,other,ld-linux-aarch64.so.1:_rtld_global,object,5
+reopened-adversarial-real,library ELF object,libc.so.6:main_arena,object,288
+reopened-adversarial-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,36
+reopened-adversarial-real,XeTeX ELF object,r1-xetex:cur_active_width,object,6
+reopened-adversarial-real,XeTeX ELF object,r1-xetex:positions.2,object,9
+reopened-adversarial-real,XeTeX ELF object,r1-xetex:xdv_buffer,object,10
+reopened-adversarial-real,stack,stack:below_sync_sp,inactive,1179
+reopened-adversarial-real,TeXpresso protocol,txp_client.append_buf,protocol,41
+zh-long-page10-insert-real,TeX array,TeX:buffer,beyond-all-input-bounds,1111
+zh-long-page10-insert-real,TeX array,TeX:eqtb,allocated,732
+zh-long-page10-insert-real,TeX array,TeX:input_stack,above-next-slot,191
+zh-long-page10-insert-real,TeX array,TeX:input_stack,beyond-pointer,14
+zh-long-page10-insert-real,TeX array,TeX:input_stack,live-prefix,45
+zh-long-page10-insert-real,TeX array,TeX:mem,allocated,5349015
+zh-long-page10-insert-real,TeX array,TeX:mem,avail-node,4775
+zh-long-page10-insert-real,TeX array,TeX:mem,free-node-body,62693
+zh-long-page10-insert-real,TeX array,TeX:mem,free-node-links,14062
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> avail-node,5554
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-body,415330
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-links,243004
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,avail-node -> allocated,5568
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> allocated,456998
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> free-node-links,28179
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> allocated,203967
+zh-long-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> free-node-body,19081
+zh-long-page10-insert-real,TeX array,TeX:param_stack,beyond-pointer,237
+zh-long-page10-insert-real,TeX array,TeX:param_stack,live-prefix,48
+zh-long-page10-insert-real,TeX array,TeX:save_stack,beyond-pointer,225
+zh-long-page10-insert-real,TeX array,TeX:save_stack,live-prefix,8
+zh-long-page10-insert-real,glibc heap,glibc:allocated,in-use,534584
+zh-long-page10-insert-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,27485
+zh-long-page10-insert-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,24274
+zh-long-page10-insert-real,allocation layout,glibc:allocated -> glibc:top,in-use -> reserve,10
+zh-long-page10-insert-real,glibc heap,glibc:chunk-size,metadata,10815
+zh-long-page10-insert-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,26780
+zh-long-page10-insert-real,allocation layout,glibc:chunk-size -> glibc:top,metadata -> reserve,6
+zh-long-page10-insert-real,glibc heap,glibc:prev_size,prior-payload-or-size,53349
+zh-long-page10-insert-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,22964
+zh-long-page10-insert-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,50
+zh-long-page10-insert-real,glibc heap,glibc:top,reserve,4923
+zh-long-page10-insert-real,allocation layout,glibc:top -> glibc:allocated,reserve -> in-use,168
+zh-long-page10-insert-real,allocation layout,glibc:top -> glibc:chunk-size,reserve -> metadata,81
+zh-long-page10-insert-real,allocation layout,glibc:top -> glibc:prev_size,reserve -> prior-payload-or-size,66
+zh-long-page10-insert-real,library ELF object,libc.so.6:main_arena,object,13
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:active_width,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:advances.1,object,157
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:avail,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:best_bet,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:best_height_plus_depth,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:best_page_break,object,98
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:best_place,object,262
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:cond_ptr,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:cur_box,object,90
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:cur_input,object,14
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:cur_list,object,16
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:cur_mlist,object,54
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:def_ref,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:dvi_gone,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:dvi_offset,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:first_p,object,99
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:g,object,90
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:global_prev_p,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:glyphs.3,object,181
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:just_box,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:last_bop,object,98
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:last_line_fill,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:least_page_cost,object,4
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:main_pp,object,90
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:main_ppp,object,90
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:name_of_file,object,156
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:name_of_input_file,object,182
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:page_so_far,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:passive,object,100
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:positions.2,object,178
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:pstack,object,41
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:r1_registers,object,92
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:read_file,object,108
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:rover,object,93
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:synctex_ctxt,object,145
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:temp_ptr,object,3
+zh-long-page10-insert-real,XeTeX ELF object,r1-xetex:xetex_tokens,object,101
+zh-long-page10-insert-real,stack,stack:active,live,355
+zh-long-page10-insert-real,stack,stack:below_sync_sp,inactive,2169
+zh-long-page10-insert-real,TeXpresso protocol,txp_client.append_buf,protocol,4083
+zh-long-page10-insert-real,TeXpresso protocol,txp_client.append_file,protocol,1
+zh-long-page10-insert-real,TeXpresso protocol,txp_client.append_len,protocol,2
+zh-long-page10-insert-real,TeXpresso input slot,txp_input.buf_pos,managed-input,1
+zh-long-page10-insert-real,TeXpresso input slot,txp_input.buffer,managed-input,983
+zh-long-page10-real,TeX array,TeX:mem,allocated,30
+zh-long-page10-real,glibc heap,glibc:allocated,in-use,12
+zh-long-page10-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,50
+zh-long-page10-real,stack,stack:below_sync_sp,inactive,750
+zh-long-page10-real,TeXpresso protocol,txp_client.append_buf,protocol,4
+zh-long-page55-insert-real,TeX array,TeX:buffer,beyond-all-input-bounds,169
+zh-long-page55-insert-real,TeX array,TeX:buffer,within-input-bounds,12
+zh-long-page55-insert-real,allocation layout,TeX:buffer -> TeX:buffer,beyond-all-input-bounds -> within-input-bounds,91
+zh-long-page55-insert-real,allocation layout,TeX:buffer -> TeX:buffer,within-input-bounds -> beyond-all-input-bounds,314
+zh-long-page55-insert-real,TeX array,TeX:eqtb,allocated,566
+zh-long-page55-insert-real,TeX array,TeX:input_stack,above-next-slot,635
+zh-long-page55-insert-real,TeX array,TeX:input_stack,beyond-pointer,2
+zh-long-page55-insert-real,TeX array,TeX:input_stack,live-prefix,285
+zh-long-page55-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,above-next-slot -> beyond-pointer,18
+zh-long-page55-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,above-next-slot -> live-prefix,16
+zh-long-page55-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,beyond-pointer -> above-next-slot,11
+zh-long-page55-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,beyond-pointer -> live-prefix,18
+zh-long-page55-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,live-prefix -> above-next-slot,14
+zh-long-page55-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,live-prefix -> beyond-pointer,9
+zh-long-page55-insert-real,TeX array,TeX:mem,allocated,481744
+zh-long-page55-insert-real,TeX array,TeX:mem,avail-node,3475
+zh-long-page55-insert-real,TeX array,TeX:mem,free-node-body,14540
+zh-long-page55-insert-real,TeX array,TeX:mem,free-node-links,615
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> avail-node,3755
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-body,42261
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-links,14261
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,avail-node -> allocated,4788
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> allocated,48054
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> free-node-links,707
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> allocated,10359
+zh-long-page55-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> free-node-body,6707
+zh-long-page55-insert-real,TeX array,TeX:native_text,allocated,2
+zh-long-page55-insert-real,TeX array,TeX:param_stack,beyond-pointer,339
+zh-long-page55-insert-real,TeX array,TeX:param_stack,live-prefix,42
+zh-long-page55-insert-real,allocation layout,TeX:param_stack -> TeX:param_stack,beyond-pointer -> live-prefix,5
+zh-long-page55-insert-real,allocation layout,TeX:param_stack -> TeX:param_stack,live-prefix -> beyond-pointer,2
+zh-long-page55-insert-real,TeX array,TeX:save_stack,beyond-pointer,576
+zh-long-page55-insert-real,TeX array,TeX:save_stack,live-prefix,127
+zh-long-page55-insert-real,allocation layout,TeX:save_stack -> TeX:save_stack,beyond-pointer -> live-prefix,407
+zh-long-page55-insert-real,TeX array,TeX:str_pool,beyond-pointer,6
+zh-long-page55-insert-real,TeX array,TeX:str_start,allocated,5
+zh-long-page55-insert-real,glibc heap,glibc:allocated,in-use,85042
+zh-long-page55-insert-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,2323
+zh-long-page55-insert-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,746
+zh-long-page55-insert-real,allocation layout,glibc:allocated -> glibc:top,in-use -> reserve,386
+zh-long-page55-insert-real,glibc heap,glibc:chunk-size,metadata,226
+zh-long-page55-insert-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,2362
+zh-long-page55-insert-real,allocation layout,glibc:chunk-size -> glibc:top,metadata -> reserve,149
+zh-long-page55-insert-real,glibc heap,glibc:prev_size,prior-payload-or-size,1662
+zh-long-page55-insert-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,686
+zh-long-page55-insert-real,allocation layout,glibc:prev_size -> glibc:top,prior-payload-or-size -> reserve,41
+zh-long-page55-insert-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,5
+zh-long-page55-insert-real,glibc heap,glibc:top,reserve,2095
+zh-long-page55-insert-real,allocation layout,glibc:top -> glibc:allocated,reserve -> in-use,612
+zh-long-page55-insert-real,allocation layout,glibc:top -> glibc:chunk-size,reserve -> metadata,248
+zh-long-page55-insert-real,allocation layout,glibc:top -> glibc:prev_size,reserve -> prior-payload-or-size,229
+zh-long-page55-insert-real,library ELF object,libc.so.6:main_arena,object,10
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,5
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:_xeq_level_array,object,16
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:active_width,object,14
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:advances.1,object,14
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:avail,object,11
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:best_bet,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:best_height_plus_depth,object,6
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:best_page_break,object,10
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:best_pl_line,object,1
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:best_place,object,25
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cond_ptr,object,10
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_active_width,object,4
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_boundary,object,1
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_box,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_input,object,21
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_level,object,1
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_list,object,15
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:cur_mark,object,14
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:def_ref,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:dig,object,2
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:dvi_gone,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:dvi_offset,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:fewest_demerits,object,1
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:first,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:first_p,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:format_buf,object,16
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:g,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:global_prev_p,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:glyphs.3,object,15
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:if_line,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:input_ptr,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:just_box,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:last,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:last_bop,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:last_line_fill,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:least_page_cost,object,7
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:line,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:main_pp,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:main_ppp,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:name_of_file,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:name_of_input_file,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:nest_ptr,object,2
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:page_so_far,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:param_ptr,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:passive,object,9
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:positions.2,object,13
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:pstack,object,51
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:r1_registers,object,17
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:rover,object,8
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:save_ptr,object,1
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:skip_line,object,3
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:synctex_ctxt,object,25
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:temp_ptr,object,11
+zh-long-page55-insert-real,XeTeX ELF object,r1-xetex:xetex_tokens,object,12
+zh-long-page55-insert-real,stack,stack:active,live,30
+zh-long-page55-insert-real,stack,stack:below_sync_sp,inactive,8991
+zh-long-page55-insert-real,TeXpresso protocol,txp_client.append_buf,protocol,12338
+zh-long-page55-insert-real,TeXpresso protocol,txp_client.append_len,protocol,6
+zh-long-page55-insert-real,TeXpresso input slot,txp_input.buf_pos,managed-input,6
+zh-long-page55-insert-real,TeXpresso input slot,txp_input.buffer,managed-input,2993
+zh-long-page55-insert-real,TeXpresso input slot,txp_input.file_pos,managed-input,1
+zh-long-page55-real,TeX array,TeX:mem,allocated,14
+zh-long-page55-real,glibc heap,glibc:allocated,in-use,8
+zh-long-page55-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,5
+zh-long-page55-real,stack,stack:below_sync_sp,inactive,75
+zh-thesis-page10-cross-insert-real,TeX array,TeX:buffer,beyond-all-input-bounds,1953
+zh-thesis-page10-cross-insert-real,TeX array,TeX:buffer,within-input-bounds,2
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:buffer -> TeX:buffer,beyond-all-input-bounds -> within-input-bounds,80
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:buffer -> TeX:buffer,within-input-bounds -> beyond-all-input-bounds,300
+zh-thesis-page10-cross-insert-real,TeX array,TeX:eqtb,allocated,1709
+zh-thesis-page10-cross-insert-real,TeX array,TeX:input_stack,above-next-slot,1196
+zh-thesis-page10-cross-insert-real,TeX array,TeX:input_stack,beyond-pointer,39
+zh-thesis-page10-cross-insert-real,TeX array,TeX:input_stack,live-prefix,369
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,above-next-slot -> beyond-pointer,11
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,above-next-slot -> live-prefix,17
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,beyond-pointer -> above-next-slot,11
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,beyond-pointer -> live-prefix,9
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,live-prefix -> above-next-slot,16
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:input_stack -> TeX:input_stack,live-prefix -> beyond-pointer,9
+zh-thesis-page10-cross-insert-real,TeX array,TeX:mem,allocated,1230201
+zh-thesis-page10-cross-insert-real,TeX array,TeX:mem,avail-node,11858
+zh-thesis-page10-cross-insert-real,TeX array,TeX:mem,free-node-body,16193
+zh-thesis-page10-cross-insert-real,TeX array,TeX:mem,free-node-links,1707
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> avail-node,17481
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-body,67832
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-links,47664
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,avail-node -> allocated,17546
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> allocated,84838
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> free-node-links,5398
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> allocated,38745
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> free-node-body,1747
+zh-thesis-page10-cross-insert-real,TeX array,TeX:native_text,allocated,4
+zh-thesis-page10-cross-insert-real,TeX array,TeX:param_stack,beyond-pointer,932
+zh-thesis-page10-cross-insert-real,TeX array,TeX:param_stack,live-prefix,175
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:param_stack -> TeX:param_stack,beyond-pointer -> live-prefix,3
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:param_stack -> TeX:param_stack,live-prefix -> beyond-pointer,3
+zh-thesis-page10-cross-insert-real,TeX array,TeX:save_stack,beyond-pointer,721
+zh-thesis-page10-cross-insert-real,TeX array,TeX:save_stack,live-prefix,102
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:save_stack -> TeX:save_stack,beyond-pointer -> live-prefix,7
+zh-thesis-page10-cross-insert-real,allocation layout,TeX:save_stack -> TeX:save_stack,live-prefix -> beyond-pointer,7
+zh-thesis-page10-cross-insert-real,glibc heap,glibc:allocated,in-use,147807
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,6160
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,4717
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:allocated -> glibc:top,in-use -> reserve,203
+zh-thesis-page10-cross-insert-real,glibc heap,glibc:chunk-size,metadata,2070
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,6814
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:chunk-size -> glibc:top,metadata -> reserve,89
+zh-thesis-page10-cross-insert-real,glibc heap,glibc:prev_size,prior-payload-or-size,9926
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,4918
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:prev_size -> glibc:top,prior-payload-or-size -> reserve,71
+zh-thesis-page10-cross-insert-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,11
+zh-thesis-page10-cross-insert-real,glibc heap,glibc:top,reserve,3914
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:top -> glibc:allocated,reserve -> in-use,551
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:top -> glibc:chunk-size,reserve -> metadata,274
+zh-thesis-page10-cross-insert-real,allocation layout,glibc:top -> glibc:prev_size,reserve -> prior-payload-or-size,389
+zh-thesis-page10-cross-insert-real,library ELF object,libc.so.6:main_arena,object,20
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,11
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:active_width,object,7
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:advances.1,object,36
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:avail,object,24
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:best_bet,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:best_height_plus_depth,object,6
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:best_line,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:best_page_break,object,20
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:best_pl_line,object,6
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:best_place,object,64
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:cond_ptr,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:cur_active_width,object,11
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:cur_box,object,18
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:cur_input,object,53
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:cur_list,object,46
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:cur_mark,object,68
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:def_ref,object,25
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:dvi_gone,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:dvi_offset,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:fewest_demerits,object,4
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:first,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:first_p,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:format_buf,object,5
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:g,object,18
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:global_prev_p,object,21
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:glyphs.3,object,33
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:if_line,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:input_ptr,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:just_box,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:last,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:last_bop,object,20
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:last_line_fill,object,21
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:least_page_cost,object,9
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:line,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:main_pp,object,18
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:main_ppp,object,18
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:max_buf_stack,object,11
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:name_of_file,object,29
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:name_of_input_file,object,32
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:nest_ptr,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:page_so_far,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:param_ptr,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:passive,object,22
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:positions.2,object,35
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:pstack,object,148
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:r1_registers,object,23
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:read_file,object,20
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:rover,object,20
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:save_ptr,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:skip_line,object,2
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:synctex_ctxt,object,43
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:tally,object,1
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:temp_ptr,object,24
+zh-thesis-page10-cross-insert-real,XeTeX ELF object,r1-xetex:xetex_tokens,object,22
+zh-thesis-page10-cross-insert-real,stack,stack:active,live,68
+zh-thesis-page10-cross-insert-real,stack,stack:below_sync_sp,inactive,761
+zh-thesis-page10-cross-insert-real,TeXpresso protocol,txp_client.append_buf,protocol,10834
+zh-thesis-page10-cross-insert-real,TeXpresso protocol,txp_client.append_file,protocol,2
+zh-thesis-page10-cross-insert-real,TeXpresso protocol,txp_client.append_len,protocol,5
+zh-thesis-page10-cross-insert-real,TeXpresso input slot,txp_input.buf_pos,managed-input,3
+zh-thesis-page10-cross-insert-real,TeXpresso input slot,txp_input.buffer,managed-input,985
+zh-thesis-page10-cross-insert-real,TeXpresso input slot,txp_input.file_pos,managed-input,1
+zh-thesis-page10-insert-real,TeX array,TeX:buffer,beyond-all-input-bounds,374
+zh-thesis-page10-insert-real,TeX array,TeX:eqtb,allocated,155
+zh-thesis-page10-insert-real,TeX array,TeX:input_stack,above-next-slot,46
+zh-thesis-page10-insert-real,TeX array,TeX:input_stack,live-prefix,8
+zh-thesis-page10-insert-real,TeX array,TeX:mem,allocated,1184964
+zh-thesis-page10-insert-real,TeX array,TeX:mem,avail-node,719
+zh-thesis-page10-insert-real,TeX array,TeX:mem,free-node-body,23491
+zh-thesis-page10-insert-real,TeX array,TeX:mem,free-node-links,2988
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> avail-node,934
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-body,61070
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,allocated -> free-node-links,45798
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,avail-node -> allocated,975
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> allocated,76300
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-body -> free-node-links,5648
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> allocated,32740
+zh-thesis-page10-insert-real,allocation layout,TeX:mem -> TeX:mem,free-node-links -> free-node-body,4978
+zh-thesis-page10-insert-real,TeX array,TeX:param_stack,beyond-pointer,42
+zh-thesis-page10-insert-real,TeX array,TeX:save_stack,beyond-pointer,8
+zh-thesis-page10-insert-real,TeX array,TeX:save_stack,live-prefix,8
+zh-thesis-page10-insert-real,glibc heap,glibc:allocated,in-use,112730
+zh-thesis-page10-insert-real,allocation layout,glibc:allocated -> glibc:chunk-size,in-use -> metadata,5493
+zh-thesis-page10-insert-real,allocation layout,glibc:allocated -> glibc:prev_size,in-use -> prior-payload-or-size,4335
+zh-thesis-page10-insert-real,allocation layout,glibc:allocated -> glibc:top,in-use -> reserve,49
+zh-thesis-page10-insert-real,glibc heap,glibc:chunk-size,metadata,1928
+zh-thesis-page10-insert-real,allocation layout,glibc:chunk-size -> glibc:allocated,metadata -> in-use,5557
+zh-thesis-page10-insert-real,allocation layout,glibc:chunk-size -> glibc:top,metadata -> reserve,24
+zh-thesis-page10-insert-real,glibc heap,glibc:prev_size,prior-payload-or-size,9331
+zh-thesis-page10-insert-real,allocation layout,glibc:prev_size -> glibc:allocated,prior-payload-or-size -> in-use,4352
+zh-thesis-page10-insert-real,allocation layout,glibc:prev_size -> glibc:top,prior-payload-or-size -> reserve,16
+zh-thesis-page10-insert-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,11
+zh-thesis-page10-insert-real,glibc heap,glibc:top,reserve,4212
+zh-thesis-page10-insert-real,allocation layout,glibc:top -> glibc:allocated,reserve -> in-use,141
+zh-thesis-page10-insert-real,allocation layout,glibc:top -> glibc:chunk-size,reserve -> metadata,67
+zh-thesis-page10-insert-real,allocation layout,glibc:top -> glibc:prev_size,reserve -> prior-payload-or-size,64
+zh-thesis-page10-insert-real,library ELF object,libc.so.6:main_arena,object,13
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:_ZL11sGlyphBoxes,object,3
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:active_width,object,3
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:advances.1,object,34
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:best_bet,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:best_height_plus_depth,object,3
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:best_page_break,object,20
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:best_place,object,56
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:cond_ptr,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:cur_box,object,15
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:cur_list,object,6
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:dvi_gone,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:dvi_offset,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:first_p,object,21
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:g,object,15
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:global_prev_p,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:glyphs.3,object,37
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:just_box,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:last_bop,object,20
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:last_line_fill,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:least_page_cost,object,4
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:main_pp,object,15
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:main_ppp,object,15
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:name_of_file,object,32
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:name_of_input_file,object,40
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:page_so_far,object,3
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:passive,object,22
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:positions.2,object,34
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:pstack,object,12
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:r1_registers,object,17
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:read_file,object,20
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:rover,object,18
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:synctex_ctxt,object,29
+zh-thesis-page10-insert-real,XeTeX ELF object,r1-xetex:xetex_tokens,object,22
+zh-thesis-page10-insert-real,stack,stack:active,live,62
+zh-thesis-page10-insert-real,stack,stack:below_sync_sp,inactive,542
+zh-thesis-page10-insert-real,TeXpresso protocol,txp_client.append_buf,protocol,4083
+zh-thesis-page10-insert-real,TeXpresso protocol,txp_client.append_file,protocol,1
+zh-thesis-page10-insert-real,TeXpresso protocol,txp_client.append_len,protocol,2
+zh-thesis-page10-insert-real,TeXpresso input slot,txp_input.buf_pos,managed-input,1
+zh-thesis-page10-insert-real,TeXpresso input slot,txp_input.buffer,managed-input,983
+zh-thesis-page10-new,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,11
+zh-thesis-page10-new,stack,stack:below_sync_sp,inactive,155
+zh-thesis-page10-old,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,11
+zh-thesis-page10-old,stack,stack:below_sync_sp,inactive,145
+zh-thesis-page10-real,TeX array,TeX:mem,allocated,30
+zh-thesis-page10-real,glibc heap,glibc:allocated,in-use,12
+zh-thesis-page10-real,kernel TID in TLS,glibc:pthread.tid,kernel-thread-id,11
+zh-thesis-page10-real,stack,stack:below_sync_sp,inactive,134
+zh-thesis-page10-real,TeXpresso protocol,txp_client.append_buf,protocol,4

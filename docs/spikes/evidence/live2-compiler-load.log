@@ -1,0 +1,320 @@
+lto-en-ieee.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:18:28Z
+elasticsearch 0.42% 1.043GiB / 7.748GiB
+grafana 0.03% 153.5MiB / 7.748GiB
+rabbitmq 0.31% 198.6MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.28% 246.7MiB / 7.748GiB
+mysql 1.69% 474.8MiB / 7.748GiB
+1.46 1.83 1.49 3/608 9
+1.42 1.81 1.49 1/608 1006
+lto-zh-long.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:17:25Z
+elasticsearch 1.35% 1.043GiB / 7.748GiB
+grafana 0.09% 153.5MiB / 7.748GiB
+rabbitmq 0.30% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.27MiB / 7.748GiB
+redis 0.44% 248MiB / 7.748GiB
+mysql 0.98% 473.7MiB / 7.748GiB
+1.74 1.91 1.49 8/609 9
+1.58 1.86 1.50 1/608 16660
+lto-zh-thesis.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:17:04Z
+elasticsearch 0.51% 1.043GiB / 7.748GiB
+grafana 0.05% 153.7MiB / 7.748GiB
+rabbitmq 0.39% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.21MiB / 7.748GiB
+redis 3.90% 247.7MiB / 7.748GiB
+mysql 0.90% 473.9MiB / 7.748GiB
+2.04 1.97 1.50 3/606 9
+1.74 1.91 1.49 1/607 3910
+lto.build.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:16:57Z
+elasticsearch 0.65% 1.043GiB / 7.748GiB
+grafana 0.04% 154.4MiB / 7.748GiB
+rabbitmq 3.79% 201.5MiB / 7.748GiB
+redis-admin 0.00% 74.21MiB / 7.748GiB
+redis 0.50% 246.9MiB / 7.748GiB
+mysql 6.94% 475.1MiB / 7.748GiB
+1.87 1.94 1.49 2/607 9
+2.04 1.97 1.50 1/607 525
+mimalloc-en-ieee.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:22:50Z
+elasticsearch 0.98% 1.043GiB / 7.748GiB
+grafana 0.09% 153.5MiB / 7.748GiB
+rabbitmq 0.65% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.24MiB / 7.748GiB
+redis 0.37% 246.9MiB / 7.748GiB
+mysql 1.33% 473.7MiB / 7.748GiB
+2.96 2.04 1.62 1/607 21
+2.80 2.02 1.62 1/607 1018
+mimalloc-zh-long.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:21:45Z
+elasticsearch 0.51% 1.043GiB / 7.748GiB
+grafana 0.02% 153.5MiB / 7.748GiB
+rabbitmq 0.33% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 4.06% 247.6MiB / 7.748GiB
+mysql 7.36% 474.9MiB / 7.748GiB
+1.26 1.58 1.46 2/607 9
+4.14 2.18 1.66 1/607 16660
+mimalloc-zh-thesis.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:21:23Z
+elasticsearch 4.14% 1.044GiB / 7.748GiB
+grafana 0.04% 153.5MiB / 7.748GiB
+rabbitmq 0.30% 199MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.31% 247MiB / 7.748GiB
+mysql 1.20% 473.7MiB / 7.748GiB
+1.16 1.59 1.45 1/609 9
+1.26 1.58 1.46 1/608 3910
+mimalloc.build.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:21:06Z
+elasticsearch 0.51% 1.043GiB / 7.748GiB
+grafana 0.05% 153.5MiB / 7.748GiB
+rabbitmq 0.30% 198.2MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.35% 247.6MiB / 7.748GiB
+mysql 1.05% 473.7MiB / 7.748GiB
+1.20 1.62 1.46 2/616 9
+1.09 1.58 1.45 2/609 544
+o2-en-ieee.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:15:02Z
+elasticsearch 0.55% 1.043GiB / 7.748GiB
+grafana 0.23% 153.5MiB / 7.748GiB
+rabbitmq 4.56% 198.2MiB / 7.748GiB
+redis-admin 0.00% 74.21MiB / 7.748GiB
+redis 0.50% 247.1MiB / 7.748GiB
+mysql 1.00% 473.7MiB / 7.748GiB
+1.56 1.80 1.38 7/608 9
+1.51 1.79 1.38 1/608 1006
+o2-zh-long.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:14:01Z
+elasticsearch 0.34% 1.043GiB / 7.748GiB
+grafana 0.19% 154MiB / 7.748GiB
+rabbitmq 3.45% 198.5MiB / 7.748GiB
+redis-admin 0.00% 74.21MiB / 7.748GiB
+redis 0.27% 247.2MiB / 7.748GiB
+mysql 0.75% 474.1MiB / 7.748GiB
+1.94 1.89 1.38 4/609 9
+1.69 1.83 1.39 1/608 16660
+o2-zh-thesis.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:13:40Z
+elasticsearch 0.55% 1.042GiB / 7.748GiB
+grafana 0.04% 154.2MiB / 7.748GiB
+rabbitmq 0.52% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.21MiB / 7.748GiB
+redis 0.32% 246.9MiB / 7.748GiB
+mysql 0.78% 475.6MiB / 7.748GiB
+1.62 1.82 1.34 1/608 9
+2.11 1.92 1.39 2/607 3910
+o2.build.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:13:31Z
+elasticsearch 0.46% 1.043GiB / 7.748GiB
+grafana 0.21% 154MiB / 7.748GiB
+rabbitmq 2.77% 198.8MiB / 7.748GiB
+redis-admin 0.00% 74.21MiB / 7.748GiB
+redis 0.31% 247.2MiB / 7.748GiB
+mysql 0.77% 473.7MiB / 7.748GiB
+1.41 1.78 1.33 3/608 9
+1.62 1.82 1.34 1/608 427
+o3-en-ieee.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:16:50Z
+elasticsearch 0.81% 1.043GiB / 7.748GiB
+grafana 0.17% 153.5MiB / 7.748GiB
+rabbitmq 0.48% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.22MiB / 7.748GiB
+redis 0.42% 246.7MiB / 7.748GiB
+mysql 1.03% 473.7MiB / 7.748GiB
+2.03 1.97 1.49 9/607 9
+2.03 1.97 1.49 1/607 1006
+o3-zh-long.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:15:36Z
+elasticsearch 0.91% 1.043GiB / 7.748GiB
+grafana 0.34% 154MiB / 7.748GiB
+rabbitmq 0.67% 197.9MiB / 7.748GiB
+redis-admin 0.49% 74.46MiB / 7.748GiB
+redis 0.36% 246.9MiB / 7.748GiB
+mysql 1.20% 475.1MiB / 7.748GiB
+2.93 2.13 1.51 1/607 15
+1.68 1.91 1.47 1/607 16666
+o3-zh-thesis.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:15:16Z
+elasticsearch 0.35% 1.043GiB / 7.748GiB
+grafana 0.10% 153.5MiB / 7.748GiB
+rabbitmq 0.31% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.22MiB / 7.748GiB
+redis 0.47% 246.9MiB / 7.748GiB
+mysql 0.80% 474.7MiB / 7.748GiB
+1.57 1.79 1.38 3/607 9
+3.68 2.22 1.53 1/607 3910
+o3.build.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:15:08Z
+elasticsearch 0.72% 1.043GiB / 7.748GiB
+grafana 0.04% 154.2MiB / 7.748GiB
+rabbitmq 0.34% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.22MiB / 7.748GiB
+redis 0.27% 246.9MiB / 7.748GiB
+mysql 1.01% 473.9MiB / 7.748GiB
+1.51 1.79 1.38 3/607 9
+1.71 1.83 1.39 1/607 427
+pgo-en-ieee.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:20:59Z
+elasticsearch 0.32% 1.043GiB / 7.748GiB
+grafana 0.27% 153.7MiB / 7.748GiB
+rabbitmq 46.92% 199.3MiB / 7.748GiB
+redis-admin 0.00% 74.29MiB / 7.748GiB
+redis 0.33% 247MiB / 7.748GiB
+mysql 7.42% 474.7MiB / 7.748GiB
+1.33 1.66 1.47 4/607 9
+1.31 1.65 1.47 2/607 1006
+pgo-zh-long.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:19:57Z
+elasticsearch 0.38% 1.043GiB / 7.748GiB
+grafana 0.03% 153.5MiB / 7.748GiB
+rabbitmq 1.39% 198.1MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.38% 247.2MiB / 7.748GiB
+mysql 1.12% 473.7MiB / 7.748GiB
+1.64 1.77 1.50 2/608 9
+1.33 1.66 1.47 1/607 16660
+pgo-zh-thesis.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:19:36Z
+elasticsearch 0.42% 1.043GiB / 7.748GiB
+grafana 0.03% 153.5MiB / 7.748GiB
+rabbitmq 0.28% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.38% 247.3MiB / 7.748GiB
+mysql 1.23% 473.7MiB / 7.748GiB
+1.56 1.77 1.49 4/607 9
+1.44 1.73 1.48 1/608 3910
+pgo.build.log.host
+elasticsearch Up 6 hours
+grafana Up 6 hours
+rabbitmq Up 6 hours
+redis-admin Up 6 hours (healthy)
+redis Up 6 hours (healthy)
+mysql Up 6 hours (healthy)
+2026-12-11T10:19:16Z
+elasticsearch 2.46% 1.044GiB / 7.748GiB
+grafana 0.07% 153.5MiB / 7.748GiB
+rabbitmq 5.81% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.55% 248MiB / 7.748GiB
+mysql 0.75% 473.8MiB / 7.748GiB
+1.15 1.71 1.47 7/605 9
+1.70 1.80 1.50 3/607 1570

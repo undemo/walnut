@@ -1,0 +1,26 @@
+--- a/spikes/live2/driver/src/main.rs
++++ b/spikes/live2/driver/src/main.rs
+@@ -86,6 +86,7 @@
+     ensure!(
+         Command::new("cp")
+             .arg("-RL")
++            .arg("--preserve=timestamps")
+             .arg("--")
+             .arg(project)
+             .arg(&root)
+--- a/spikes/live2/driver/src/source.rs
++++ b/spikes/live2/driver/src/source.rs
+@@ -27,7 +27,13 @@
+         if edit["op"] == "open" {
+             let text = edit["text"].as_str().context("missing text")?;
+             if initial || !path.exists() {
++                let modified = match fs::metadata(&path) {
++                    Ok(data) => data.modified()?,
++                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::time::UNIX_EPOCH,
++                    Err(e) => return Err(e.into()),
++                };
+                 fs::write(&path, text)?;
++                fs::File::open(&path)?.set_modified(modified)?;
+             }
+             return Ok(self.0.entry(path).insert_entry(text.to_owned()).into_mut());
+         }

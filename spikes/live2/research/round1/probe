@@ -1,0 +1,17 @@
+set -eu
+cp -R /texpresso/live2 /tmp/probe
+cd /tmp/probe
+f=src/engine/engine/xetex-shipout.c
+sed -i '/^static int32_t cur_s;/r /workspace/spikes/live2/research/round1/probe.inc' "$f"
+sed -i '1i #include <unistd.h>\n#include <stdio.h>' "$f"
+sed -i '/^    synctex_sheet/i\    probe_page();' "$f"
+make -j6 texpresso-xetex >/dev/null
+cd /workspace
+LEAF_TEXPRESSO=/tmp/probe/build/texpresso LEAF_PROFILE_EDIT=/tmp/edit /usr/bin/python3 spikes/live2/profile_edit.py
+for p in $(seq 9 20); do
+  if test -f /tmp/probe-1-$p; then
+    awk 'NR==FNR {old[$1]=$2;next} old[$1]!=$2 {print $1, old[$1], $2}' /tmp/probe-0-$p /tmp/probe-1-$p >/tmp/diff
+    echo page=$p differences=$(wc -l </tmp/diff)
+    head -3 /tmp/diff
+  fi
+done

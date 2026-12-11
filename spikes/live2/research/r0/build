@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+dir=/texpresso/r0
+mkdir -p "$dir"
+cp -R /texpresso/live2/. "$dir"
+cd "$dir"
+ship=src/engine/engine/xetex-shipout.c
+sed -i '/^static int32_t cur_s;/r /workspace/spikes/live2/research/r0/hook.inc' "$ship"
+sed -i '/^  dvi_flush();/a\  leaf_probe(total_pages);' "$ship"
+protocol=src/engine/main/texpresso_protocol.c
+sed -i '1i extern void leaf_probe(int page);' "$protocol"
+sed -i '/txp_io_send_tag(io, T_READ);/i\    leaf_probe(-1);' "$protocol"
+# Keep the observed retypeset on the same branch after rollback.
+sed -i '/^static bool need_snapshot(/,+1 { /^{/a\  if (access(getenv("LEAF_PROFILE_EDIT"), F_OK) == 0) return false;
+}' src/frontend/engine_tex.c
+sed -i '/trace = reverted >= 0 ? compute_fences/a\  if (access(getenv("LEAF_PROFILE_EDIT"), F_OK) == 0) self->fence_pos = -1;' src/frontend/engine_tex.c
+make -j6 texpresso texpresso-xetex >/dev/null
+cc -O2 -Wall -Wextra -Werror /workspace/spikes/live2/research/r0/scan.c -o build/leaf-r0-scan

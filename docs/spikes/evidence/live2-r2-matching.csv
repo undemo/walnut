@@ -1,0 +1,14 @@
+scenario,page,bytes,serial_ms,four_core_ms
+equation-adversarial-real,1,167165952,15.9315,10.736875
+float-adversarial-real,1,166715392,17.066417,12.023917
+macro-adversarial-real,1,165400576,15.759625,13.5645
+reopened-adversarial-real,1,344330240,45.781583,35.4415
+zh-long-page10-insert-real,10,159272960,20.002,16.834333
+zh-long-page10-real,10,163147776,17.9045,15.143334
+zh-long-page55-insert-real,55,158441472,15.669209,17.156833
+zh-long-page55-real,55,158785536,19.988084,16.074
+zh-thesis-page10-cross-insert-real,10,162029568,15.202792,13.021834
+zh-thesis-page10-insert-real,10,162435072,15.439625,10.721458
+zh-thesis-page10-new,10,162734080,15.543417,12.877042
+zh-thesis-page10-old,10,163397632,15.761667,10.138542
+zh-thesis-page10-real,10,162729984,15.81875,12.83525

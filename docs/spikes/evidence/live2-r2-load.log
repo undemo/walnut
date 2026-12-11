@@ -1,0 +1,249 @@
+2026-12-11T08:36:22Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.44% 1.044GiB / 7.748GiB
+grafana 0.14% 178.8MiB / 7.748GiB
+rabbitmq 0.80% 196.5MiB / 7.748GiB
+redis-admin 0.00% 73.99MiB / 7.748GiB
+redis 0.36% 261.7MiB / 7.748GiB
+mysql 1.27% 460.2MiB / 7.748GiB
+2026-12-11T08:36:41Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.40% 1.044GiB / 7.748GiB
+grafana 0.09% 177.9MiB / 7.748GiB
+rabbitmq 4.48% 195.9MiB / 7.748GiB
+redis-admin 0.00% 72.45MiB / 7.748GiB
+redis 0.39% 261.1MiB / 7.748GiB
+mysql 1.04% 460.6MiB / 7.748GiB
+2026-12-11T08:37:01Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.50% 1.044GiB / 7.748GiB
+grafana 0.11% 178.1MiB / 7.748GiB
+rabbitmq 0.26% 195.6MiB / 7.748GiB
+redis-admin 0.00% 72.45MiB / 7.748GiB
+redis 0.37% 261.2MiB / 7.748GiB
+mysql 1.22% 461MiB / 7.748GiB
+2026-12-11T08:37:20Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 2.45% 1.044GiB / 7.748GiB
+grafana 0.05% 177.9MiB / 7.748GiB
+rabbitmq 0.28% 195.7MiB / 7.748GiB
+redis-admin 34.98% 101.9MiB / 7.748GiB
+redis 0.29% 260.8MiB / 7.748GiB
+mysql 0.89% 459.3MiB / 7.748GiB
+2026-12-11T08:37:44Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.64% 1.044GiB / 7.748GiB
+grafana 0.07% 178.1MiB / 7.748GiB
+rabbitmq 0.99% 196MiB / 7.748GiB
+redis-admin 0.00% 72.73MiB / 7.748GiB
+redis 0.42% 261.4MiB / 7.748GiB
+mysql 1.20% 459.5MiB / 7.748GiB
+2026-12-11T08:38:08Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 1.01% 1.044GiB / 7.748GiB
+grafana 0.42% 178.1MiB / 7.748GiB
+rabbitmq 0.98% 195.8MiB / 7.748GiB
+redis-admin 0.00% 72.62MiB / 7.748GiB
+redis 0.36% 261.3MiB / 7.748GiB
+mysql 1.55% 459.3MiB / 7.748GiB
+2026-12-11T08:39:15Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.57% 1.044GiB / 7.748GiB
+grafana 0.09% 178.1MiB / 7.748GiB
+rabbitmq 0.39% 195.6MiB / 7.748GiB
+redis-admin 0.00% 72.63MiB / 7.748GiB
+redis 0.33% 261.3MiB / 7.748GiB
+mysql 1.39% 459.6MiB / 7.748GiB
+2026-12-11T08:39:29Z
+leaf-p0b-dev-run-048599d30f6c Up 9 seconds
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+leaf-p0b-dev-run-048599d30f6c 112.88% 823.9MiB / 7.748GiB
+elasticsearch 0.10% 1.044GiB / 7.748GiB
+grafana 0.01% 179.1MiB / 7.748GiB
+rabbitmq 0.34% 196.7MiB / 7.748GiB
+redis-admin 0.00% 73.29MiB / 7.748GiB
+redis 0.08% 262MiB / 7.748GiB
+mysql 0.46% 460.8MiB / 7.748GiB
+2026-12-11T08:40:45Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 1.03% 1.044GiB / 7.748GiB
+grafana 0.05% 177.9MiB / 7.748GiB
+rabbitmq 0.95% 195.9MiB / 7.748GiB
+redis-admin 0.00% 72.64MiB / 7.748GiB
+redis 0.39% 261MiB / 7.748GiB
+mysql 1.04% 461.2MiB / 7.748GiB
+2026-12-11T08:40:59Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 1.09% 1.044GiB / 7.748GiB
+grafana 0.09% 178.4MiB / 7.748GiB
+rabbitmq 1.45% 196.6MiB / 7.748GiB
+redis-admin 0.00% 72.63MiB / 7.748GiB
+redis 0.33% 261.9MiB / 7.748GiB
+mysql 1.33% 462.6MiB / 7.748GiB
+2026-12-11T08:41:15Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.52% 1.044GiB / 7.748GiB
+grafana 0.13% 178.4MiB / 7.748GiB
+rabbitmq 1.18% 195.9MiB / 7.748GiB
+redis-admin 0.00% 72.63MiB / 7.748GiB
+redis 0.32% 261.1MiB / 7.748GiB
+mysql 1.37% 461.2MiB / 7.748GiB
+2026-12-11T08:41:25Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.51% 1.044GiB / 7.748GiB
+grafana 0.11% 178.1MiB / 7.748GiB
+rabbitmq 1.62% 196MiB / 7.748GiB
+redis-admin 0.00% 72.84MiB / 7.748GiB
+redis 0.43% 260.9MiB / 7.748GiB
+mysql 1.21% 461.3MiB / 7.748GiB
+2026-12-11T08:41:34Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.90% 1.044GiB / 7.748GiB
+grafana 0.76% 178.8MiB / 7.748GiB
+rabbitmq 1.12% 196.1MiB / 7.748GiB
+redis-admin 0.04% 72.88MiB / 7.748GiB
+redis 0.34% 261.3MiB / 7.748GiB
+mysql 7.72% 462.4MiB / 7.748GiB
+2026-12-11T08:41:45Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.49% 1.044GiB / 7.748GiB
+grafana 0.12% 177.9MiB / 7.748GiB
+rabbitmq 0.40% 195.9MiB / 7.748GiB
+redis-admin 0.00% 72.63MiB / 7.748GiB
+redis 0.43% 261.3MiB / 7.748GiB
+mysql 7.90% 462.8MiB / 7.748GiB
+
+equation-adversarial-real
+1.49 1.33 1.13 10/605 8
+equation adversarial pairs 3 compare_cpu 9 same_root True start_pss 214887 old_keeper_pss 89389 peak_old_group_pss 217920 supervisor_peak_kib 40640 setup_helpers [(48, 'sh'), (49, 'kpsewhich'), (54, 'sh'), (55, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 85.98 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 26, 'mmap': 180, 'munmap': 88, 'mprotect': 92, 'clone': 16} verified 6
+1.54 1.34 1.13 1/603 130
+
+float-adversarial-real
+1.54 1.34 1.13 3/604 8
+float adversarial pairs 4 compare_cpu 9 same_root True start_pss 218670 old_keeper_pss 103780 peak_old_group_pss 223414 supervisor_peak_kib 40833 setup_helpers [(48, 'sh'), (49, 'kpsewhich'), (54, 'sh'), (55, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 144.58 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 26, 'mmap': 180, 'munmap': 88, 'mprotect': 92, 'clone': 18} verified 8
+1.61 1.36 1.14 1/605 132
+
+macro-adversarial-real
+1.40 1.31 1.12 4/606 8
+macro adversarial pairs 4 compare_cpu 9 same_root True start_pss 217537 old_keeper_pss 103781 peak_old_group_pss 221345 supervisor_peak_kib 40800 setup_helpers [(48, 'sh'), (49, 'kpsewhich'), (54, 'sh'), (55, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 120.97 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 26, 'mmap': 180, 'munmap': 88, 'mprotect': 92, 'clone': 18} verified 8
+1.45 1.32 1.12 1/606 132
+
+reopened-adversarial-real
+1.72 1.39 1.15 3/605 8
+reopened adversarial pairs 5 compare_cpu 9 same_root True start_pss 216975 old_keeper_pss 129951 peak_old_group_pss 226258 supervisor_peak_kib 66527 setup_helpers [(58, 'sh'), (59, 'kpsewhich'), (69, 'sh'), (70, 'kpsewhich'), (79, 'sh'), (80, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 169.33 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 39, 'mmap': 279, 'munmap': 132, 'mprotect': 138, 'clone': 30} verified 10
+1.92 1.44 1.17 1/605 156
+
+zh-long-page10-insert-real
+1.07 1.32 1.11 2/605 8
+zh-long page10-insert pairs 50 compare_cpu 9 same_root True start_pss 434957 old_keeper_pss 363706 peak_old_group_pss 555555 supervisor_peak_kib 58947 setup_helpers [(562, 'sh'), (563, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 3456.62 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 43, 'mprotect': 46, 'clone': 578} verified 118
+1.07 1.25 1.10 1/604 1204
+
+zh-long-page10-real
+1.18 1.39 1.12 7/606 10
+zh-long page10 pairs 50 compare_cpu 9 same_root True start_pss 427526 old_keeper_pss 361292 peak_old_group_pss 549188 supervisor_peak_kib 59223 setup_helpers [(564, 'sh'), (565, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 3967.54 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 577} verified 118
+1.16 1.34 1.11 1/605 1205
+
+zh-long-page55-insert-real
+0.99 1.23 1.09 3/605 8
+zh-long page55-insert pairs 5 compare_cpu 9 same_root True start_pss 439425 old_keeper_pss 106642 peak_old_group_pss 451894 supervisor_peak_kib 46200 setup_helpers [(562, 'sh'), (563, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 175.63 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 293} verified 119
+1.26 1.28 1.11 2/606 919
+
+zh-long-page55-real
+0.99 1.23 1.09 7/604 8
+zh-long page55 pairs 5 compare_cpu 9 same_root True start_pss 439847 old_keeper_pss 106779 peak_old_group_pss 452071 supervisor_peak_kib 44023 setup_helpers [(562, 'sh'), (563, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 170.6 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 292} verified 118
+0.99 1.23 1.09 1/603 918
+
+zh-thesis-page10-cross-insert-real
+1.27 1.43 1.12 7/605 8
+zh-thesis page10-cross-insert pairs 11 compare_cpu 9 same_root True start_pss 364280 old_keeper_pss 206653 peak_old_group_pss 391728 supervisor_peak_kib 45761 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 613.13 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 160} verified 40
+1.18 1.39 1.12 1/606 446
+
+zh-thesis-page10-insert-real
+1.28 1.44 1.12 6/607 8
+zh-thesis page10-insert pairs 11 compare_cpu 9 same_root True start_pss 366447 old_keeper_pss 206812 peak_old_group_pss 393930 supervisor_peak_kib 45714 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 722.08 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 160} verified 40
+1.27 1.43 1.12 1/606 446
+
+zh-thesis-page10-new
+1.68 1.52 1.13 2/606 8
+zh-thesis page10 pairs 11 compare_cpu 9 same_root True start_pss 365199 old_keeper_pss 207037 peak_old_group_pss 392334 supervisor_peak_kib 45629 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 618.01 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 43, 'mprotect': 46, 'clone': 205} verified 40
+1.53 1.50 1.13 1/606 491
+
+zh-thesis-page10-old
+2.06 1.58 1.14 2/604 8
+zh-thesis page10 pairs 11 compare_cpu 9 same_root True start_pss 365055 old_keeper_pss 206682 peak_old_group_pss 392160 supervisor_peak_kib 45664 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 563.99 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 43, 'mprotect': 46, 'clone': 160} verified 40
+1.82 1.55 1.14 1/606 446
+
+zh-thesis-page10-real
+1.40 1.47 1.12 5/607 8
+zh-thesis page10 pairs 11 compare_cpu 9 same_root True start_pss 364902 old_keeper_pss 207050 peak_old_group_pss 392324 supervisor_peak_kib 45590 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 679.69 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 159} verified 40
+1.39 1.46 1.13 1/607 445

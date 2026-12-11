@@ -1,0 +1,58 @@
+#!/bin/sh
+# Run on the host. Each group executes serially inside its own Compose container.
+set -eu
+stage=${1:?C or D}
+out=${2:?workspace-relative output directory}
+case "$out" in /* | *..*) exit 2;; esac
+mkdir -p "$out"
+group() {
+    profile=$1 engine=$2 fixture=$3 edit=$4 dpi=$5 mode=$6 rounds=$7
+    name="$profile.$engine.$fixture.$edit.$dpi.$mode"
+    final="$out/$name.log"
+    if [ -f "$final" ] && grep -q '^oom_kill 0$' "$final"; then return; fi
+    spikes/live2/bench-profile "$profile" "$final" sh -ec '
+        out=$1 name=$2 engine=$3 fixture=$4 edit=$5 dpi=$6 mode=$7 rounds=$8
+        for n in $(seq 1 "$rounds"); do
+            set --
+            case "$mode" in
+                burst) set -- --burst;;
+                typing) set -- --typing-states;;
+                no-l4) export LEAF_LIVE2_LEVERS=l3,l5;;
+            esac
+            raw="$out/$name.$n.raw"
+            echo "round $n $(cat /proc/loadavg)"
+            just bench "$engine" "$fixture" "$edit" "$@" --dpi "$dpi" >"$raw"
+            grep -E "^verify |^p50_ms=|^burst_keys=|^resident_processes=" "$raw"
+        done' sh "$out" "$name" "$engine" "$fixture" "$edit" "$dpi" "$mode" "$rounds"
+}
+for profile in normal lowend; do
+    case "$stage" in
+        C)
+            for dpi in 72 144; do
+                group "$profile" live2 zh-thesis page10-cross-insert "$dpi" serial 3
+                group "$profile" live2 zh-thesis page10 "$dpi" burst 3
+                group "$profile" live2 zh-long page55 "$dpi" serial 3
+                if [ "$dpi" = 144 ]; then
+                    group "$profile" live2 zh-thesis page10 "$dpi" serial 3
+                    group "$profile" live2 zh-long page10 "$dpi" serial 3
+                fi
+                for paper in zh-thesis zh-long; do
+                    group "$profile" live2 "$paper" page10-figure "$dpi" figure 3
+                done
+            done
+            group "$profile" live2 zh-thesis page10 72 typing 3
+            if [ "$profile" = normal ]; then
+                group "$profile" live2 zh-thesis page10-cross-insert 72 no-l4 3
+            fi
+            ;;
+        D)
+            for engine in live fullbuild live2; do
+                group "$profile" "$engine" zh-thesis page10 72 serial 5
+                group "$profile" "$engine" zh-long page10 72 serial 5
+                group "$profile" "$engine" zh-thesis page10-cross-insert 72 serial 5
+                group "$profile" "$engine" zh-thesis page10 72 burst 5
+            done
+            ;;
+        *) exit 2;;
+    esac
+done

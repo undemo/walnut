@@ -1,16 +1,20 @@
 mod burst;
 mod driver;
 mod memory;
+mod memory_edits;
+mod typing_states;
+mod verify;
 
 use anyhow::{Context, Result, bail, ensure};
-use driver::{Driver, Frame, Page, Response, check_preview};
+use driver::Driver;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     env, fs,
-    path::{Path, PathBuf},
+    path::Path,
     time::{Duration, Instant},
 };
+use verify::{Check, compare_pages, pixel_hashes};
 
 #[derive(Deserialize)]
 struct Edit {
@@ -42,116 +46,6 @@ fn percentile(samples: &[Duration], percent: usize) -> Duration {
     samples[(samples.len() * percent).div_ceil(100) - 1]
 }
 
-struct Check<'a> {
-    engine: &'a str,
-    dpi: u16,
-    project: &'a Path,
-    output: PathBuf,
-    original: String,
-    edited: String,
-}
-
-impl Check<'_> {
-    fn fresh(
-        &self,
-        edit: &Edit,
-        text: &str,
-        visible: Option<usize>,
-    ) -> Result<(Frame, Vec<String>)> {
-        let mut driver = Driver::start(self.engine, self.project, &self.output, self.dpi)?;
-        let frame = driver
-            .frame(&json!({"op":"open","path":edit.path,"text":text}), visible)?
-            .frame;
-        let pixels = pixel_hashes(&frame.pages)?;
-        driver.quit()?;
-        Ok((frame, pixels))
-    }
-
-    fn verify(&self, edit: &Edit, response: &Response, edited: bool) -> Result<()> {
-        let frame = &response.frame;
-        let source = if edited { &self.edited } else { &self.original };
-        if edited && edit.error {
-            // Invalid source has no page to request from a new session.
-            let (fresh, _) = self.fresh(edit, source, None)?;
-            ensure!(
-                !fresh.diagnostics.is_empty() && fresh.pages.is_empty(),
-                "fresh driver accepted invalid source"
-            );
-            let (valid, pixels) = self.fresh(edit, &self.original, edit.page)?;
-            ensure!(valid.diagnostics.is_empty(), "fresh recovery failed");
-            check_preview(response.preview.as_ref(), &valid.pages)?;
-            compare_pages(&frame.pages, &valid.pages)?;
-            ensure!(
-                pixel_hashes(&frame.pages)? == pixels,
-                "retained pixels differ"
-            );
-        } else {
-            let (fresh, pixels) = self.fresh(edit, source, edit.page)?;
-            ensure!(
-                fresh.diagnostics.is_empty(),
-                "fresh build failed: {:?}",
-                fresh.diagnostics
-            );
-            check_preview(response.preview.as_ref(), &fresh.pages)?;
-            compare_pages(&frame.pages, &fresh.pages)?;
-            ensure!(
-                pixel_hashes(&frame.pages)? == pixels,
-                "delivered pixels differ"
-            );
-        }
-        println!(
-            "verify state={} pages={} ok",
-            if edited { "edited" } else { "restored" },
-            frame.pages.len()
-        );
-        Ok(())
-    }
-}
-
-fn pixel_hashes(pages: &[Page]) -> Result<Vec<String>> {
-    if pages.is_empty() {
-        return Ok(Vec::new());
-    }
-    let mut cmd = std::process::Command::new("/texpresso/live2/build/leaf-export");
-    cmd.arg("--digest");
-    for p in pages {
-        cmd.arg(
-            p.image
-                .as_ref()
-                .or(p.png.as_ref())
-                .context("missing page pixels")?,
-        );
-    }
-    let result = cmd.output()?;
-    ensure!(
-        result.status.success(),
-        "image decode failed: {}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    let hashes: Vec<_> = std::str::from_utf8(&result.stdout)?
-        .lines()
-        .map(str::to_owned)
-        .collect();
-    ensure!(hashes.len() == pages.len(), "incomplete page digests");
-    Ok(hashes)
-}
-
-fn compare_pages(incremental: &[Page], fresh: &[Page]) -> Result<()> {
-    ensure!(
-        incremental.len() == fresh.len(),
-        "page count mismatch: {} versus {}",
-        incremental.len(),
-        fresh.len()
-    );
-    for (cached, new) in incremental.iter().zip(fresh) {
-        ensure!(
-            cached == new,
-            "page mismatch: incremental {cached:?}, fresh {new:?}"
-        );
-    }
-    Ok(())
-}
-
 fn replay(driver: &mut Driver, edit: &Edit, offset: usize, check: &Check<'_>) -> Result<()> {
     let forward = change(&edit.path, offset, &edit.before, &edit.after);
     let reverse = change(&edit.path, offset, &edit.after, &edit.before);
@@ -165,6 +59,23 @@ fn replay(driver: &mut Driver, edit: &Edit, offset: usize, check: &Check<'_>) ->
         };
         let response = driver.frame(request, edit.page)?;
         let frame = &response.frame;
+        if env::var_os("LEAF_BENCH_WAVE").is_some() {
+            let wave: Vec<_> = response
+                .progress
+                .iter()
+                .map(|(p, t)| (p.index, t.as_secs_f64() * 1000.))
+                .collect();
+            println!(
+                "wave={}",
+                json!({"sample":i,"insert":i%2==0,"cold":i==0,
+                "pages":frame.pages.len(),"events":wave,"visible_ms":response.visible_elapsed.as_secs_f64()*1000.,
+                "frame_ms":response.elapsed.as_secs_f64()*1000.,"trace":frame.timings.trace})
+            );
+            if i == 0 {
+                memory::sample(driver.pid(), &frame.pages)?;
+                check.verify(edit, &response, true)?;
+            }
+        }
         ensure!(
             frame.diagnostics.is_empty() != edit.error,
             "unexpected diagnostics {:?}",
@@ -205,7 +116,7 @@ fn replay(driver: &mut Driver, edit: &Edit, offset: usize, check: &Check<'_>) ->
             println!("trace={}", json!(frame.timings.trace));
         }
         if i == 20 {
-            memory::sample(driver.pid())?;
+            memory::sample(driver.pid(), &frame.pages)?;
             check.verify(edit, &response, true)?;
         }
         let final_frame = if edit.error {
@@ -234,7 +145,12 @@ fn replay(driver: &mut Driver, edit: &Edit, offset: usize, check: &Check<'_>) ->
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     let burst = args.iter().any(|s| s == "--burst");
-    let args: Vec<_> = args.into_iter().filter(|s| s != "--burst").collect();
+    let memory_run = args.iter().any(|s| s == "--memory");
+    let typing = args.iter().any(|s| s == "--typing-states");
+    let args: Vec<_> = args
+        .into_iter()
+        .filter(|s| !matches!(s.as_str(), "--burst" | "--memory" | "--typing-states"))
+        .collect();
     let (positional, dpi) = match args.as_slice() {
         [rest @ .., flag, value] if flag == "--dpi" => (rest, value.parse::<u16>()?),
         all => (all, 72),
@@ -260,9 +176,13 @@ fn main() -> Result<()> {
         .transpose()?;
     let start = Instant::now();
     let mut driver = Driver::start(engine, project, &output, dpi)?;
-    let frame = driver
-        .frame(&open, edit.as_ref().and_then(|e| e.page))?
-        .frame;
+    let visible = edit.as_ref().and_then(|e| e.page);
+    let frame = if memory_run {
+        memory::measure(driver.pid(), "open", || driver.frame(&open, visible))?
+    } else {
+        driver.frame(&open, visible)?
+    }
+    .frame;
     ensure!(
         frame.diagnostics.is_empty() && !frame.pages.is_empty(),
         "open failed: {:?}",
@@ -291,7 +211,11 @@ fn main() -> Result<()> {
             edited: source.replacen(&edit.before, &edit.after, 1),
             original: source,
         };
-        if burst {
+        if memory_run {
+            memory_edits::replay(&mut driver, &edit, &check, fixture, frame.pages.len())?;
+        } else if typing {
+            typing_states::replay(&mut driver, &edit, offset, &check)?;
+        } else if burst {
             burst::replay(&mut driver, &edit, offset, &check)?;
         } else {
             replay(&mut driver, &edit, offset, &check)?;
@@ -303,6 +227,7 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::driver::{Page, check_preview};
 
     #[test]
     fn fresh_comparison_rejects_stale_or_missing_pages() {

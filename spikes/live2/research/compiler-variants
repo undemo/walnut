@@ -1,0 +1,60 @@
+#!/bin/sh
+# Run inside scripts/dev. Each engine links to the same production frontend.
+set -eu
+variant=${1:?expected o2, o3, lto, pgo or mimalloc}
+root=/texpresso/variants/$variant
+case "$(uname -m)" in
+    aarch64) arch=armv8-a ;;
+    x86_64) arch=x86-64-v2 ;;
+    *) exit 2 ;;
+esac
+mkdir -p "$root"
+cp -a /texpresso/live2/. "$root/"
+cd "$root"
+flags="-O3 -march=$arch"
+link=
+case "$variant" in
+    o2) flags="-O2 -march=$arch" ;;
+    o3) ;;
+    lto) flags="$flags -flto=4"; link="-flto=4" ;;
+    pgo) ;;
+    mimalloc)
+        dir=/texpresso/variants/allocator
+        mkdir -p "$dir"
+        if [ ! -e "$dir/usr/lib/$(gcc -dumpmachine)/libmimalloc.so.2" ]; then
+            (cd "$dir" && apt-get update -qq && apt-get download libmimalloc2.0=2.0.9+ds-2 && dpkg-deb -x libmimalloc2.0_*.deb .)
+        fi
+        lib="$dir/usr/lib/$(gcc -dumpmachine)"
+        link="-Wl,--no-as-needed -L$lib -Wl,-rpath,$lib -l:libmimalloc.so.2"
+        ;;
+    *) exit 2 ;;
+esac
+build() {
+    make -s -C src/engine clean
+    make -s -C src/engine -j4 "_CFLAGS=$1" "_LDFLAGS=$2"
+}
+start=$(date +%s)
+if [ "$variant" = pgo ]; then
+    profile="$root/training"
+    mkdir -p "$profile"
+    find "$profile" -name "*.gcda" -delete
+    # Save a segment before fork. The frontend can terminate a checkpoint
+    # without running its exit handlers.
+    cat >"$root/flush.c" <<'EOF'
+#include <unistd.h>
+extern void __gcov_dump(void), __gcov_reset(void);
+extern pid_t __real_fork(void);
+extern void __real__exit(int) __attribute__((noreturn));
+pid_t __wrap_fork(void) { __gcov_dump(); __gcov_reset(); return __real_fork(); }
+void __wrap__exit(int status) { __gcov_dump(); __real__exit(status); }
+EOF
+    gcc -O2 -c "$root/flush.c" -o "$root/flush.o"
+    ar rcs "$root/libflush.a" "$root/flush.o"
+    build "$flags -fprofile-generate=$profile -fprofile-update=atomic" "-fprofile-generate=$profile -Wl,-u,__wrap_fork,-u,__wrap__exit,--wrap=fork,--wrap=_exit $root/libflush.a"
+    (cd /workspace && env LEAF_TEXPRESSO="$root/build/texpresso" just bench live2 zh-thesis page10 --burst)
+    test "$(find "$profile" -name '*.gcda' | wc -l)" -gt 10
+    build "$flags -fprofile-use=$profile -fprofile-correction -Wno-error=coverage-mismatch" ""
+else
+    build "$flags" "$link"
+fi
+echo "variant=$variant arch=$arch build_seconds=$(($(date +%s)-start))"

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+mkdir -p /texpresso/pss
+cp -a /texpresso/live2/. /texpresso/pss/
+cd /texpresso/pss
+/usr/bin/python3 /workspace/spikes/live2/memory/label.py
+rm -f build/frontend/main.o
+make -j6 texpresso texpresso-xetex >/dev/null

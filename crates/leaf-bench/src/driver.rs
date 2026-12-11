@@ -15,7 +15,7 @@ pub(crate) struct Stages {
     pub(crate) rasterized: Vec<usize>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 pub(crate) struct Page {
     pub(crate) index: usize,
     pub(crate) hash: String,
@@ -67,11 +67,13 @@ pub(super) enum Event {
         revision: usize,
         page: usize,
         hash: String,
+        image: Option<String>,
     },
 }
 
 pub(crate) struct Response {
     pub(crate) frame: Frame,
+    pub(crate) progress: Vec<(Page, Duration)>,
     pub(crate) elapsed: Duration,
     pub(crate) pair_elapsed: Duration,
     pub(crate) visible_elapsed: Duration,
@@ -141,12 +143,15 @@ impl Driver {
                     revision,
                     page,
                     hash,
+                    image,
                 } => {
                     ensure!(
                         revision == self.revision && Some(page) == visible && early.is_none(),
                         "unexpected visible event"
                     );
-                    early = Some((Page::preview(page, hash), elapsed));
+                    let mut preview = Page::preview(page, hash);
+                    preview.image = image;
+                    early = Some((preview, elapsed));
                 }
                 Event::Page {
                     revision,
@@ -158,10 +163,8 @@ impl Driver {
                 }
                 Event::Cancelled { .. } => anyhow::bail!("serial edit cancelled"),
                 Event::Frame(frame) => {
-                    if frame.diagnostics.is_empty() {
-                        for (page, _) in &progress {
-                            check_preview(Some(page), &frame.pages)?;
-                        }
+                    for (page, _) in &progress {
+                        check_preview(Some(page), &frame.pages)?;
                     }
                     let pair_elapsed = visible
                         .and_then(|p| {
@@ -175,6 +178,7 @@ impl Driver {
                     check_preview(preview.as_ref(), &frame.pages)?;
                     return Ok(Response {
                         frame,
+                        progress,
                         elapsed,
                         pair_elapsed,
                         preview,

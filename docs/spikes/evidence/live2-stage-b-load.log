@@ -1,0 +1,704 @@
+2026-12-11T07:27:32Z
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+elasticsearch 0.56% 1.045GiB / 7.748GiB
+grafana 1.51% 179.7MiB / 7.748GiB
+rabbitmq 0.32% 196.1MiB / 7.748GiB
+redis-admin 0.27% 72.09MiB / 7.748GiB
+redis 0.34% 261.8MiB / 7.748GiB
+mysql 1.09% 457.8MiB / 7.748GiB
+2026-12-11T07:27:34Z
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+elasticsearch 0.56% 1.045GiB / 7.748GiB
+grafana 0.02% 179.3MiB / 7.748GiB
+rabbitmq 0.33% 195.7MiB / 7.748GiB
+redis-admin 0.00% 72.04MiB / 7.748GiB
+redis 0.15% 262MiB / 7.748GiB
+mysql 0.47% 457.4MiB / 7.748GiB
+leaf-p0b-dev-run-8ca86eee8749 147.78% 379.3MiB / 7.748GiB
+2026-12-11T07:27:47Z
+leaf-p0b-dev-run-8ca86eee8749 Up 12 seconds
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 149.09% 444.2MiB / 7.748GiB
+elasticsearch 1.97% 1.044GiB / 7.748GiB
+grafana 0.02% 179MiB / 7.748GiB
+rabbitmq 0.19% 196.2MiB / 7.748GiB
+redis-admin 45.49% 72.54MiB / 7.748GiB
+redis 0.09% 261.8MiB / 7.748GiB
+mysql 0.29% 457.6MiB / 7.748GiB
+2026-12-11T07:27:59Z
+leaf-p0b-dev-run-8ca86eee8749 Up 24 seconds
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 124.48% 383.7MiB / 7.748GiB
+elasticsearch 0.31% 1.044GiB / 7.748GiB
+grafana 0.02% 178.6MiB / 7.748GiB
+rabbitmq 0.15% 196.4MiB / 7.748GiB
+redis-admin 0.00% 72.53MiB / 7.748GiB
+redis 2.04% 262MiB / 7.748GiB
+mysql 0.20% 457.9MiB / 7.748GiB
+2026-12-11T07:28:12Z
+leaf-p0b-dev-run-8ca86eee8749 Up 36 seconds
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 159.55% 479MiB / 7.748GiB
+elasticsearch 0.27% 1.044GiB / 7.748GiB
+grafana 0.02% 178.6MiB / 7.748GiB
+rabbitmq 0.08% 196.6MiB / 7.748GiB
+redis-admin 0.00% 72.2MiB / 7.748GiB
+redis 0.10% 261.9MiB / 7.748GiB
+mysql 0.27% 457.4MiB / 7.748GiB
+2026-12-11T07:28:24Z
+leaf-p0b-dev-run-8ca86eee8749 Up 48 seconds
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 135.71% 906.9MiB / 7.748GiB
+elasticsearch 0.44% 1.045GiB / 7.748GiB
+grafana 0.04% 179.1MiB / 7.748GiB
+rabbitmq 0.10% 196.4MiB / 7.748GiB
+redis-admin 0.00% 71.94MiB / 7.748GiB
+redis 0.08% 261.7MiB / 7.748GiB
+mysql 0.23% 457.9MiB / 7.748GiB
+2026-12-11T07:28:36Z
+leaf-p0b-dev-run-8ca86eee8749 Up About a minute
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 155.43% 450.5MiB / 7.748GiB
+elasticsearch 0.20% 1.044GiB / 7.748GiB
+grafana 0.03% 179.7MiB / 7.748GiB
+rabbitmq 0.08% 196.3MiB / 7.748GiB
+redis-admin 0.00% 71.73MiB / 7.748GiB
+redis 0.09% 261.9MiB / 7.748GiB
+mysql 4.44% 457.8MiB / 7.748GiB
+2026-12-11T07:28:48Z
+leaf-p0b-dev-run-8ca86eee8749 Up About a minute
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 151.31% 934.9MiB / 7.748GiB
+elasticsearch 1.04% 1.044GiB / 7.748GiB
+grafana 0.10% 179MiB / 7.748GiB
+rabbitmq 0.43% 196MiB / 7.748GiB
+redis-admin 32.85% 72.49MiB / 7.748GiB
+redis 0.09% 262.2MiB / 7.748GiB
+mysql 0.35% 457.4MiB / 7.748GiB
+2026-12-11T07:29:00Z
+leaf-p0b-dev-run-8ca86eee8749 Up About a minute
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 116.44% 715.8MiB / 7.748GiB
+elasticsearch 0.23% 1.044GiB / 7.748GiB
+grafana 0.03% 179MiB / 7.748GiB
+rabbitmq 0.11% 195.9MiB / 7.748GiB
+redis-admin 0.00% 72.35MiB / 7.748GiB
+redis 0.07% 261.8MiB / 7.748GiB
+mysql 0.25% 457.6MiB / 7.748GiB
+2026-12-11T07:29:12Z
+leaf-p0b-dev-run-8ca86eee8749 Up About a minute
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 128.00% 353.4MiB / 7.748GiB
+elasticsearch 0.12% 1.044GiB / 7.748GiB
+grafana 0.02% 178.8MiB / 7.748GiB
+rabbitmq 0.09% 196.4MiB / 7.748GiB
+redis-admin 0.00% 72.35MiB / 7.748GiB
+redis 0.08% 261.8MiB / 7.748GiB
+mysql 5.25% 458.1MiB / 7.748GiB
+2026-12-11T07:29:24Z
+leaf-p0b-dev-run-8ca86eee8749 Up About a minute
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 130.45% 387MiB / 7.748GiB
+elasticsearch 0.18% 1.045GiB / 7.748GiB
+grafana 0.03% 178.8MiB / 7.748GiB
+rabbitmq 0.17% 196.1MiB / 7.748GiB
+redis-admin 0.00% 72.14MiB / 7.748GiB
+redis 0.10% 261.9MiB / 7.748GiB
+mysql 0.41% 457.6MiB / 7.748GiB
+2026-12-11T07:29:36Z
+leaf-p0b-dev-run-8ca86eee8749 Up 2 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 120.09% 182.7MiB / 7.748GiB
+elasticsearch 0.15% 1.044GiB / 7.748GiB
+grafana 0.01% 179MiB / 7.748GiB
+rabbitmq 1.90% 196.3MiB / 7.748GiB
+redis-admin 0.00% 72MiB / 7.748GiB
+redis 0.10% 261.9MiB / 7.748GiB
+mysql 4.52% 457.5MiB / 7.748GiB
+2026-12-11T07:29:49Z
+leaf-p0b-dev-run-8ca86eee8749 Up 2 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 158.42% 447.6MiB / 7.748GiB
+elasticsearch 0.15% 1.045GiB / 7.748GiB
+grafana 0.01% 178.6MiB / 7.748GiB
+rabbitmq 0.35% 196.7MiB / 7.748GiB
+redis-admin 16.66% 72.79MiB / 7.748GiB
+redis 1.97% 261.8MiB / 7.748GiB
+mysql 0.30% 457.2MiB / 7.748GiB
+2026-12-11T07:30:01Z
+leaf-p0b-dev-run-8ca86eee8749 Up 2 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 127.74% 880MiB / 7.748GiB
+elasticsearch 0.12% 1.044GiB / 7.748GiB
+grafana 0.04% 178.3MiB / 7.748GiB
+rabbitmq 0.08% 195.9MiB / 7.748GiB
+redis-admin 0.00% 72.79MiB / 7.748GiB
+redis 0.09% 262MiB / 7.748GiB
+mysql 0.25% 457.7MiB / 7.748GiB
+2026-12-11T07:30:13Z
+leaf-p0b-dev-run-8ca86eee8749 Up 2 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 158.20% 438.1MiB / 7.748GiB
+elasticsearch 0.13% 1.044GiB / 7.748GiB
+grafana 0.03% 179.3MiB / 7.748GiB
+rabbitmq 0.08% 196.6MiB / 7.748GiB
+redis-admin 0.00% 72.45MiB / 7.748GiB
+redis 0.08% 261.8MiB / 7.748GiB
+mysql 0.30% 457.8MiB / 7.748GiB
+2026-12-11T07:30:25Z
+leaf-p0b-dev-run-8ca86eee8749 Up 2 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 146.08% 675.7MiB / 7.748GiB
+elasticsearch 0.15% 1.045GiB / 7.748GiB
+grafana 0.01% 179.5MiB / 7.748GiB
+rabbitmq 0.23% 196.5MiB / 7.748GiB
+redis-admin 0.00% 72.15MiB / 7.748GiB
+redis 0.09% 261.8MiB / 7.748GiB
+mysql 0.32% 458.2MiB / 7.748GiB
+2026-12-11T07:30:37Z
+leaf-p0b-dev-run-8ca86eee8749 Up 3 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 134.62% 344.2MiB / 7.748GiB
+elasticsearch 0.13% 1.045GiB / 7.748GiB
+grafana 0.02% 180MiB / 7.748GiB
+rabbitmq 1.94% 196MiB / 7.748GiB
+redis-admin 0.00% 71.91MiB / 7.748GiB
+redis 0.09% 262.1MiB / 7.748GiB
+mysql 4.70% 458.1MiB / 7.748GiB
+2026-12-11T07:30:49Z
+leaf-p0b-dev-run-8ca86eee8749 Up 3 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 128.44% 350.8MiB / 7.748GiB
+elasticsearch 0.12% 1.045GiB / 7.748GiB
+grafana 0.01% 179.9MiB / 7.748GiB
+rabbitmq 0.16% 195.8MiB / 7.748GiB
+redis-admin 0.00% 72.66MiB / 7.748GiB
+redis 0.09% 261.7MiB / 7.748GiB
+mysql 0.26% 457.7MiB / 7.748GiB
+2026-12-11T07:31:02Z
+leaf-p0b-dev-run-8ca86eee8749 Up 3 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 130.51% 351MiB / 7.748GiB
+elasticsearch 0.15% 1.045GiB / 7.748GiB
+grafana 0.02% 179.4MiB / 7.748GiB
+rabbitmq 0.11% 196.4MiB / 7.748GiB
+redis-admin 0.00% 72.54MiB / 7.748GiB
+redis 0.11% 261.8MiB / 7.748GiB
+mysql 0.24% 457.7MiB / 7.748GiB
+2026-12-11T07:31:14Z
+leaf-p0b-dev-run-8ca86eee8749 Up 3 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 130.28% 373MiB / 7.748GiB
+elasticsearch 0.27% 1.045GiB / 7.748GiB
+grafana 0.03% 179.2MiB / 7.748GiB
+rabbitmq 0.33% 196.4MiB / 7.748GiB
+redis-admin 0.00% 72.54MiB / 7.748GiB
+redis 0.10% 261.7MiB / 7.748GiB
+mysql 0.24% 457.9MiB / 7.748GiB
+2026-12-11T07:31:26Z
+leaf-p0b-dev-run-8ca86eee8749 Up 3 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 136.57% 446.6MiB / 7.748GiB
+elasticsearch 0.19% 1.045GiB / 7.748GiB
+grafana 0.02% 179MiB / 7.748GiB
+rabbitmq 0.24% 196.8MiB / 7.748GiB
+redis-admin 0.00% 72.54MiB / 7.748GiB
+redis 0.10% 261.9MiB / 7.748GiB
+mysql 0.26% 457.7MiB / 7.748GiB
+2026-12-11T07:31:38Z
+leaf-p0b-dev-run-8ca86eee8749 Up 4 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 161.79% 451.6MiB / 7.748GiB
+elasticsearch 0.14% 1.044GiB / 7.748GiB
+grafana 0.16% 179.7MiB / 7.748GiB
+rabbitmq 0.18% 196.7MiB / 7.748GiB
+redis-admin 0.00% 72.33MiB / 7.748GiB
+redis 0.09% 261.9MiB / 7.748GiB
+mysql 0.35% 457.4MiB / 7.748GiB
+2026-12-11T07:31:50Z
+leaf-p0b-dev-run-8ca86eee8749 Up 4 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 129.37% 728.8MiB / 7.748GiB
+elasticsearch 0.36% 1.044GiB / 7.748GiB
+grafana 0.01% 179.2MiB / 7.748GiB
+rabbitmq 0.16% 196.4MiB / 7.748GiB
+redis-admin 0.01% 72.42MiB / 7.748GiB
+redis 2.24% 261.6MiB / 7.748GiB
+mysql 0.21% 457.3MiB / 7.748GiB
+2026-12-11T07:32:02Z
+leaf-p0b-dev-run-8ca86eee8749 Up 4 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 160.52% 446.9MiB / 7.748GiB
+elasticsearch 0.14% 1.044GiB / 7.748GiB
+grafana 0.04% 179MiB / 7.748GiB
+rabbitmq 0.11% 196.8MiB / 7.748GiB
+redis-admin 0.00% 72.42MiB / 7.748GiB
+redis 0.10% 261.6MiB / 7.748GiB
+mysql 4.87% 458MiB / 7.748GiB
+2026-12-11T07:32:14Z
+leaf-p0b-dev-run-8ca86eee8749 Up 4 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 149.39% 373.6MiB / 7.748GiB
+elasticsearch 0.32% 1.044GiB / 7.748GiB
+grafana 0.03% 178.8MiB / 7.748GiB
+rabbitmq 0.33% 196.7MiB / 7.748GiB
+redis-admin 0.00% 72.2MiB / 7.748GiB
+redis 0.09% 262MiB / 7.748GiB
+mysql 0.27% 458.1MiB / 7.748GiB
+2026-12-11T07:32:27Z
+leaf-p0b-dev-run-8ca86eee8749 Up 4 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 160.34% 443.7MiB / 7.748GiB
+elasticsearch 0.17% 1.045GiB / 7.748GiB
+grafana 0.03% 178.8MiB / 7.748GiB
+rabbitmq 0.10% 196.8MiB / 7.748GiB
+redis-admin 0.00% 72.05MiB / 7.748GiB
+redis 0.11% 261.9MiB / 7.748GiB
+mysql 0.36% 457.4MiB / 7.748GiB
+2026-12-11T07:32:39Z
+leaf-p0b-dev-run-8ca86eee8749 Up 5 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 131.29% 183.3MiB / 7.748GiB
+elasticsearch 0.32% 1.045GiB / 7.748GiB
+grafana 0.08% 179.2MiB / 7.748GiB
+rabbitmq 0.49% 196.9MiB / 7.748GiB
+redis-admin 0.00% 72.19MiB / 7.748GiB
+redis 0.10% 261.9MiB / 7.748GiB
+mysql 0.31% 457.7MiB / 7.748GiB
+2026-12-11T07:32:51Z
+leaf-p0b-dev-run-8ca86eee8749 Up 5 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 156.97% 487.5MiB / 7.748GiB
+elasticsearch 0.18% 1.045GiB / 7.748GiB
+grafana 0.02% 179.7MiB / 7.748GiB
+rabbitmq 0.11% 196.3MiB / 7.748GiB
+redis-admin 0.00% 72.78MiB / 7.748GiB
+redis 0.13% 262.1MiB / 7.748GiB
+mysql 0.32% 457MiB / 7.748GiB
+2026-12-11T07:33:03Z
+leaf-p0b-dev-run-8ca86eee8749 Up 5 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 148.99% 479.2MiB / 7.748GiB
+elasticsearch 0.12% 1.044GiB / 7.748GiB
+grafana 0.01% 179.3MiB / 7.748GiB
+rabbitmq 0.09% 196.5MiB / 7.748GiB
+redis-admin 0.00% 72.62MiB / 7.748GiB
+redis 0.09% 261.7MiB / 7.748GiB
+mysql 4.43% 457.8MiB / 7.748GiB
+2026-12-11T07:33:15Z
+leaf-p0b-dev-run-8ca86eee8749 Up 5 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 157.76% 440.4MiB / 7.748GiB
+elasticsearch 0.16% 1.044GiB / 7.748GiB
+grafana 0.02% 179MiB / 7.748GiB
+rabbitmq 0.14% 196MiB / 7.748GiB
+redis-admin 0.00% 72.62MiB / 7.748GiB
+redis 0.13% 261.4MiB / 7.748GiB
+mysql 0.26% 457.9MiB / 7.748GiB
+2026-12-11T07:33:27Z
+leaf-p0b-dev-run-8ca86eee8749 Up 5 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 158.01% 450.4MiB / 7.748GiB
+elasticsearch 0.19% 1.044GiB / 7.748GiB
+grafana 0.04% 179.7MiB / 7.748GiB
+rabbitmq 0.09% 196.1MiB / 7.748GiB
+redis-admin 0.00% 72.22MiB / 7.748GiB
+redis 0.11% 261.9MiB / 7.748GiB
+mysql 0.26% 458MiB / 7.748GiB
+2026-12-11T07:33:39Z
+leaf-p0b-dev-run-8ca86eee8749 Up 6 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 136.08% 474.8MiB / 7.748GiB
+elasticsearch 0.24% 1.044GiB / 7.748GiB
+grafana 0.09% 179.9MiB / 7.748GiB
+rabbitmq 0.16% 196.7MiB / 7.748GiB
+redis-admin 0.00% 71.99MiB / 7.748GiB
+redis 0.08% 261.7MiB / 7.748GiB
+mysql 0.23% 457.4MiB / 7.748GiB
+2026-12-11T07:33:52Z
+leaf-p0b-dev-run-8ca86eee8749 Up 6 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 161.19% 459.8MiB / 7.748GiB
+elasticsearch 0.17% 1.045GiB / 7.748GiB
+grafana 0.01% 179.2MiB / 7.748GiB
+rabbitmq 0.17% 196.9MiB / 7.748GiB
+redis-admin 0.00% 72.46MiB / 7.748GiB
+redis 0.09% 261.7MiB / 7.748GiB
+mysql 0.28% 457.5MiB / 7.748GiB
+2026-12-11T07:34:04Z
+leaf-p0b-dev-run-8ca86eee8749 Up 6 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 124.23% 369.9MiB / 7.748GiB
+elasticsearch 0.15% 1.045GiB / 7.748GiB
+grafana 0.03% 178.8MiB / 7.748GiB
+rabbitmq 0.37% 196.6MiB / 7.748GiB
+redis-admin 0.00% 72.33MiB / 7.748GiB
+redis 0.09% 261.9MiB / 7.748GiB
+mysql 4.36% 458.4MiB / 7.748GiB
+2026-12-11T07:34:16Z
+leaf-p0b-dev-run-8ca86eee8749 Up 6 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 129.75% 352.9MiB / 7.748GiB
+elasticsearch 0.40% 1.045GiB / 7.748GiB
+grafana 0.01% 178.8MiB / 7.748GiB
+rabbitmq 0.18% 196.2MiB / 7.748GiB
+redis-admin 0.00% 72.25MiB / 7.748GiB
+redis 0.09% 261.9MiB / 7.748GiB
+mysql 0.20% 458MiB / 7.748GiB
+2026-12-11T07:34:28Z
+leaf-p0b-dev-run-8ca86eee8749 Up 6 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 129.76% 378MiB / 7.748GiB
+elasticsearch 0.13% 1.045GiB / 7.748GiB
+grafana 0.08% 179MiB / 7.748GiB
+rabbitmq 1.86% 196.4MiB / 7.748GiB
+redis-admin 0.00% 71.91MiB / 7.748GiB
+redis 0.09% 262.4MiB / 7.748GiB
+mysql 0.22% 458MiB / 7.748GiB
+2026-12-11T07:34:40Z
+leaf-p0b-dev-run-8ca86eee8749 Up 7 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 145.52% 695.2MiB / 7.748GiB
+elasticsearch 0.26% 1.045GiB / 7.748GiB
+grafana 0.04% 179.1MiB / 7.748GiB
+rabbitmq 0.15% 196.5MiB / 7.748GiB
+redis-admin 0.00% 71.95MiB / 7.748GiB
+redis 2.10% 262MiB / 7.748GiB
+mysql 5.58% 457.8MiB / 7.748GiB
+2026-12-11T07:34:52Z
+leaf-p0b-dev-run-8ca86eee8749 Up 7 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 140.95% 468.5MiB / 7.748GiB
+elasticsearch 0.14% 1.045GiB / 7.748GiB
+grafana 0.03% 179MiB / 7.748GiB
+rabbitmq 0.15% 195.8MiB / 7.748GiB
+redis-admin 0.01% 72.4MiB / 7.748GiB
+redis 0.09% 261.8MiB / 7.748GiB
+mysql 0.22% 457.2MiB / 7.748GiB
+2026-12-11T07:35:04Z
+leaf-p0b-dev-run-8ca86eee8749 Up 7 minutes
+elasticsearch Up 3 hours
+grafana Up 3 hours
+rabbitmq Up 3 hours
+redis-admin Up 3 hours (healthy)
+redis Up 3 hours (healthy)
+mysql Up 3 hours (healthy)
+leaf-p0b-dev-run-8ca86eee8749 157.67% 459MiB / 7.748GiB
+elasticsearch 1.99% 1.045GiB / 7.748GiB
+grafana 0.01% 179.3MiB / 7.748GiB
+rabbitmq 0.32% 196MiB / 7.748GiB
+redis-admin 0.00% 72.24MiB / 7.748GiB
+redis 0.11% 262MiB / 7.748GiB
+mysql 1.02% 458.1MiB / 7.748GiB
+2026-12-11T07:27:35Z
+0.40 1.20 1.44 9/607 12
+2026-12-11T07:27:45Z
+0.49 1.19 1.44 2/628 2396
+2026-12-11T07:27:55Z
+0.57 1.19 1.43 4/631 5688
+2026-12-11T07:28:05Z
+0.64 1.18 1.43 2/647 8073
+2026-12-11T07:28:15Z
+2.53 1.56 1.55 2/624 10909
+2026-12-11T07:28:25Z
+2.22 1.52 1.53 2/657 13818
+2026-12-11T07:28:35Z
+2.04 1.50 1.53 2/631 16130
+2026-12-11T07:28:45Z
+1.87 1.49 1.52 2/638 19476
+2026-12-11T07:28:55Z
+1.73 1.47 1.52 3/623 21378
+2026-12-11T07:29:05Z
+1.62 1.45 1.51 1/641 22704
+2026-12-11T07:29:15Z
+1.53 1.44 1.51 1/638 24287
+2026-12-11T07:29:25Z
+1.44 1.42 1.50 2/631 25899
+2026-12-11T07:29:35Z
+1.45 1.43 1.50 2/639 27385
+2026-12-11T07:29:45Z
+1.45 1.43 1.50 2/624 29257
+2026-12-11T07:29:55Z
+1.38 1.41 1.49 2/644 32493
+2026-12-11T07:30:05Z
+1.32 1.40 1.49 2/637 34981
+2026-12-11T07:30:15Z
+1.27 1.39 1.48 3/643 37443
+2026-12-11T07:30:25Z
+1.23 1.37 1.48 2/637 40564
+2026-12-11T07:30:35Z
+1.42 1.41 1.49 2/622 42092
+2026-12-11T07:30:45Z
+1.27 1.38 1.48 2/644 43414
+2026-12-11T07:30:55Z
+1.23 1.37 1.47 3/623 44987
+2026-12-11T07:31:05Z
+1.11 1.34 1.46 2/640 46540
+2026-12-11T07:31:15Z
+1.10 1.33 1.45 2/622 47948
+2026-12-11T07:31:25Z
+1.08 1.31 1.45 2/622 49630
+2026-12-11T07:31:35Z
+1.07 1.30 1.44 2/642 52351
+2026-12-11T07:31:45Z
+2.46 1.60 1.54 3/653 55098
+2026-12-11T07:31:55Z
+2.23 1.58 1.53 2/635 57283
+2026-12-11T07:32:05Z
+2.04 1.56 1.53 2/639 60506
+2026-12-11T07:32:15Z
+1.88 1.54 1.52 2/640 62969
+2026-12-11T07:32:25Z
+1.75 1.53 1.52 2/621 65566
+2026-12-11T07:32:35Z
+1.55 1.49 1.51 2/652 68452
+2026-12-11T07:32:45Z
+1.61 1.51 1.51 2/647 70370
+2026-12-11T07:32:55Z
+1.60 1.51 1.51 1/638 73084
+2026-12-11T07:33:05Z
+1.51 1.49 1.51 2/636 75751
+2026-12-11T07:33:15Z
+1.43 1.47 1.50 2/625 77917
+2026-12-11T07:33:25Z
+1.36 1.46 1.49 2/624 81177
+2026-12-11T07:33:35Z
+1.31 1.44 1.49 3/631 83585
+2026-12-11T07:33:45Z
+1.26 1.43 1.48 2/630 86185
+2026-12-11T07:33:55Z
+1.84 1.55 1.52 2/636 89260
+2026-12-11T07:34:05Z
+1.71 1.53 1.51 2/622 90819
+2026-12-11T07:34:15Z
+3.68 1.94 1.65 2/631 92132
+2026-12-11T07:34:25Z
+3.27 1.91 1.64 2/631 93715
+2026-12-11T07:34:35Z
+2.92 1.88 1.63 2/630 95310
+2026-12-11T07:34:45Z
+2.62 1.85 1.63 2/652 96728
+2026-12-11T07:34:55Z
+2.37 1.82 1.62 2/626 98872
+2026-12-11T07:35:05Z
+2.24 1.81 1.62 2/625 102074
+2026-12-11T07:27:35Z 0.40 1.20 1.44 8/607 14 out/p0b/stage-B/1.all.zh-thesis.page10.72.serial.log
+2026-12-11T07:27:41Z 0.49 1.19 1.44 2/607 1313 out/p0b/stage-B/1.all.zh-long.page10.72.serial.log
+2026-12-11T07:28:01Z 0.60 1.18 1.43 2/607 6868 out/p0b/stage-B/1.without-l3.zh-thesis.page10.72.serial.log
+2026-12-11T07:28:07Z 0.66 1.18 1.42 2/607 8312 out/p0b/stage-B/1.without-l3.zh-long.page10.72.serial.log
+2026-12-11T07:28:26Z 2.13 1.51 1.53 2/606 14009 out/p0b/stage-B/1.without-l4.zh-thesis.page10.72.serial.log
+2026-12-11T07:28:32Z 2.04 1.50 1.53 2/606 15308 out/p0b/stage-B/1.without-l4.zh-long.page10.72.serial.log
+2026-12-11T07:28:52Z 1.73 1.47 1.52 2/606 20863 out/p0b/stage-B/1.without-l5.zh-thesis.page10.72.serial.log
+2026-12-11T07:29:02Z 1.62 1.45 1.51 2/606 22165 out/p0b/stage-B/1.without-l5.zh-long.page10.72.serial.log
+2026-12-11T07:29:38Z 1.49 1.44 1.50 2/606 27726 out/p0b/stage-B/1.without-l6.zh-thesis.page10.72.serial.log
+2026-12-11T07:29:44Z 1.45 1.43 1.50 2/606 29025 out/p0b/stage-B/1.without-l6.zh-long.page10.72.serial.log
+2026-12-11T07:30:04Z 1.32 1.40 1.49 2/603 34584 out/p0b/stage-B/2.without-l6.zh-thesis.page10.72.serial.log
+2026-12-11T07:30:10Z 1.30 1.39 1.49 2/603 35886 out/p0b/stage-B/2.without-l6.zh-long.page10.72.serial.log
+2026-12-11T07:30:30Z 1.45 1.42 1.49 2/604 41441 out/p0b/stage-B/2.without-l5.zh-thesis.page10.72.serial.log
+2026-12-11T07:30:41Z 1.38 1.40 1.48 2/605 42743 out/p0b/stage-B/2.without-l5.zh-long.page10.72.serial.log
+2026-12-11T07:31:19Z 1.09 1.32 1.45 3/605 48304 out/p0b/stage-B/2.without-l4.zh-thesis.page10.72.serial.log
+2026-12-11T07:31:25Z 1.08 1.31 1.45 2/604 49603 out/p0b/stage-B/2.without-l4.zh-long.page10.72.serial.log
+2026-12-11T07:31:46Z 2.46 1.60 1.54 2/603 55161 out/p0b/stage-B/2.without-l3.zh-thesis.page10.72.serial.log
+2026-12-11T07:31:53Z 2.23 1.58 1.53 2/603 56602 out/p0b/stage-B/2.without-l3.zh-long.page10.72.serial.log
+2026-12-11T07:32:13Z 1.88 1.54 1.52 2/603 62299 out/p0b/stage-B/2.all.zh-thesis.page10.72.serial.log
+2026-12-11T07:32:19Z 1.81 1.54 1.52 2/603 63601 out/p0b/stage-B/2.all.zh-long.page10.72.serial.log
+2026-12-11T07:32:39Z 1.67 1.52 1.51 2/603 69156 out/p0b/stage-B/3.all.zh-thesis.page10.72.serial.log
+2026-12-11T07:32:46Z 1.61 1.51 1.51 2/604 70458 out/p0b/stage-B/3.all.zh-long.page10.72.serial.log
+2026-12-11T07:33:07Z 1.47 1.48 1.50 2/605 76013 out/p0b/stage-B/3.without-l3.zh-thesis.page10.72.serial.log
+2026-12-11T07:33:13Z 1.43 1.47 1.50 2/605 77454 out/p0b/stage-B/3.without-l3.zh-long.page10.72.serial.log
+2026-12-11T07:33:34Z 1.31 1.44 1.49 2/605 83151 out/p0b/stage-B/3.without-l4.zh-thesis.page10.72.serial.log
+2026-12-11T07:33:39Z 1.28 1.43 1.48 2/605 84453 out/p0b/stage-B/3.without-l4.zh-long.page10.72.serial.log
+2026-12-11T07:33:59Z 1.77 1.54 1.52 2/605 90008 out/p0b/stage-B/3.without-l5.zh-thesis.page10.72.serial.log
+2026-12-11T07:34:10Z 1.65 1.52 1.51 2/605 91310 out/p0b/stage-B/3.without-l5.zh-long.page10.72.serial.log
+2026-12-11T07:34:47Z 2.49 1.84 1.62 2/606 96871 out/p0b/stage-B/3.without-l6.zh-thesis.page10.72.serial.log
+2026-12-11T07:34:53Z 2.37 1.82 1.62 2/606 98170 out/p0b/stage-B/3.without-l6.zh-long.page10.72.serial.log

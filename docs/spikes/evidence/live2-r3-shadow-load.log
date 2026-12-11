@@ -1,0 +1,145 @@
+2026-12-11T09:32:26Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.97% 1.042GiB / 7.748GiB
+grafana 0.15% 148.7MiB / 7.748GiB
+rabbitmq 0.31% 197.9MiB / 7.748GiB
+redis-admin 0.00% 74.23MiB / 7.748GiB
+redis 0.37% 248.8MiB / 7.748GiB
+mysql 0.97% 469.4MiB / 7.748GiB
+2026-12-11T09:32:49Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.57% 1.042GiB / 7.748GiB
+grafana 0.13% 149MiB / 7.748GiB
+rabbitmq 0.78% 198.3MiB / 7.748GiB
+redis-admin 0.00% 74.28MiB / 7.748GiB
+redis 0.50% 248.9MiB / 7.748GiB
+mysql 1.29% 469.6MiB / 7.748GiB
+2026-12-11T09:34:18Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 7.77% 1.043GiB / 7.748GiB
+grafana 0.42% 151.7MiB / 7.748GiB
+rabbitmq 1.76% 198.5MiB / 7.748GiB
+redis-admin 0.00% 73.87MiB / 7.748GiB
+redis 0.37% 247.1MiB / 7.748GiB
+mysql 1.47% 469.6MiB / 7.748GiB
+2026-12-11T09:34:36Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.82% 1.042GiB / 7.748GiB
+grafana 0.10% 151.7MiB / 7.748GiB
+rabbitmq 0.61% 198.2MiB / 7.748GiB
+redis-admin 0.31% 74.11MiB / 7.748GiB
+redis 0.31% 247.2MiB / 7.748GiB
+mysql 1.23% 469.6MiB / 7.748GiB
+2026-12-11T09:35:00Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.42% 1.042GiB / 7.748GiB
+grafana 0.06% 152.2MiB / 7.748GiB
+rabbitmq 0.25% 197.8MiB / 7.748GiB
+redis-admin 0.00% 73.91MiB / 7.748GiB
+redis 0.39% 246.9MiB / 7.748GiB
+mysql 1.28% 470.7MiB / 7.748GiB
+2026-12-11T09:36:30Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.38% 1.042GiB / 7.748GiB
+grafana 0.11% 153.4MiB / 7.748GiB
+rabbitmq 0.73% 198.2MiB / 7.748GiB
+redis-admin 0.00% 73.95MiB / 7.748GiB
+redis 0.33% 247.4MiB / 7.748GiB
+mysql 7.93% 470.8MiB / 7.748GiB
+2026-12-11T09:36:48Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 3.49% 1.043GiB / 7.748GiB
+grafana 0.06% 152.2MiB / 7.748GiB
+rabbitmq 0.46% 198.2MiB / 7.748GiB
+redis-admin 0.00% 75.71MiB / 7.748GiB
+redis 0.17% 247MiB / 7.748GiB
+mysql 1.58% 470.8MiB / 7.748GiB
+2026-12-11T09:37:12Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.40% 1.042GiB / 7.748GiB
+grafana 0.05% 152.2MiB / 7.748GiB
+rabbitmq 4.24% 199MiB / 7.748GiB
+redis-admin 0.00% 73.98MiB / 7.748GiB
+redis 1.54% 247.9MiB / 7.748GiB
+mysql 1.11% 473.4MiB / 7.748GiB
+2026-12-11T09:38:43Z
+elasticsearch Up 5 hours
+grafana Up 5 hours
+rabbitmq Up 5 hours
+redis-admin Up 5 hours (healthy)
+redis Up 5 hours (healthy)
+mysql Up 5 hours (healthy)
+elasticsearch 0.68% 1.042GiB / 7.748GiB
+grafana 0.02% 152.2MiB / 7.748GiB
+rabbitmq 10.61% 198.7MiB / 7.748GiB
+redis-admin 0.00% 74.02MiB / 7.748GiB
+redis 4.06% 247.5MiB / 7.748GiB
+mysql 1.36% 473.1MiB / 7.748GiB
+
+zh-long-page10-1
+0.67 0.73 0.82 4/605 8
+1.50 1.12 0.96 1/603 1213
+zh-long-page10-2
+1.27 1.12 0.97 4/606 8
+1.38 1.23 1.02 1/605 1213
+zh-long-page10-3
+1.33 1.23 1.03 8/604 8
+1.43 1.32 1.09 2/604 1213
+zh-long-page55-1
+1.50 1.12 0.96 3/603 8
+1.46 1.13 0.97 1/603 928
+zh-long-page55-2
+1.27 1.21 1.02 8/605 8
+1.30 1.22 1.02 1/606 928
+zh-long-page55-3
+2.19 1.48 1.14 8/604 8
+2.47 1.59 1.18 1/604 928
+zh-thesis-page10-1
+0.17 0.64 0.79 2/605 7
+0.67 0.73 0.82 1/605 454
+zh-thesis-page10-2
+1.35 1.11 0.96 5/604 8
+1.38 1.14 0.98 1/606 455
+zh-thesis-page10-3
+1.19 1.19 1.02 3/606 8
+1.35 1.23 1.03 1/606 455

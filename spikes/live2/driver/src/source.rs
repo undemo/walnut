@@ -12,11 +12,21 @@ pub(crate) struct Sources(BTreeMap<PathBuf, String>);
 impl Sources {
     pub(crate) fn apply(&mut self, root: &Path, edit: &mut Value, initial: bool) -> Result<&str> {
         let name = edit["path"].as_str().context("missing path")?;
-        let path = root.join(name).canonicalize()?;
+        let requested = root.join(name);
+        let path = match requested.canonicalize() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && edit["op"] == "open" => {
+                // A client can open a new source under an existing project directory.
+                let parent = requested.parent().context("missing source directory")?;
+                parent
+                    .canonicalize()?
+                    .join(requested.file_name().context("missing filename")?)
+            }
+            resolved => resolved?,
+        };
         ensure!(path.starts_with(root), "path outside project");
         if edit["op"] == "open" {
             let text = edit["text"].as_str().context("missing text")?;
-            if initial {
+            if initial || !path.exists() {
                 fs::write(&path, text)?;
             }
             return Ok(self.0.entry(path).insert_entry(text.to_owned()).into_mut());
@@ -43,23 +53,10 @@ impl Sources {
             .map(|(a, _)| a.len_utf8())
             .sum();
         let replacement = new[shared..].to_owned();
-        let range = [position(source, from + shared), position(source, to)];
         source.replace_range(from + shared..to, &replacement);
-        edit["range"] = json!(range);
+        edit["start_byte"] = json!(from + shared);
+        edit["remove_bytes"] = json!(to - from - shared);
         edit["delta"] = json!(replacement);
         Ok(source)
     }
-}
-
-fn position(source: &str, offset: usize) -> (usize, usize) {
-    let prefix = &source[..offset];
-    (
-        prefix.bytes().filter(|&b| b == b'\n').count(),
-        prefix
-            .rsplit('\n')
-            .next()
-            .unwrap_or("")
-            .encode_utf16()
-            .count(),
-    )
 }

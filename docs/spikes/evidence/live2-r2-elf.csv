@@ -1,0 +1,3 @@
+symbol,state,different_bytes
+ELF:sendmsg@GLIBC_2.17,relocation,30
+ELF:waitpid@GLIBC_2.17,relocation,6

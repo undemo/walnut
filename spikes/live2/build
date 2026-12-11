@@ -5,8 +5,9 @@ mkdir -p /texpresso/live2
 cd /texpresso/live2
 git -C /texpresso/source archive -o /tmp/live2-source.tar "$commit"
 tar xf /tmp/live2-source.tar
+rm -f src/frontend/leaf_tiles.h
 for patch in /workspace/spikes/live2/patches/*.patch; do git apply "$patch"; done
-rm -f build/frontend/*.o
+rm -f build/frontend/*.o build/engine/xetex-xetex0.o
 make config
 make -j6 common
 make -j6 texpresso texpresso-xetex

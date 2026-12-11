@@ -1,0 +1,182 @@
+--- a/src/frontend/leaf_tiles.h
++++ b/src/frontend/leaf_tiles.h
+@@ -6,10 +6,23 @@
+   fz_display_list *list;
+   fz_pixmap *pix;
+   struct leaf_runs runs;
++  fz_irect bounds;
+ };
+ 
+ static struct leaf_tile_page *tile_pages;
+ static int tile_count;
++static int viewport_page;
++
++static void set_viewport(fz_context *ctx, int page)
++{
++  if (page <= 0 || viewport_page == page - 1) return;
++  viewport_page = page - 1;
++  for (int i = 0; i < tile_count; i++) {
++    if (abs(i - viewport_page) <= 1) continue;
++    fz_drop_pixmap(ctx, tile_pages[i].pix);
++    tile_pages[i].pix = NULL;
++  }
++}
+ static _Thread_local struct leaf_runs *recording;
+ 
+ static void other_paint(fz_context *ctx, void *state, const void *buf, size_t len)
+@@ -87,30 +100,36 @@
+   struct leaf_tile_page *old = &tile_pages[page];
+   struct leaf_runs runs = collect_runs(ctx, list, ctm);
+   fz_irect bounds = fz_round_rect(fz_transform_rect(fz_bound_display_list(ctx,list),ctm));
+-  if (old->pix && !runs.other && !old->runs.other &&
+-      bounds.x0 == old->pix->x && bounds.y0 == old->pix->y && bounds.x1 == old->pix->x+old->pix->w && bounds.y1 == old->pix->y+old->pix->h) {
+-    fz_rect damage = changed_bounds(old->runs, runs);
+-    if (fz_is_empty_rect(damage))
+-      *reused = true;
+-    else {
+-      fz_irect dirty = fz_intersect_irect(fz_round_rect(fz_expand_rect(damage, 2)), bounds);
+-      if (!fz_is_empty_irect(dirty)) {
+-        fz_clear_pixmap_rect_with_value(ctx, old->pix, 255, dirty);
+-        fz_device *draw = fz_new_draw_device_with_bbox(ctx, fz_identity, old->pix, &dirty);
+-        fz_run_display_list(ctx, list, draw, ctm, fz_infinite_rect, NULL);
+-        fz_close_device(ctx,draw);
+-        fz_drop_device(ctx,draw);
+-      }
++  fz_rect damage = fz_infinite_rect;
++  if (old->list && !runs.other && !old->runs.other && !memcmp(&bounds, &old->bounds, sizeof(bounds)))
++    damage = changed_bounds(old->runs, runs);
++
++  fz_pixmap *output = NULL;
++  if (fz_is_empty_rect(damage)) {
++    *reused = true;
++  } else if (old->pix && !fz_is_infinite_rect(damage)) {
++    fz_irect dirty = fz_intersect_irect(fz_round_rect(fz_expand_rect(damage, 2)), bounds);
++    if (!fz_is_empty_irect(dirty)) {
++      fz_clear_pixmap_rect_with_value(ctx, old->pix, 255, dirty);
++      fz_device *draw = fz_new_draw_device_with_bbox(ctx, fz_identity, old->pix, &dirty);
++      fz_run_display_list(ctx, list, draw, ctm, fz_infinite_rect, NULL);
++      fz_close_device(ctx, draw);
++      fz_drop_device(ctx, draw);
+     }
++    output = fz_keep_pixmap(ctx, old->pix);
+   } else {
++    output = fz_new_pixmap_from_display_list(ctx, list, ctm, fz_device_rgb(ctx), 0);
+     fz_drop_pixmap(ctx, old->pix);
+-    old->pix = fz_new_pixmap_from_display_list(ctx,list,ctm,fz_device_rgb(ctx),0);
++    size_t bytes = (size_t)output->h * output->stride;
++    old->pix = abs(page - viewport_page) <= 1 && bytes <= 8u * 1024 * 1024
++      ? fz_keep_pixmap(ctx, output) : NULL;
+   }
++  old->bounds = bounds;
+   fz_drop_display_list(ctx, old->list);
+   fz_free(ctx,old->runs.items);
+   old->list = fz_keep_display_list(ctx,list);
+   old->runs = runs;
+-  return fz_keep_pixmap(ctx,old->pix);
++  return output;
+ }
+ 
+ static void trim_tiles(fz_context *ctx, int count)
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1467,6 +1467,7 @@
+ 
+     // Process document
+     {
++      set_viewport(ps->ctx, visible);
+       int before_page_count = send(page_count, ui->eng);
+       int target = export_dir && visible > first_dirty ? visible : 0;
+       if (progressive && target == 0) target = next_export + 1;
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -81,6 +81,9 @@
+   channel_t *c;
+   process_t processes[MAX_PROCESS];
+   int process_count;
++  int cursor_trace;
++  int snapshot_budget_kib, snapshot_cost_kib;
++  unsigned fork_count;
+ 
+   trace_entry_t *trace;
+   int trace_cap;
+@@ -266,6 +269,50 @@
+     close_process(p);
+   }
+   return result;
++}
++
++/* smaps_rollup separates private pages from the large shared TeX format.
++ * Sample an older checkpoint after its successor has had time to break COW. */
++static int snapshot_cost(int pid, int previous)
++{
++  char path[64], line[128];
++  snprintf(path, sizeof(path), "/proc/%d/smaps_rollup", pid);
++  FILE *input = fopen(path, "r");
++  if (!input) return previous;
++  int total = 0, kib;
++  while (fgets(line, sizeof(line), input))
++    if (sscanf(line, "Private_Clean: %d", &kib) == 1 ||
++        sscanf(line, "Private_Dirty: %d", &kib) == 1)
++      total += kib;
++  fclose(input);
++  return total ? (3 * previous + total) / 4 : previous;
++}
++
++static void budget_snapshots(struct tex_engine *self)
++{
++  if (++self->fork_count % 8 == 0 && self->process_count >= 3) {
++    process_t *older = &self->processes[self->process_count - 3];
++    self->snapshot_cost_kib = snapshot_cost(older->pid, self->snapshot_cost_kib);
++  }
++  int limit = 2 + self->snapshot_budget_kib / fz_maxi(512, self->snapshot_cost_kib);
++  while (self->process_count >= limit) {
++    int victim = 0;
++    int cursor = -1;
++    for (int i = 0; i < self->process_count - 1; i++)
++      if (self->processes[i].trace_len <= self->cursor_trace) cursor = i;
++    /* Keep the cursor predecessor and a sparse history. Remove whichever
++     * interior checkpoint covers the smallest interval between neighbors. */
++    int best = INT_MAX;
++    for (int i = 1; i < self->process_count - 1; i++) {
++      if (i == cursor) continue;
++      int span = self->processes[i + 1].trace_len - self->processes[i - 1].trace_len;
++      if (span < best) { victim = i; best = span; }
++    }
++    close_process(&self->processes[victim]);
++    self->process_count--;
++    memmove(self->processes + victim, self->processes + victim + 1,
++            (self->process_count - victim) * sizeof(process_t));
++  }
+ }
+ 
+ static void decimate_processes(struct tex_engine *self)
+@@ -958,6 +1005,8 @@
+ 
+     case Q_CHLD:
+     {
++      budget_snapshots(self);
++      p = get_process(self);
+       if (self->process_count == MAX_PROCESS)
+       {
+         decimate_processes(self);
+@@ -1092,7 +1141,7 @@
+ 
+   self->fences[0].entry = self->trace[trace].entry;
+   self->fences[0].position = offset;
+-  if (near_cursor) return trace;
++  if (near_cursor) { self->cursor_trace = trace; return trace; }
+ 
+   int process = self->process_count - 1;
+   int delta = 50;
+@@ -1650,6 +1699,11 @@
+   self->restart = log_snapshot(ctx, self->log);
+   self->c = channel_new();
+   self->process_count = 0;
++  const char *budget = getenv("LEAF_SNAPSHOT_BUDGET_MIB");
++  self->snapshot_budget_kib = (budget ? fz_clampi(atoi(budget), 0, 1536) : 64) * 1024;
++  self->snapshot_cost_kib = 2048;
++  self->cursor_trace = 0;
++  self->fork_count = 0;
+ 
+   self->dvi = incdvi_new(ctx, hooks);
+   self->use_texlive = use_texlive;

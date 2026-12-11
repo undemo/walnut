@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+mkdir -p /texpresso/image-profile
+cp -a /texpresso/live2/. /texpresso/image-profile/
+cd /texpresso/image-profile
+sed -i '/long long start = monotonic_ns();/a\  extern long long leaf_jpeg_ns; long long jpeg_start = leaf_jpeg_ns;' src/frontend/main.c
+sed -i '/long long raster = monotonic_ns();/a\  printf("[\\"leaf-jpeg\\",%d,%lld]\\n", page+1, leaf_jpeg_ns-jpeg_start);' src/frontend/main.c
+sed -i '/#include "leaf_tiles.h"/r /workspace/spikes/live2/image-profile/text.h' src/frontend/main.c
+sed -i '/(unsigned long long)id.high64, (unsigned long long)id.low64);/a\  record_page_text(ctx, list, hash); record_page_glyphs(ctx, list, hash);' src/frontend/main.c
+cc -O2 -c /workspace/spikes/live2/image-profile/jpeg.c -o build/jpeg-clock.o
+wrap=-Wl,--wrap=jpeg_read_header,--wrap=jpeg_start_decompress,--wrap=jpeg_read_scanlines,--wrap=jpeg_finish_decompress
+sed -i "s| -lxxhash$| -lxxhash ../../build/jpeg-clock.o $wrap|" src/frontend/Makefile
+make -s -j4 texpresso

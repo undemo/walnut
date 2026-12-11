@@ -1,0 +1,12 @@
+\documentclass{article}
+\pagestyle{empty}
+\ifdefined\pdfelapsedtime\else\let\pdfelapsedtime\elapsedtime\fi
+\begin{document}
+\input{probe}\newpage
+\resettimer Elapsed: \number\pdfelapsedtime.\newpage
+Calendar: \number\year-\number\month-\number\day, minute \number\time.\newpage
+Created: \creationdate.\newpage
+Seed: \number\randomseed. Uniform: \uniformdeviate 100000. Normal: \normaldeviate.\newpage
+Source size: \filesize{probe.tex}. Modified: \filemoddate{probe.tex}.\newpage
+Source bytes: \filedump offset 0 length 4 {probe.tex}.
+\end{document}

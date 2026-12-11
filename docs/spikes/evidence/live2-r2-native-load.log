@@ -1,0 +1,72 @@
+2026-12-11T08:43:42Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.53%
+grafana 0.04%
+rabbitmq 0.41%
+redis-admin 0.00%
+redis 0.28%
+mysql 1.07%
+2026-12-11T08:44:02Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.61%
+grafana 12.22%
+rabbitmq 0.37%
+redis-admin 0.00%
+redis 0.54%
+mysql 1.01%
+2026-12-11T08:44:27Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.53%
+grafana 0.07%
+rabbitmq 0.47%
+redis-admin 0.00%
+redis 0.37%
+mysql 1.00%
+2026-12-11T08:45:33Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 1.14%
+grafana 0.41%
+rabbitmq 0.53%
+redis-admin 0.05%
+redis 0.40%
+mysql 1.00%
+
+zh-long-page10
+1.27 1.42 1.21 9/605 8
+zh-long page10 pairs 50 compare_cpu 9 same_root True start_pss 430877 old_keeper_pss 362605 peak_old_group_pss 552220 supervisor_peak_kib 59430 setup_helpers [(562, 'sh'), (563, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 4628.25 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 577} verified 118
+1.12 1.35 1.20 1/605 1204
+
+zh-long-page55
+1.12 1.35 1.20 1/605 7
+zh-long page55 pairs 5 compare_cpu 9 same_root True start_pss 434455 old_keeper_pss 105344 peak_old_group_pss 446762 supervisor_peak_kib 44822 setup_helpers [(561, 'sh'), (562, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 177.53 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 292} verified 118
+1.09 1.33 1.19 1/606 919
+
+zh-thesis-page10
+1.55 1.49 1.22 2/605 8
+zh-thesis page10 pairs 11 compare_cpu 9 same_root True start_pss 366445 old_keeper_pss 208033 peak_old_group_pss 393851 supervisor_peak_kib 46076 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 690.63 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 159} verified 40
+1.44 1.47 1.22 1/606 445
+
+zh-thesis-page10-insert
+1.41 1.46 1.22 3/607 8
+zh-thesis page10-insert pairs 11 compare_cpu 9 same_root True start_pss 365138 old_keeper_pss 206685 peak_old_group_pss 392619 supervisor_peak_kib 46131 setup_helpers [(222, 'sh'), (223, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 1028.07 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 160} verified 40
+1.29 1.43 1.21 1/606 448

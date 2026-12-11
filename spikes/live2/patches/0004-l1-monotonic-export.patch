@@ -75,3 +75,18 @@
  
    return true;
  }
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -802,6 +802,12 @@
+         int opage = incdvi_page_count(self->dvi);
+         incdvi_update(ctx, self->dvi, e->saved.data);
+         int npage = incdvi_page_count(self->dvi);
++        if (opage < npage && getenv("LEAF_EXPORT_DIR"))
++        {
++          struct timespec ts;
++          clock_gettime(CLOCK_MONOTONIC, &ts);
++          printf("[\"leaf-shipout\",%d,%lld]\n", npage, ts.tv_sec * 1000000000LL + ts.tv_nsec);
++        }
+         if (opage != npage)
+           fprintf(stderr, "[info] output %d pages long\n", npage);
+       }

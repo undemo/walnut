@@ -1,0 +1,4 @@
+round,mode,fixture,edit,dpi,kind,checks,verified_pages,p50_ms,p95_ms,visible_p50_ms,visible_p95_ms,pair_p50_ms,resident_processes,pss_kib,published_shm_bytes,advance_p50_ms
+1,all,zh-thesis,page10,72,serial,2,40,149.73,309.547,11.234,15.89,149.73,25.0,395322.0,4575874.0,146.43825
+2,all,zh-thesis,page10,72,serial,2,40,124.411,296.432,9.779,18.983,124.411,25.0,391353.0,4575874.0,121.355709
+3,all,zh-thesis,page10,72,serial,2,40,122.074,131.861,8.686,10.48,122.074,25.0,393638.0,4575874.0,118.960626

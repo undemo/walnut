@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../../.." && pwd)
+export COMPOSE_FILE="$root/docker/compose.yaml:$root/spikes/live2/research/compose.oracle.yaml"
+exec "$root/scripts/dev" sh spikes/live2/research/r1/oracle "$@"

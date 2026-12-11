@@ -33,6 +33,7 @@ fn collect(
                 revision,
                 page: index,
                 hash,
+                ..
             } => {
                 ensure!(
                     index == page && (first..=last).contains(&revision),
@@ -117,6 +118,7 @@ pub(super) fn replay(
         ))
     })?;
     driver.revision = last;
+    crate::memory::sample(driver.pid(), &frame.pages)?;
     let mut latency = Vec::new();
     for (i, start) in sent.iter().enumerate() {
         let (_, published) = delivered
@@ -125,6 +127,7 @@ pub(super) fn replay(
             .context("unpublished edit")?;
         latency.push(published.duration_since(*start));
     }
+    let keystroke_ms: Vec<_> = latency.iter().map(|t| t.as_secs_f64() * 1000.).collect();
     latency.sort_unstable();
     let mut text = check.original.clone();
     text.insert_str(offset, TYPED);
@@ -138,6 +141,7 @@ pub(super) fn replay(
     let restored = driver.frame(&change(&edit.path, offset, TYPED, ""), Some(page))?;
     check.verify(edit, &restored, false)?;
     println!("verify state=typed pages={} ok", frame.pages.len());
+    println!("keystroke_ms={}", json!(keystroke_ms));
     println!(
         "burst_keys={} delivered={} cancelled={cancelled} send_span_ms={:.3} visible_p50_ms={:.3} visible_p95_ms={:.3}",
         sent.len(),

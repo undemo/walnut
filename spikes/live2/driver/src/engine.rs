@@ -41,6 +41,8 @@ pub(crate) struct Engine {
     opened: BTreeSet<String>,
     extension: &'static str,
     log: Vec<String>,
+    first_error: Option<usize>,
+    revision_failed: bool,
     pub(crate) dpi: u64,
 }
 
@@ -60,9 +62,6 @@ impl Engine {
             std::env::var_os("LEAF_TEXPRESSO")
                 .unwrap_or_else(|| "/texpresso/live2/build/texpresso".into()),
         );
-        if lever("l6") {
-            command.env("LEAF_FAST_TOKENS", "1");
-        }
         if qoi {
             command.env("LEAF_TILES", "1").env("LEAF_QOI", "1");
         }
@@ -95,7 +94,7 @@ impl Engine {
         });
         Ok(Self {
             input: process.stdin.take().context("engine stdin")?,
-            pages: Pages::new(tmp, if qoi { "qoi" } else { "png" }, received)?,
+            pages: Pages::new(images.path(), if qoi { "qoi" } else { "png" }, received)?,
             pending: VecDeque::new(),
             sent: 1,
             images,
@@ -103,6 +102,8 @@ impl Engine {
             extension: if qoi { "qoi" } else { "png" },
             process,
             log: Vec::new(),
+            first_error: None,
+            revision_failed: false,
             dpi,
         })
     }
@@ -130,14 +131,11 @@ impl Engine {
         }
         let cmd =
             if self.extension == "qoi" && request["op"] == "change" && self.opened.contains(path) {
-                let range = &request["range"];
                 json!([
-                    "change-range",
+                    "change",
                     path,
-                    range[0][0],
-                    range[0][1],
-                    range[1][0],
-                    range[1][1],
+                    request["start_byte"],
+                    request["remove_bytes"],
                     request["delta"],
                     visible,
                     fence
@@ -159,14 +157,21 @@ impl Engine {
             .first()
             .and_then(Value::as_str)
             .context("missing engine event")?;
+        let publish = self.first_error.is_none() && !self.revision_failed;
         match tag {
-            "append-lines" if event[1] == "out" => self.log.extend(
-                event[2..]
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned),
-            ),
-            "truncate-lines" if event[1] == "out" => self.log.truncate(index(&event[2])?),
+            "append-lines" if event[1] == "out" => {
+                for line in event[2..].iter().filter_map(Value::as_str) {
+                    if line.trim_start().starts_with('!') {
+                        self.first_error.get_or_insert(self.log.len());
+                        self.revision_failed = true;
+                    }
+                    self.log.push(line.to_owned());
+                }
+            }
+            "truncate-lines" if event[1] == "out" => {
+                self.log.truncate(index(&event[2])?);
+                self.first_error = self.first_error.filter(|&i| i < self.log.len());
+            }
             "leaf-command" => {
                 let revision = index(&event[2])?;
                 ensure!(
@@ -178,17 +183,23 @@ impl Engine {
                     revision,
                     self.pending.pop_front().context("unsolicited command")?,
                 )?;
+                self.revision_failed = false;
                 self.pages.trace.push(json!(event));
             }
+            "leaf-pixels" if publish => self.pages.raw_preview(
+                &self.images.path().join(self.pages.revision.to_string()),
+                event,
+            )?,
             "leaf-reuse" => self.pages.reuse(index(&event[1])?)?,
             "leaf-render" => self.pages.render(
                 &self.images.path().join(self.pages.revision.to_string()),
                 event,
             )?,
-            "leaf-page" => self
-                .pages
-                .publish(index(&event[1])?, event[2] == true, true)?,
-            "leaf-visible" => self.pages.publish(index(&event[1])?, true, false)?,
+            "leaf-page" if publish => {
+                self.pages
+                    .publish(index(&event[1])?, event[2] == true, true)?;
+            }
+            "leaf-visible" if publish => self.pages.publish(index(&event[1])?, true, false)?,
             "leaf-frame" => self
                 .pages
                 .finish(index(&event[1])?, index(&event[2])?, &self.log)?,

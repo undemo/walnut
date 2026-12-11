@@ -1,0 +1,78 @@
+source,line,family
+nptl/nptl-stack.h,34,thread lifetime
+nptl/nptl_setxid.c,161,thread lifetime
+nptl/pthread_cancel.c,75,thread lifetime
+nptl/pthread_create.c,288,thread lifetime
+nptl/pthread_create.c,289,thread lifetime
+nptl/pthread_create.c,290,thread lifetime
+nptl/pthread_create.c,311,thread lifetime
+nptl/pthread_create.c,323,thread lifetime
+nptl/pthread_create.c,855,thread lifetime
+nptl/pthread_create.c,856,thread lifetime
+nptl/pthread_detach.c,29,positive identity validation
+nptl/pthread_getaffinity.c,33,thread scheduling
+nptl/pthread_getcpuclockid.c,32,positive identity validation
+nptl/pthread_getcpuclockid.c,38,encoded numeric id
+nptl/pthread_getname.c,45,other thread name
+nptl/pthread_getschedparam.c,31,positive identity validation
+nptl/pthread_getschedparam.c,47,thread scheduling
+nptl/pthread_getschedparam.c,55,thread scheduling
+nptl/pthread_join_common.c,43,positive identity validation
+nptl/pthread_join_common.c,94,thread lifetime
+nptl/pthread_join_common.c,103,thread lifetime
+nptl/pthread_join_common.c,118,thread lifetime
+nptl/pthread_kill.c,62,signal target
+nptl/pthread_mutex_consistent.c,33,lock owner
+nptl/pthread_mutex_lock.c,112,lock owner
+nptl/pthread_mutex_lock.c,171,lock owner
+nptl/pthread_mutex_lock.c,179,lock owner
+nptl/pthread_mutex_lock.c,196,lock owner
+nptl/pthread_mutex_lock.c,655,lock owner
+nptl/pthread_mutex_setprioceiling.c,54,lock owner
+nptl/pthread_mutex_timedlock.c,37,lock owner
+nptl/pthread_mutex_trylock.c,29,lock owner
+nptl/pthread_mutex_unlock.c,84,lock owner
+nptl/pthread_mutex_unlock.c,99,lock owner
+nptl/pthread_mutex_unlock.c,119,lock owner
+nptl/pthread_mutex_unlock.c,130,lock owner
+nptl/pthread_mutex_unlock.c,143,lock owner
+nptl/pthread_mutex_unlock.c,195,lock owner
+nptl/pthread_mutex_unlock.c,206,lock owner
+nptl/pthread_mutex_unlock.c,217,lock owner
+nptl/pthread_mutex_unlock.c,233,lock owner
+nptl/pthread_mutex_unlock.c,290,lock owner
+nptl/pthread_mutex_unlock.c,309,lock owner
+nptl/pthread_mutex_unlock.c,319,lock owner
+nptl/pthread_rwlock_common.c,299,lock owner
+nptl/pthread_rwlock_common.c,604,lock owner
+nptl/pthread_rwlock_common.c,948,lock owner
+nptl/pthread_rwlock_trywrlock.c,59,lock owner
+nptl/pthread_rwlock_unlock.c,39,lock owner
+nptl/pthread_setaffinity.c,32,thread scheduling
+nptl/pthread_setname.c,47,other thread name
+nptl/pthread_setschedparam.c,32,positive identity validation
+nptl/pthread_setschedparam.c,55,thread scheduling
+nptl/pthread_setschedprio.c,32,positive identity validation
+nptl/pthread_setschedprio.c,49,thread scheduling
+nptl/pthread_sigqueue.c,36,signal target
+nptl/pthread_tryjoin.c,26,thread lifetime
+nptl/tpp.c,127,thread scheduling
+nptl/tpp.c,135,thread scheduling
+nptl/tpp.c,150,thread scheduling
+nptl/tpp.c,176,thread scheduling
+nptl/tpp.c,184,thread scheduling
+nptl_db/structs.def,54,debugger interface
+nptl_db/td_thr_get_info.c,75,debugger interface
+nptl_db/td_thr_getfpregs.c,47,debugger interface
+nptl_db/td_thr_getgregs.c,47,debugger interface
+nptl_db/td_thr_setfpregs.c,44,debugger interface
+nptl_db/td_thr_setgregs.c,44,debugger interface
+sysdeps/nptl/_Fork.c,25,fork or TLS initialization
+sysdeps/nptl/dl-tls_init_tp.c,73,fork or TLS initialization
+sysdeps/nptl/dl-tls_init_tp.c,73,fork or TLS initialization
+sysdeps/nptl/fork.h,107,fork or TLS initialization
+sysdeps/nptl/pthreadP.h,245,positive identity validation
+sysdeps/nptl/pthreadP.h,245,thread lifetime
+sysdeps/nptl/pthreadP.h,246,positive identity validation
+sysdeps/nptl/pthreadP.h,246,thread lifetime
+sysdeps/unix/sysv/linux/timer_routines.c,150,timer helper

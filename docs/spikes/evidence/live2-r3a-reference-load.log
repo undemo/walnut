@@ -1,0 +1,150 @@
+2026-12-11T09:04:03Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.47% 1.044GiB / 7.748GiB
+grafana 0.04% 177.9MiB / 7.748GiB
+rabbitmq 0.55% 195.7MiB / 7.748GiB
+redis-admin 0.00% 72.9MiB / 7.748GiB
+redis 4.16% 261.9MiB / 7.748GiB
+mysql 1.16% 462.2MiB / 7.748GiB
+2026-12-11T09:04:12Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.47% 1.044GiB / 7.748GiB
+grafana 0.04% 177.9MiB / 7.748GiB
+rabbitmq 0.34% 196.5MiB / 7.748GiB
+redis-admin 0.00% 72.9MiB / 7.748GiB
+redis 0.31% 261MiB / 7.748GiB
+mysql 7.14% 462.3MiB / 7.748GiB
+2026-12-11T09:04:34Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 1.11% 1.044GiB / 7.748GiB
+grafana 0.39% 178.4MiB / 7.748GiB
+rabbitmq 0.42% 195.8MiB / 7.748GiB
+redis-admin 0.00% 73.36MiB / 7.748GiB
+redis 2.69% 262.2MiB / 7.748GiB
+mysql 1.32% 461.4MiB / 7.748GiB
+2026-12-11T09:04:44Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 1.40% 1.044GiB / 7.748GiB
+grafana 0.04% 177.9MiB / 7.748GiB
+rabbitmq 0.46% 195.5MiB / 7.748GiB
+redis-admin 0.00% 73.11MiB / 7.748GiB
+redis 0.36% 261.8MiB / 7.748GiB
+mysql 1.49% 461.2MiB / 7.748GiB
+2026-12-11T09:04:53Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.37% 1.044GiB / 7.748GiB
+grafana 0.02% 178.7MiB / 7.748GiB
+rabbitmq 0.36% 195.6MiB / 7.748GiB
+redis-admin 0.00% 73.11MiB / 7.748GiB
+redis 4.06% 262.2MiB / 7.748GiB
+mysql 3.63% 462.2MiB / 7.748GiB
+2026-12-11T09:05:15Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.83% 1.044GiB / 7.748GiB
+grafana 0.03% 177.9MiB / 7.748GiB
+rabbitmq 0.28% 195.9MiB / 7.748GiB
+redis-admin 0.00% 73.11MiB / 7.748GiB
+redis 0.32% 260.8MiB / 7.748GiB
+mysql 1.28% 461.2MiB / 7.748GiB
+2026-12-11T09:05:25Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.80% 1.044GiB / 7.748GiB
+grafana 0.12% 177.9MiB / 7.748GiB
+rabbitmq 0.37% 195.9MiB / 7.748GiB
+redis-admin 0.00% 73.11MiB / 7.748GiB
+redis 0.35% 260.8MiB / 7.748GiB
+mysql 0.94% 461.2MiB / 7.748GiB
+2026-12-11T09:05:34Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.41% 1.044GiB / 7.748GiB
+grafana 0.36% 178.6MiB / 7.748GiB
+rabbitmq 0.27% 195.9MiB / 7.748GiB
+redis-admin 0.06% 74.9MiB / 7.748GiB
+redis 0.37% 262.4MiB / 7.748GiB
+mysql 7.09% 462.5MiB / 7.748GiB
+2026-12-11T09:05:39Z
+leaf-p0b-dev-run-19f86f951dab Up 2 seconds
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+leaf-p0b-dev-run-19f86f951dab 151.01% 470.7MiB / 7.748GiB
+elasticsearch 0.26% 1.044GiB / 7.748GiB
+grafana 0.01% 178.6MiB / 7.748GiB
+rabbitmq 0.19% 196.6MiB / 7.748GiB
+redis-admin 0.00% 74.89MiB / 7.748GiB
+redis 0.09% 261.5MiB / 7.748GiB
+mysql 0.31% 462.3MiB / 7.748GiB
+2026-12-11T09:05:56Z
+elasticsearch Up 4 hours
+grafana Up 4 hours
+rabbitmq Up 4 hours
+redis-admin Up 4 hours (healthy)
+redis Up 4 hours (healthy)
+mysql Up 4 hours (healthy)
+elasticsearch 0.45% 1.044GiB / 7.748GiB
+grafana 0.04% 177.9MiB / 7.748GiB
+rabbitmq 0.97% 196.3MiB / 7.748GiB
+redis-admin 0.00% 73.12MiB / 7.748GiB
+redis 0.30% 261MiB / 7.748GiB
+mysql 1.16% 461.2MiB / 7.748GiB
+1.63 1.20 1.03 2/604 9
+1.66 1.21 1.04 1/605 1309
+1.53 1.19 1.03 9/605 9
+1.31 1.16 1.03 1/605 5559
+1.77 1.26 1.06 3/605 9
+1.70 1.26 1.06 2/605 1269
+1.70 1.26 1.06 1/606 9
+1.59 1.25 1.06 1/606 1309
+1.59 1.25 1.06 5/606 9
+3.19 1.60 1.17 1/605 5559
+2.93 1.57 1.17 4/606 9
+2.78 1.56 1.17 1/606 1269
+2.63 1.55 1.16 7/606 9
+2.50 1.54 1.16 2/613 1309
+2.50 1.54 1.16 3/606 9
+2.08 1.50 1.16 1/606 5559
+1.91 1.48 1.15 4/607 9
+2.00 1.50 1.16 1/605 1269

@@ -1,0 +1,31 @@
+Compose project leaf-p0b; volumes before and after down -v: 9, 0
+just setup (exit 0)
+    Finished `release` profile [optimized] target(s) in 49.16s
+Done in 26.7s using pnpm v10.25.0
+just lint (exit 0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.88s
+pnpm exec biome ci --error-on-warnings .
+pnpm exec tsc
+node scripts/boundaries.mjs
+just test (exit 0)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+ Test Files  3 passed (3)
+      Tests  9 passed (9)
+just bench live2 zh-thesis page10 (exit 0)
+first_ms=2969.017 pages=20
+resident_processes=25 pss_kib=376231 published_shm_bytes=4575874
+verify state=edited pages=20 ok
+verify state=restored pages=20 ok
+p50_ms=149.232 p95_ms=164.760 visible_p50_ms=11.922 visible_p95_ms=14.828
+oom_kill 0
+just spike-watch live2 (host save and restore)
+{"revision": 1, "changed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "diagnostics": []}
+{"revision": 2, "changed": [10], "diagnostics": []}
+{"revision": 3, "changed": [10], "diagnostics": []}
+20 PNGs compared; only page-10.png changed in SHA-256 and mtime on save; restore matched all 20 original SHA-256 hashes.
+Watch stopped after verification with exit 137

@@ -1,0 +1,16 @@
+visible,locate,60,0.981,9.1
+visible,rollback,60,0.176,1.6
+visible,advance,60,8.706,80.8
+visible,dispatch,60,0.012,0.1
+visible,list,60,0.095,0.9
+visible,raster,60,0.294,2.7
+visible,encode,60,0.387,3.6
+visible,delivery,60,0.118,1.1
+frame,locate,60,0.981,0.6
+frame,rollback,60,0.176,0.1
+frame,advance,60,152.438,97.9
+frame,dispatch,60,0.000,0.0
+frame,list,60,0.095,0.1
+frame,raster,60,0.294,0.2
+frame,encode,60,1.693,1.1
+frame,delivery,60,0.059,0.0

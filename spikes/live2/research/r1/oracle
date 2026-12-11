@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+cat /proc/loadavg
+case "${1:-controls}" in
+    controls)
+        cc -O2 -Wall -Wextra -Werror spikes/live2/research/r1/control.c -o /tmp/leaf-r1-control
+        /tmp/leaf-r1-control
+        if test "$#" -gt 1; then /usr/bin/python3 spikes/live2/research/r1/cases.py "$2"; fi
+        ;;
+    fixtures)
+        shift
+        LEAF_R1_REQUIRE_ORACLE=1 /usr/bin/python3 spikes/live2/research/r1/runner.py "$@"
+        ;;
+    r2-fixtures|r3-fixtures|r3-pfn)
+        if [ "$1" != r2-fixtures ]; then export LEAF_R3_AUDIT=1; fi
+        if [ "$1" = r3-pfn ]; then
+            export LEAF_R3_PFN=1
+            if ! command -v strace >/dev/null; then
+                apt-get update -qq
+                apt-get install -qy --no-install-recommends strace=6.1-0.1
+            fi
+        fi
+        shift
+        mkdir -p "$3"
+        LEAF_R1_REQUIRE_ORACLE=1 LEAF_R2_OUT="$3" LEAF_R2_CONTROL="${4:-real}" /usr/bin/python3 spikes/live2/research/r1/runner.py "$1" "$2" "$3"
+        ;;
+    *) exit 2;;
+esac
+cat /proc/loadavg

@@ -1,0 +1,6 @@
+operation,observed_count
+identity.getpid,1
+identity.gettid,1
+identity.tgkill,1
+logfd.lseek,1
+logfd.read,1

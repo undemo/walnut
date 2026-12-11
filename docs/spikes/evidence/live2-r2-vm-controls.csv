@@ -1,0 +1,11 @@
+case,maps_equal,focus_pfn_changed,focus_byte_changed,unaudited_focus_misses,audit_count,audited_focus_misses,whole_address_space_misses
+discard,1,1,1,1,1,0,0
+free,1,0,0,0,1,0,0
+remove,1,1,0,0,1,0,0
+failed-remove,1,0,0,0,1,0,0
+unmap,1,1,1,1,2,0,0
+fixed,1,1,1,1,1,0,0
+move,0,1,1,1,1,0,0
+grow,0,1,1,1,1,0,0
+brk,1,1,1,1,2,0,0
+private-file,1,1,1,0,1,0,0

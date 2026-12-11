@@ -2,5 +2,5 @@
 # Run after just setup, using the same verifier as the timing scenarios.
 set -eu
 for paper in macro equation float reopened; do
-    /build/release/leaf-bench live2 "spikes/live2/tests/$paper" spikes/live2/tests/edits.jsonl
+    /build/release/leaf-bench live2 "spikes/live2/research/fixtures/$paper" spikes/live2/research/fixtures/edits.jsonl
 done

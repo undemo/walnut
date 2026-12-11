@@ -1,0 +1,2 @@
+unaudited control pfn_available=1 old_candidate=0 new_candidate=0 old_matches_snapshot_pfn=1 new_differs_snapshot_pfn=1 bytes_old=73 bytes_new=0 oracle_misses=1
+unprivileged zh-thesis page10 pairs 11 compare_cpu 9 same_root True start_pss 369956 old_keeper_pss 210008 peak_old_group_pss 398474 supervisor_peak_kib 40861 setup_helpers [(292, 'sh'), (293, 'kpsewhich')] unexpected_forks 0 boundary_scan_total_ms 310.79 evicted 0 unattributed False unknown_origins {} unsafe_audit False syscalls {'brk': 18, 'mmap': 90, 'munmap': 44, 'mprotect': 46, 'clone': 159} verified 40

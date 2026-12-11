@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+src=/workspace/spikes/live2/research/r1
+mkdir -p /texpresso/r1
+cp -R /texpresso/live2/. /texpresso/r1
+cd /texpresso/r1
+sed -i '/^static int32_t cur_s;/r /workspace/spikes/live2/research/r1/hook.inc' src/engine/engine/xetex-shipout.c
+sed -i '/^  dvi_flush();/a\  r1_ship(total_pages);' src/engine/engine/xetex-shipout.c
+sed -i '1i extern void r1_fork_event(char,int);' src/engine/main/fork.c
+sed -i '/PERROR((child = fork()));/i\  r1_fork_event(\x27F\x27,0);' src/engine/main/fork.c
+sed -i '/PERROR((child = fork()));/a\  if (child==0) r1_fork_event(\x27C\x27,0);' src/engine/main/fork.c
+f=src/frontend/engine_tex.c
+sed -i '/^  int process_count;/a\  int r1_checkpoint;' "$f"
+sed -i '/^static bool need_snapshot(/,+1 { /^{/a\  if (access("/tmp/r1-phase", F_OK)==0) return false;
+}' "$f"
+sed -i '/trace = reverted >= 0 ? compute_fences/a\  if (access("/tmp/r1-phase",F_OK)==0) { self->fence_pos=-1; self->r1_checkpoint=1; }' "$f"
+sed -i '/^      if (fork)$/i\      if (self->r1_checkpoint) { self->r1_checkpoint=0; a.tag=A_FORK; } else' "$f"
+/usr/bin/python3 "$src/input_probe.py"
+if test "${LEAF_R2_BUILD:-0}" = 1; then
+    /usr/bin/python3 "$src/../r2/prepare.py"
+    cc -O2 -Wall -Wextra -Werror -fPIC -shared "$src/../r2/kernel.c" -o build/r2-kernel.so
+fi
+r3flag=
+if test "${LEAF_R3_BUILD:-0}" = 1; then
+    /usr/bin/python3 "$src/../r3a/prepare.py"
+    cc -O2 -Wall -Wextra -Werror -shared -fPIC "$src/../r3a/pfn.c" -o build/r3-pfn.so
+    r3flag=-DLEAF_R3
+fi
+make -j6 texpresso texpresso-xetex >/dev/null
+mv build/texpresso-xetex build/r1-xetex
+cc $r3flag -Wall -Wextra -Werror -O2 "$src/launcher.c" -o build/texpresso-xetex
+cc $r3flag -Wall -Wextra -Werror -O2 "$src/broker.c" -o build/r1-broker
+cc -O2 -Wall -Wextra -Werror -fPIC -shared "$src/compare.c" -o build/r1-compare.so
+cc -O2 -Wall -Wextra -Werror -fPIC -shared -DLEAF_AUDIT_LIBRARY "$src/launcher.c" -o build/r1-audit.so
+cc -O2 -Wall -Wextra -Werror -DLEAF_AUDIT_LIBRARY "$src/cases.c" "$src/launcher.c" -o build/r1-cases

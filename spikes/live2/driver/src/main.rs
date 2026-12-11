@@ -50,9 +50,16 @@ fn serve(root: &Path, tmp: &Path) -> Result<()> {
             Message::Quit => break,
             Message::Request(stamp, mut request) => {
                 let source = sources.apply(root, &mut request, engine.is_none())?;
-                let dpi = request["dpi"].as_u64().unwrap_or(72);
+                let dpi = request.get("dpi").map_or_else(
+                    || Ok(engine.as_ref().map_or(72, |e| e.dpi)),
+                    |v| v.as_u64().context("invalid dpi"),
+                )?;
                 ensure!(matches!(dpi, 72 | 144), "unsupported dpi");
-                let visible = request["visible"].as_u64().unwrap_or(0);
+                let visible = request.get("visible").map_or(Ok(0), |v| {
+                    v.as_u64()
+                        .filter(|p| *p > 0 && i32::try_from(*p).is_ok())
+                        .context("invalid visible page")
+                })?;
                 if let Some(engine) = engine.as_mut() {
                     ensure!(engine.dpi == dpi, "dpi must be constant within a session");
                     engine.change(&request, source, visible, stamp)?;

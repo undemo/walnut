@@ -1,0 +1,5 @@
+fixture,pairs,input_overlapping_boundaries,shadow_accepts,shadow_errors,fresh_pages,oracle_misses
+macro,4,0,0,0,8,0
+equation,3,0,0,0,6,0
+float,4,0,0,0,8,0
+reopened,5,4,0,0,10,0

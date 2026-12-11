@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+export COMPOSE_FILE=${COMPOSE_FILE:-"$root/docker/compose.yaml"}
 if [ "${1:-} ${2:-}" = "just dev" ]; then
     port=${LEAF_PORT:-$((20000 + $(od -An -N2 -tu2 /dev/urandom) % 40000))}
-    exec docker compose -f "$root/docker/compose.yaml" run --build --rm -T -p "127.0.0.1:$port:$port" -e LEAF_PORT="$port" -e LEAF_HOST=0.0.0.0 dev "$@"
+    exec docker compose run --build --rm -T -p "127.0.0.1:$port:$port" -e LEAF_PORT="$port" -e LEAF_HOST=0.0.0.0 dev "$@"
 fi
-exec docker compose -f "$root/docker/compose.yaml" run --build --rm -T dev "$@"
+exec docker compose run --build --rm -T dev "$@"

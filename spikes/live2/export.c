@@ -10,6 +10,22 @@
 static unsigned char *read_rgb(const char *path, png_image *png)
 {
     const char *ext = strrchr(path, '.');
+    if (ext && strcmp(ext, ".ppm") == 0) {
+        FILE *file = fopen(path, "rb");
+        if (!file) return NULL;
+        unsigned char *rgb = NULL;
+        if (fscanf(file, "P6 %u %u 255", &png->width, &png->height) == 2 &&
+            fgetc(file) == '\n' && png->width && png->height) {
+            size_t bytes = PNG_IMAGE_SIZE(*png);
+            rgb = malloc(bytes);
+            if (rgb && fread(rgb, 1, bytes, file) != bytes) {
+                free(rgb);
+                rgb = NULL;
+            }
+        }
+        fclose(file);
+        return rgb;
+    }
     if (ext && strcmp(ext, ".qoi") == 0) {
         qoi_desc qoi;
         unsigned char *rgb = qoi_read(path, &qoi, 3);

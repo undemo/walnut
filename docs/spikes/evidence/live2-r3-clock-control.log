@@ -1,0 +1,6 @@
+mapped_pages=4 before=0 after_first=0 after_second=0 different_times=1
+after_timespec_get=0 different_times=1
+gettimeofday({tv_sec=1796981995, tv_usec=633277}, NULL) = 0
+gettimeofday({tv_sec=1796981995, tv_usec=633578}, NULL) = 0
+mapped_pages=4 before=0 after_first=0 after_second=0 different_times=1
+after_timespec_get=0 different_times=1
