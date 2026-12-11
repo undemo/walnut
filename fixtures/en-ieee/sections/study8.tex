@@ -1,0 +1,30 @@
+\section{Reconstruction}
+We retain the survey, the two clock taps and the unfiltered sample sequence for every run. A second observer can reconstruct the path estimate using these three records.
+
+The largest uncertainty belongs to the path grazing the open corridor.
+
+A reconstruction starts with the survey coordinates, applies the clock correction, then estimates the onset using the recorded window. Changing any of these inputs can shift the result by one or more samples. The archive retains the intermediate quantities so that a reader can isolate the source of a discrepancy.
+
+Our comparison covers a single courtyard and one recording arrangement. Extending it to a larger space calls for a longer synchronization interval test and a survey that includes reflecting surfaces beyond the first wall.
+
+\subsection{The duplicated export}
+An intermediate waveform was copied under two event names. A reconstruction treating both as independent trials artificially reduced its spread. The copied files matched sample by sample even though their names described opposite corners of the courtyard. Indexing the raw recording and sample interval separately from its display label exposed the duplication.
+
+For \texttt{E29A} the direct edge lies at sample 153 and the return at 436. Subtracting the two leaves 283 samples of excess travel time. The survey predicts 271 samples, giving a signed residual of 12. An alternative mark two samples later on the direct pulse would reduce that residual to 10; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Assign uncertainty weights to original intervals rather than to the number of derived files. The notebook version is \RunLabel.
+
+\subsection{A lost unit}
+One survey entry reported centimetres while its neighbors reported metres. The path prediction from that entry lay outside the recorded interval, so a nearest peak search attached it to the final noise burst. An explicit unit column made the problem visible before alignment. The original number was kept beside its converted value to allow an independent check.
+
+The record \texttt{E30A} gives 290 as the direct index. The geometry alone would place the return at 608, whereas the recorded candidate occurs at 590. An uncertainty of three samples on each edge permits an observed interval between 294 and 306 samples. That interval excludes the geometric prediction, so edge selection within the stated tolerance cannot explain the discrepancy. Reject a path outside the acquisition interval before searching for a matching peak. The notebook version is \RunLabel.
+
+\subsection{The copied clock}
+A clock correction from the outgoing traverse was accidentally applied to the return traverse. Drift directions happened to be similar, so the corrected arrivals looked plausible until the closing tap was compared. Replaying both taps using only their recorded identifiers recovered the correct assignment. This case motivated keeping synchronization events in the same index as the acoustic events.
+
+In \texttt{E31A} the two raw indices are 427 and 787. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 360 samples against a predicted 365. If a candidate on the other channel is used, its clock correction must be applied before the difference of -5 samples is interpreted. Require each clock correction to name its opening and closing reference events. The notebook version is \RunLabel.
+
+\subsection{The final audit}
+The independent analyst received coordinates, sample ranges and calibration taps but did not receive the plotted results. The first disagreement came from rounding a travel time before subtracting the direct arrival. After deferring rounding to the last reported number the two tables agreed within a sample. We retained both calculations to indicate how a small numerical choice can propagate through the archive.
+
+Our blind replay of \texttt{E32A} began with the predicted separation of 412 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 564, that interval ran from 956 to 996. The marked return at 984 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. Keep sample indices integral until the final conversion to travel time. The notebook version is \RunLabel.
+
+The archive has two possible starting points for a replay. A materials audit starts with the raw recording and checks that every reported number has a source interval, while an interpretation audit starts with a published delay and works backward through the choices that produced it. A lost photograph prevents recreation of a geometric constraint even when all audio samples survive. A lost sample offset prevents exact recreation of the measured delay even when the drawing is complete. We keep these failure modes separate in the index so that future work can decide whether a return is still useful for timing, for geometry, or only as a qualitative observation.

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Run inside scripts/dev. Each log is complete only after leaf-bench verifies it.
+set -eu
+out=${1:?provide a new results directory}
+mkdir -p "$out"
+run() {
+    setting=$1 engine=$2 paper=$3 edit=$4 dpi=$5 rep=$6
+    shift 6
+    dest="$out/$round.$setting.$paper.$edit.$dpi.$rep.log"
+    if test -f "$out/interrupt"; then exit 3; fi
+    read -r load rest </proc/loadavg
+    if ! awk -v n="$load" 'BEGIN {exit !(n < 3)}'; then
+        echo "load=$load before $dest" >>"$out/interrupt"; exit 3
+    fi
+    printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$load" "$dest" >>"$out/load.log"
+    just bench "$engine" "$paper" "$edit" --dpi "$dpi" "$@" >"$dest.tmp" 2>&1
+    mv "$dest.tmp" "$dest"
+}
+for round in 1 2 3 4 5; do
+    settings="live fullbuild l1 l3 l34 l345 l3456"
+    if test $((round % 2)) = 0; then settings="l3456 l345 l34 l3 l1 fullbuild live"; fi
+    for setting in $settings; do
+        engine=live2
+        case "$setting" in
+            live|fullbuild) engine=$setting; LEAF_LIVE2_LEVERS=;;
+            l1) LEAF_LIVE2_LEVERS=;;
+            l3) LEAF_LIVE2_LEVERS=l3;;
+            l34) LEAF_LIVE2_LEVERS=l3,l4;;
+            l345) LEAF_LIVE2_LEVERS=l3,l4,l5;;
+            l3456) LEAF_LIVE2_LEVERS=l3,l4,l5,l6;;
+        esac
+        export LEAF_LIVE2_LEVERS
+        resolutions=72
+        case "$setting" in l345|l3456) resolutions="72 144";; esac
+        for dpi in $resolutions; do
+            for pair in zh-thesis/page10 zh-thesis/page10-insert zh-long/page10 zh-long/page55 zh-thesis/page10-cross-insert; do
+                run "$setting" "$engine" "${pair%/*}" "${pair#*/}" "$dpi" serial
+            done
+            run "$setting" "$engine" zh-thesis page10 "$dpi" burst-1 --burst
+        done
+    done
+done

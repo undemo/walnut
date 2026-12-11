@@ -1,0 +1,30 @@
+\section{Clock Drift}
+A second tap closes each recording interval. Its offset from the opening tap estimates clock drift over that interval.
+
+A recorder restarted between taps needs its own offset estimate.
+
+We fit a line between the two synchronization taps and interpolate clock offset inside the interval. Extrapolating beyond the closing tap would hide steps in the recorder clock. For that reason every accepted path estimate carries the identifier of its pair of synchronization events.
+
+Remove the final tap from one copy of the record and mark the resulting interval as unbounded. This test checks that the processing routine preserves missing synchronization information through averaging.
+
+\subsection{The warming recorder}
+A recorder switched on in a warm room and was carried outside immediately. Its two internal oscillators settled at different rates. A single correction based on the final tap described the second half of the recording reasonably well but was too large near the beginning. A third synchronization tap at midrun exposed this curvature without requiring an accurate absolute clock.
+
+For \texttt{E09A} the direct edge lies at sample 213 and the return at 484. Subtracting the two leaves 271 samples of excess travel time. The survey predicts 261 samples, giving a signed residual of 10. An alternative mark two samples later on the direct pulse would reduce that residual to 8; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Fit the two halves separately and retain the disagreement as timing uncertainty. The notebook version is \RunLabel.
+
+\subsection{The interrupted file}
+The card filled during a quiet interval and the operator restarted with a fresh file. The displayed clock continued, but the sample counter returned to zero. Sorting by the counter alone placed quiet samples ahead of the opening tap. The handwritten restart mark linked the two counters and prevented a fictitious long echo from appearing across the gap.
+
+The record \texttt{E10A} gives 350 as the direct index. The geometry alone would place the return at 658, whereas the recorded candidate occurs at 638. An uncertainty of three samples on each edge permits an observed interval between 282 and 294 samples. That interval excludes the geometric prediction, so edge selection within the stated tolerance cannot explain the discrepancy. Treat each uninterrupted counter as its own time coordinate. The notebook version is \RunLabel.
+
+\subsection{A rolling timestamp}
+The camera used to document source motion read the image row by row. A raised hand reached the top and bottom of the frame at different recorded times. Using the hand as a synchronization mark therefore associated the audio channel with an arbitrary image row. We marked the row crossing a fixed stripe and compared that event consistently in every run.
+
+In \texttt{E11A} the two raw indices are 487 and 835. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 348 samples against a predicted 355. If a candidate on the other channel is used, its clock correction must be applied before the difference of -7 samples is interpreted. Specify the stripe and crossing direction along with the frame number. The notebook version is \RunLabel.
+
+\subsection{Delayed monitoring}
+A listener wore headphones connected through a digital monitoring path. The monitor added delay to the perceived tap, although the stored waveform began at the expected sample. Notes dictated by this listener described an arrival later than the mark made by a listener next to the source. We recovered the monitor delay with a cable loop and left the original comments attached to their authors.
+
+Our blind replay of \texttt{E12A} began with the predicted separation of 402 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 624, that interval ran from 1006 to 1046. The marked return at 1032 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. Do not use a listener's comment as a synchronization pulse without measuring the monitoring path. The notebook version is \RunLabel.
+
+Clock correction enters twice in a distributed experiment. First, each recorder needs a mapping from sample index to elapsed time. Second, the two elapsed time axes need a common origin. One tap can determine an origin if the rates are already known, but the same tap supplies no independent evidence about a rate difference. Two taps fix both parameters under a linear model and leave no degrees of freedom to test it. The warming recorder motivates a third tap whose only purpose is validation. We fit the line using the opening and closing taps, predict the middle tap, and retain the prediction error before considering a more flexible clock model.

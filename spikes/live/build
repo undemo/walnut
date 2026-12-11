@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd /texpresso
+commit=e8df7709077b2f86f6e16e6c86ceefb86de06f8d
+if [ ! -d source ]; then
+    git clone --no-checkout --filter=blob:none https://github.com/let-def/texpresso.git source
+fi
+cd source
+git checkout --force --detach "$commit"
+git apply /workspace/spikes/live/patches/*.patch
+make config
+make -j6 common
+make -j6 texpresso texpresso-xetex

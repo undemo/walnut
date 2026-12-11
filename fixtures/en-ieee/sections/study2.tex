@@ -1,0 +1,43 @@
+\section{Survey Geometry}
+A tape measure follows the pavement between the source and each receiver. The diagonal path has a different length from the line shown on the courtyard plan.
+
+A displaced chair changes the reflected path but leaves the surveyed baseline intact.
+
+The straight path between source and microphone provides the lower bound. For a first reflection we mirror the source in the plane of the wall and measure the distance from that virtual point. A nonvertical wall violates the construction, so we record the mounting height as well as the ground position.
+
+Repeat the tape survey in both directions. A gap that changes sign when the direction is reversed points to slack in the tape, while a gap that keeps the same sign deserves a fresh check against the site sketch.
+
+\subsection{A sloping baseline}
+The tape lay along an inclined ramp while the plan showed horizontal distance. Both surveyors read the same length and hence agreed closely with each other, even though both used the wrong quantity for the image calculation. We lifted one end of the tape to form a horizontal chord and measured the vertical separation separately. The correction depends on the square of that separation and cannot be made by subtracting the rise directly.
+
+For \texttt{E05A} the direct edge lies at sample 225 and the return at 609. Subtracting the two leaves 384 samples of excess travel time. The survey predicts 383 samples, giving a signed residual of 1. An alternative mark two samples later on the direct pulse would reduce that residual to -1; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Archive both endpoints in three coordinates when a receiver stands on a ramp. The notebook version is \RunLabel.
+
+\subsection{An offset corner}
+The two main walls almost met at a right angle. Extrapolating their visible faces produced an intersection behind a concrete post. The surveyor could reach the post but not the mathematical corner, so all distances taken from a single chalk mark shared a common offset. A second baseline between visible points constrained the intersection without relying on the post as an origin.
+
+The record \texttt{E06A} gives 362 as the direct index. The geometry alone would place the return at 792, whereas the recorded candidate occurs at 806. An uncertainty of three samples on each edge permits an observed interval between 438 and 450 samples. That interval excludes the geometric prediction, so edge selection within the stated tolerance cannot explain the discrepancy. Use an independent baseline to distinguish a shared origin error from a range error. The notebook version is \RunLabel.
+
+\subsection{The curved curb}
+A receiver followed a chalk line along the inside of a curved curb. Its traveled distance increased steadily while its straight distance to the source first decreased and then increased. The trace plotted against the chalk coordinate had two apparently different arrivals at the same predicted range. Projecting the receiver positions onto a common plane resolved the ambiguity without discarding either half of the route.
+
+In \texttt{E07A} the two raw indices are 499 and 650. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 151 samples against a predicted 167. If a candidate on the other channel is used, its clock correction must be applied before the difference of -16 samples is interpreted. Store the survey coordinate separately from the distance walked by the operator. The notebook version is \RunLabel.
+
+\subsection{A movable bench}
+The bench was useful as a support but poor as a permanent survey reference. Between the outbound and return traverses it shifted by less than the width of a shoe. That displacement is small on a courtyard map but comparable with the path difference responsible for a closely spaced double return. We measured each bench leg relative to a paving joint after both traverses.
+
+Our blind replay of \texttt{E08A} began with the predicted separation of 214 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 636, that interval ran from 830 to 870. The marked return at 847 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. A photograph of the support can recover a displacement only if a fixed feature is visible too. The notebook version is \RunLabel.
+
+\begin{figure}[htbp]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(70,26)
+\put(4,22){\line(1,0){62}}\put(4,23){wall}
+\put(5,3){\circle*{1.5}}\put(55,3){\circle*{1.5}}
+\put(5,3){\line(1,0){50}}\put(5,3){\line(4,3){25}}
+\put(30,21.75){\line(4,-3){25}}
+\put(4,0){source}\put(52,0){receiver}
+\end{picture}
+\caption{Direct and reflected paths in the survey plane. A displaced wall changes the reflected distance.}\label{fig:paths}
+\end{figure}
+
+A geometric prediction should carry a region of possible paths rather than a single point on the wall. We obtain this region by moving the endpoints within their measured bounds and reflecting each limiting source position across the surveyed wall plane. The shortest and longest reflected paths delimit the search. This construction is conservative when survey errors share a common reference and optimistic when the wall is curved between the two surveyed points. For that reason we also preserve the distances from the tape to the visible edges of the reflecting surface. A predicted reflection outside those edges is geometrically allowed by an infinite plane but cannot be produced by that particular wall.

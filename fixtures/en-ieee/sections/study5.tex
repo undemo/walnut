@@ -1,0 +1,30 @@
+\section{Crossing Traffic}
+Footsteps introduce isolated peaks before the reference tap. A written observation links each crossing to a time interval.
+
+Discarding the whole interval also removes clean returns recorded after the crossing.
+
+A pedestrian moving between the source and a receiver can block the direct sound without crossing the reflected path. Such an event changes the ratio of the first two peaks. We therefore record obstruction and unrelated noise as separate categories in the field notebook.
+
+Compare receivers during the same event. If a disturbance occurs at one position only, the second channel still provides a time reference. Neither channel alone can distinguish an obstructed path from a much softer tap.
+
+\subsection{A trolley crossing}
+A trolley passed behind the source as the operator struck the board. Its wheels made a train of nearly periodic pulses extending across both the direct and reflected arrivals. The trolley entered one camera view before the other. That difference in visibility let us mark the contaminated interval without selecting noise peaks by their resemblance to the expected tap.
+
+For \texttt{E17A} the direct edge lies at sample 189 and the return at 501. Subtracting the two leaves 312 samples of excess travel time. The survey predicts 327 samples, giving a signed residual of -15. An alternative mark two samples later on the direct pulse would reduce that residual to -17; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. An obstruction log should describe where the disturbance traveled as well as when it occurred. The notebook version is \RunLabel.
+
+\subsection{Footsteps at the arch}
+A walker briefly blocked the line of sight to the receiver but left the wall visible. The direct pulse lost energy while the first return remained prominent. An automatic detector selected the strong return as the direct pulse and measured a very short delay to the next peak. The second microphone retained the weak direct event at the predicted time and exposed the mistaken assignment.
+
+The record \texttt{E18A} gives 326 as the direct index. The geometry alone would place the return at 700, whereas the recorded candidate occurs at 698. An uncertainty of three samples on each edge permits an observed interval between 366 and 378 samples. The predicted interval falls inside that range. A geometric explanation is compatible with the timing precision even when the central estimates differ. Cross check the direct arrival against a receiver on a different line of sight. The notebook version is \RunLabel.
+
+\subsection{A closing gate}
+The metal gate at the entrance closed shortly after the source tap. Its impact excited the entire frame, so the secondary noise appeared at both receivers. Merely requiring a peak to occur on both channels did not remove it. The camera showed the gate still moving when the wall echo arrived, allowing the gate impact to be labeled as a separate source.
+
+In \texttt{E19A} the two raw indices are 463 and 895. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 432 samples against a predicted 421. If a candidate on the other channel is used, its clock correction must be applied before the difference of 11 samples is interpreted. Common timing across channels establishes coherence but does not identify the source. The notebook version is \RunLabel.
+
+\subsection{A group in the corridor}
+The group remained outside the straight source to receiver path. Their presence nevertheless changed a late reflection returning through the corridor. Excluding the entire recording would lose a valid direct and first reflected arrival. We retained the early part and supplied a mask for the late interval, using the corridor entrance as a boundary in the field sketch.
+
+Our blind replay of \texttt{E20A} began with the predicted separation of 158 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 600, that interval ran from 738 to 778. The marked return at 739 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. A mask can preserve useful early data when only a late path is obstructed. The notebook version is \RunLabel.
+
+Masking becomes part of the measurement once a disturbance is identified. An analyst should be able to reconstruct both the original interval and the reason for omitting part of it. We represent a mask by its first affected sample, the first unaffected sample that follows, and the camera observation used to justify those boundaries. Two overlapping masks are joined only for playback; their reasons remain separate in the notebook. This distinction matters when a later inspection clears one suspected obstruction but confirms another. Keeping the original reasons allows the usable interval to expand by exactly the cleared portion without inadvertently reinstating a contaminated return.

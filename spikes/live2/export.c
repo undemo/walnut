@@ -1,0 +1,61 @@
+/* Verify delivered RGB samples or save a QOI page as an acceptance PNG. */
+#include <openssl/evp.h>
+#include <png.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define QOI_IMPLEMENTATION
+#include "qoi.h"
+
+static unsigned char *read_rgb(const char *path, png_image *png)
+{
+    const char *ext = strrchr(path, '.');
+    if (ext && strcmp(ext, ".qoi") == 0) {
+        qoi_desc qoi;
+        unsigned char *rgb = qoi_read(path, &qoi, 3);
+        if (rgb) {
+            png->width = qoi.width;
+            png->height = qoi.height;
+        }
+        return rgb;
+    }
+    if (!png_image_begin_read_from_file(png, path)) return NULL;
+    png->format = PNG_FORMAT_RGB;
+    unsigned char *rgb = malloc(PNG_IMAGE_SIZE(*png));
+    if (rgb && !png_image_finish_read(png, NULL, rgb, 0, NULL)) {
+        free(rgb);
+        return NULL;
+    }
+    return rgb;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) return 2;
+    int digest = strcmp(argv[1], "--digest") == 0;
+    for (int arg = digest ? 2 : 1; arg < argc; arg++) {
+        png_image png = {.version = PNG_IMAGE_VERSION, .format = PNG_FORMAT_RGB};
+        unsigned char *rgb = read_rgb(argv[arg], &png);
+        if (!rgb) {
+            fprintf(stderr, "could not read %s: %s\n", argv[arg], png.message);
+            return 1;
+        }
+        int ok;
+        if (digest) {
+            unsigned char hash[EVP_MAX_MD_SIZE];
+            unsigned length;
+            ok = EVP_Digest(rgb, PNG_IMAGE_SIZE(png), hash, &length, EVP_sha256(), NULL);
+            if (ok) {
+                printf("%ux%u-", png.width, png.height);
+                for (unsigned i = 0; i < length; i++) printf("%02x", hash[i]);
+                putchar('\n');
+            }
+        } else {
+            ok = png_image_write_to_file(&png, argv[++arg], 0, rgb, 0, NULL);
+        }
+        free(rgb);
+        png_image_free(&png);
+        if (!ok) return 1;
+    }
+    return 0;
+}

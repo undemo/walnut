@@ -1,0 +1,180 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1187,14 +1187,24 @@
+   return ts.tv_sec * 1000000000LL + ts.tv_nsec;
+ }
+ 
++#include "leaf_tiles.h"
++
+ static void export_page(fz_context *ctx, ui_state *ui, int page, const char *path)
+ {
+   long long start = monotonic_ns();
+   fz_display_list *list = send(render_page, ui->eng, ctx, page);
+   long long listed = monotonic_ns();
+   float scale = getenv("LEAF_DPI") ? atoi(getenv("LEAF_DPI")) / 72.0f : 1.0f;
+-  fz_pixmap *pix = fz_new_pixmap_from_display_list(ctx, list,
+-      fz_scale(scale, scale), fz_device_rgb(ctx), 0);
++  bool reused = false;
++  fz_matrix ctm = fz_scale(scale, scale);
++  fz_pixmap *pix = getenv("LEAF_TILES") ? tile_render(ctx, list, ctm, page, &reused)
++      : fz_new_pixmap_from_display_list(ctx, list, ctm, fz_device_rgb(ctx), 0);
++  if (reused) {
++    printf("[\"leaf-reuse\",%d]\n", page + 1);
++    fz_drop_pixmap(ctx, pix);
++    fz_drop_display_list(ctx, list);
++    return;
++  }
+   long long raster = monotonic_ns();
+   if (getenv("LEAF_QOI"))
+   {
+--- /dev/null
++++ b/src/frontend/leaf_tiles.h
+@@ -0,0 +1,114 @@
++/* Text-only display lists can reuse pixels outside the changed drawing bounds.
++ * Named fonts remain alive through the retained display list. */
++struct leaf_run { unsigned char hash[16]; fz_rect bounds; };
++struct leaf_runs { struct leaf_run *items; int len, cap; bool other; };
++struct leaf_tile_page {
++  fz_display_list *list;
++  fz_pixmap *pix;
++  struct leaf_runs runs;
++};
++
++static struct leaf_tile_page *tile_pages;
++static int tile_count;
++static _Thread_local struct leaf_runs *recording;
++
++static void other_paint(fz_context *ctx, void *state, const void *buf, size_t len)
++{
++  if (len) ((struct leaf_runs *)state)->other = true;
++}
++
++static void text_run(fz_context *ctx, fz_device *dev, const fz_text *text,
++                     fz_matrix ctm, fz_colorspace *cs, const float *color,
++                     float alpha, fz_color_params params)
++{
++  struct leaf_runs *runs = recording;
++  if (cs != fz_device_rgb(ctx)) { runs->other = true; return; }
++  fz_md5 state;
++  fz_md5_init(&state);
++  fz_md5_update(&state, (const unsigned char *)&ctm, sizeof(ctm));
++  fz_md5_update(&state, (const unsigned char *)color, 3 * sizeof(float));
++  fz_md5_update(&state, (const unsigned char *)&alpha, sizeof(alpha));
++  fz_md5_update(&state, (const unsigned char *)&params, sizeof(params));
++  for (const fz_text_span *s = text->head; s; s = s->next) {
++    if (fz_font_t3_procs(ctx, s->font)) { runs->other = true; return; }
++    fz_md5_update(&state, (const unsigned char *)&s->font, sizeof(s->font));
++    fz_md5_update(&state, (const unsigned char *)&s->trm, sizeof(s->trm));
++    unsigned flags = s->wmode | (s->bidi_level << 1) | (s->markup_dir << 8) | (s->language << 10);
++    fz_md5_update(&state, (const unsigned char *)&flags, sizeof(flags));
++    fz_md5_update(&state, (const unsigned char *)&s->len, sizeof(s->len));
++    fz_md5_update(&state, (const unsigned char *)s->items, s->len * sizeof(*s->items));
++  }
++  if (runs->len == runs->cap) {
++    runs->cap = 2 * runs->cap + 8;
++    runs->items = fz_realloc_array(ctx, runs->items, runs->cap, struct leaf_run);
++  }
++  struct leaf_run *run = &runs->items[runs->len++];
++  fz_md5_final(&state, run->hash);
++  run->bounds = fz_bound_text(ctx, text, NULL, ctm);
++}
++
++static struct leaf_runs collect_runs(fz_context *ctx, fz_display_list *list, fz_matrix ctm)
++{
++  struct leaf_runs runs = {0};
++  fz_output *sink = fz_new_output(ctx, 0, &runs, other_paint, NULL, NULL);
++  fz_device *dev = fz_new_trace_device(ctx, sink);
++  dev->fill_text = text_run;
++  recording = &runs;
++  fz_run_display_list(ctx, list, dev, ctm, fz_infinite_rect, NULL);
++  recording = NULL;
++  fz_close_device(ctx, dev);
++  fz_drop_device(ctx, dev);
++  fz_close_output(ctx, sink);
++  fz_drop_output(ctx, sink);
++  return runs;
++}
++
++static fz_rect changed_bounds(struct leaf_runs a, struct leaf_runs b)
++{
++  int first = 0;
++  while (first < a.len && first < b.len &&
++         !memcmp(a.items[first].hash, b.items[first].hash, 16)) first++;
++  while (a.len > first && b.len > first &&
++         !memcmp(a.items[a.len-1].hash, b.items[b.len-1].hash, 16)) { a.len--; b.len--; }
++  fz_rect dirty = fz_empty_rect;
++  for (int i = first; i < a.len; i++) dirty = fz_union_rect(dirty, a.items[i].bounds);
++  for (int i = first; i < b.len; i++) dirty = fz_union_rect(dirty, b.items[i].bounds);
++  return dirty;
++}
++
++static fz_pixmap *tile_render(fz_context *ctx, fz_display_list *list, fz_matrix ctm,
++                              int page, bool *reused)
++{
++  if (page >= tile_count) {
++    tile_pages = fz_realloc_array(ctx, tile_pages, page+1, struct leaf_tile_page);
++    memset(tile_pages+tile_count, 0, (page+1-tile_count)*sizeof(*tile_pages));
++    tile_count = page+1;
++  }
++  struct leaf_tile_page *old = &tile_pages[page];
++  struct leaf_runs runs = collect_runs(ctx, list, ctm);
++  fz_irect bounds = fz_round_rect(fz_transform_rect(fz_bound_display_list(ctx,list),ctm));
++  if (old->pix && !runs.other && !old->runs.other &&
++      bounds.x0 == old->pix->x && bounds.y0 == old->pix->y && bounds.x1 == old->pix->x+old->pix->w && bounds.y1 == old->pix->y+old->pix->h) {
++    fz_rect damage = changed_bounds(old->runs, runs);
++    if (fz_is_empty_rect(damage))
++      *reused = true;
++    else {
++      fz_irect dirty = fz_intersect_irect(fz_round_rect(fz_expand_rect(damage, 2)), bounds);
++      if (!fz_is_empty_irect(dirty)) {
++        fz_clear_pixmap_rect_with_value(ctx, old->pix, 255, dirty);
++        fz_device *draw = fz_new_draw_device_with_bbox(ctx, fz_identity, old->pix, &dirty);
++        fz_run_display_list(ctx, list, draw, ctm, fz_infinite_rect, NULL);
++        fz_close_device(ctx,draw);
++        fz_drop_device(ctx,draw);
++      }
++    }
++  } else {
++    fz_drop_pixmap(ctx, old->pix);
++    old->pix = fz_new_pixmap_from_display_list(ctx,list,ctm,fz_device_rgb(ctx),0);
++  }
++  fz_drop_display_list(ctx, old->list);
++  fz_free(ctx,old->runs.items);
++  old->list = fz_keep_display_list(ctx,list);
++  old->runs = runs;
++  return fz_keep_pixmap(ctx,old->pix);
++}
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1479,6 +1479,7 @@
+           snprintf(path, sizeof(path), "%s/page-%d.%s", export_dir, page + 1, getenv("LEAF_QOI") ? "qoi" : "png");
+           export_page(ps->ctx, ui, page, path);
+         }
++        trim_tiles(ps->ctx, after_page_count);
+         printf("[\"leaf-frame\",%d,%d]\n", first_dirty, after_page_count);
+         first_dirty = after_page_count;
+         export_pending = false;
+@@ -1853,5 +1854,6 @@
+   txp_renderer_free(ps->ctx, ui->doc_renderer);
+   send(destroy, ui->eng, ps->ctx);
+ 
++  trim_tiles(ps->ctx, 0);
+   return reload;
+ }
+--- a/src/frontend/leaf_tiles.h
++++ b/src/frontend/leaf_tiles.h
+@@ -112,3 +112,14 @@
+   old->runs = runs;
+   return fz_keep_pixmap(ctx,old->pix);
+ }
++
++static void trim_tiles(fz_context *ctx, int count)
++{
++  while (tile_count > count) {
++    struct leaf_tile_page *page = &tile_pages[--tile_count];
++    fz_drop_pixmap(ctx, page->pix);
++    fz_drop_display_list(ctx, page->list);
++    fz_free(ctx, page->runs.items);
++  }
++  if (!tile_count) { fz_free(ctx, tile_pages); tile_pages = NULL; }
++}

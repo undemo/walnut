@@ -1,0 +1,61 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1349,7 +1349,11 @@
+     SDL_CreateThread(poll_stdin_thread_main, "poll_stdin_thread", poll_stdin_pipe);
+   bool stdin_eof = 0;
+   int rerun_count = 0;
+-  const char *export_dir = getenv("LEAF_EXPORT_DIR");
++  const char *export_root = getenv("LEAF_EXPORT_DIR");
++  char export_path[4096];
++  const char *export_dir = export_root ? export_path : NULL;
++  unsigned revision = 1;
++  if (export_dir) snprintf(export_path, sizeof(export_path), "%s/%u", export_root, revision);
+   const char *initial_visible = getenv("LEAF_VISIBLE_PAGE");
+   int visible = initial_visible ? atoi(initial_visible) : 0;
+   bool progressive = getenv("LEAF_PROGRESSIVE") != NULL;
+@@ -1362,6 +1366,7 @@
+     SDL_Event e;
+     bool has_event = SDL_PollEvent(&e);
+ 
++    bool interrupted = export_pending;
+     // Process stdin
+     send(begin_changes, ui->eng, ps->ctx);
+     char buffer[4096];
+@@ -1389,7 +1394,12 @@
+           {
+             val cmd = val_array_get(ps->ctx, cmd_stack, cmds, i);
+             interpret_command(ps, ui, cmd_stack, cmd, &visible);
+-            if (export_dir) printf("[\"leaf-command\",%lld]\n", monotonic_ns());
++            if (export_dir)
++            {
++              snprintf(export_path, sizeof(export_path), "%s/%u", export_root, ++revision);
++              printf("[\"leaf-command\",%lld,%u]\n", monotonic_ns(), revision);
++              next_export = first_dirty;
++            }
+             export_pending = true;
+           }
+         }
+@@ -1410,7 +1420,11 @@
+         send(step, ui->eng, ps->ctx, true);
+       schedule_event(RELOAD_EVENT);
+       if (export_dir)
+-        next_export = first_dirty = send(page_count, ui->eng);
++      {
++        int restored = send(page_count, ui->eng);
++        first_dirty = interrupted ? fz_mini(first_dirty, restored) : restored;
++        next_export = first_dirty;
++      }
+       rerun_count = 0;
+     }
+ 
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1210,7 +1210,7 @@
+   printf("[\"leaf-render\",%d,%lld,%lld,%lld,%lld,\"%dx%d-", page + 1,
+          start, listed, raster, encoded, pix->w, pix->h);
+   for (size_t i = 0; i < sizeof(digest); i++) printf("%02x", digest[i]);
+-  puts("\"]");
++  printf("\",%s]\n", strstr(path,"/visible.") ? "true" : "false");
+   fz_drop_pixmap(ctx, pix);
+   fz_drop_display_list(ctx, list);
+ }

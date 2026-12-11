@@ -1,0 +1,127 @@
+--- a/src/frontend/logo.c
++++ b/src/frontend/logo.c
+@@ -24,7 +24,6 @@
+ 
+ #include "logo.h"
+ #define QOI_IMPLEMENTATION
+-#define QOI_NO_STDIO
+ #include "qoi.h"
+ 
+ // move logo blob to separate file
+--- a/src/frontend/editor.h
++++ b/src/frontend/editor.h
+@@ -49,6 +49,7 @@
+     BASE_LINE,
+     BASE_RANGE,
+   } base;
++  int visible, cursor_fence;
+   int length;
+   union
+   {
+--- a/src/frontend/editor.c
++++ b/src/frontend/editor.c
+@@ -170,8 +170,17 @@
+   }
+   else if (strcmp(verb, "change-range") == 0)
+   {
+-    if (len != 7)
++    if (len != 7 && len != 9)
+       goto arity;
++    int visible = 0, fence = 0;
++    if (len == 9)
++    {
++      val page = val_array_get(ctx, stack, command, 7);
++      val cursor = val_array_get(ctx, stack, command, 8);
++      if (!val_is_number(page) || !val_is_number(cursor)) goto arguments;
++      visible = val_number(ctx, page);
++      fence = val_number(ctx, cursor) + 1;
++    }
+     val path = val_array_get(ctx, stack, command, 1);
+     val start_line = val_array_get(ctx, stack, command, 2);
+     val start_char = val_array_get(ctx, stack, command, 3);
+@@ -190,6 +199,8 @@
+                 .data = val_string(ctx, stack, data),
+                 .length = val_string_length(ctx, stack, data),
+                 .base = BASE_RANGE,
++                .visible = visible,
++                .cursor_fence = fence,
+                 .range =
+                     {
+                         .start_line = val_number(ctx, start_line),
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -39,6 +39,7 @@
+ #include "prot_parser.h"
+ #include "editor.h"
+ #include "base64.h"
++#include "qoi.h"
+ 
+ struct persistent_state *pstate;
+ 
+@@ -1007,6 +1008,11 @@
+       break;
+ 
+     case EDIT_CHANGE:
++    {
++      fileentry_t *entry = send(find_file, ui->eng, ps->ctx, cmd.change.path);
++      if (entry) entry->cursor_fence = cmd.change.cursor_fence;
++      *visible = cmd.change.visible;
++    }
+       interpret_change(ps, ui, &cmd.change);
+       break;
+ 
+@@ -1189,7 +1195,14 @@
+   fz_pixmap *pix = fz_new_pixmap_from_display_list(ctx, list,
+       fz_scale(scale, scale), fz_device_rgb(ctx), 0);
+   long long raster = monotonic_ns();
+-  fz_save_pixmap_as_png(ctx, pix, path);
++  if (getenv("LEAF_QOI"))
++  {
++    qoi_desc format = {pix->w, pix->h, pix->n, QOI_SRGB};
++    if (!qoi_write(path, pix->samples, &format))
++      fz_throw(ctx, FZ_ERROR_GENERIC, "writing %s failed", path);
++  }
++  else
++    fz_save_pixmap_as_png(ctx, pix, path);
+   long long encoded = monotonic_ns();
+   unsigned char digest[16];
+   fz_md5_pixmap(ctx, pix, digest);
+@@ -1205,7 +1218,7 @@
+                             int page, bool visible)
+ {
+   char path[4096];
+-  snprintf(path, sizeof(path), "%s/page-%d.png", dir, page + 1);
++  snprintf(path, sizeof(path), "%s/page-%d.%s", dir, page + 1, getenv("LEAF_QOI") ? "qoi" : "png");
+   export_page(ctx, ui, page, path);
+   printf("[\"leaf-page\",%d,%s]\n", page + 1, visible ? "true" : "false");
+   fflush(stdout);
+@@ -1424,7 +1437,7 @@
+       else if (!progressive && export_dir && export_pending && visible > first_dirty && visible <= after_page_count)
+       {
+         char path[4096];
+-        snprintf(path, sizeof(path), "%s/visible.png", export_dir);
++        snprintf(path, sizeof(path), "%s/visible.%s", export_dir, getenv("LEAF_QOI") ? "qoi" : "png");
+         export_page(ps->ctx, ui, visible - 1, path);
+         printf("[\"leaf-visible\",%d]\n", visible);
+         fflush(stdout);
+@@ -1438,7 +1451,7 @@
+         for (int page = progressive ? next_export : first_dirty; page < after_page_count; ++page)
+         {
+           char path[4096];
+-          snprintf(path, sizeof(path), "%s/page-%d.png", export_dir, page + 1);
++          snprintf(path, sizeof(path), "%s/page-%d.%s", export_dir, page + 1, getenv("LEAF_QOI") ? "qoi" : "png");
+           export_page(ps->ctx, ui, page, path);
+         }
+         printf("[\"leaf-frame\",%d,%d]\n", first_dirty, after_page_count);
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -604,7 +604,8 @@
+                            struct editor_change *op)
+ {
+   int go_up = 0;
+-  const char *path = relative_path(op->path, ps->doc_path, &go_up);
++  const char *path = op->path;
++  if (path[0] == '/') path = relative_path(path, ps->doc_path, &go_up);
+   if (go_up > 0)
+   {
+     fprintf(stderr, "[command] change %s: file has a different root, skipping\n", path);

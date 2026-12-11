@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+nodeLinker: hoisted
+onlyBuiltDependencies:
+  - esbuild
+storeDir: /cache/pnpm-store

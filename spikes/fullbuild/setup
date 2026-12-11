@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+fingerprint=$(dpkg-query -W | sha256sum | cut -d ' ' -f 1)
+if [ ! -f /cache/leaf-bundle/SHA256SUM ] || [ "$(cat /cache/leaf-bundle/SHA256SUM)" != "$fingerprint" ]; then
+    rm -rf /cache/leaf-bundle
+    /usr/bin/python3 spikes/fullbuild/bundle.py
+fi

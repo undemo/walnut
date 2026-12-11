@@ -1,0 +1,16 @@
+[package]
+name = "leaf-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[lints.clippy]
+pedantic = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

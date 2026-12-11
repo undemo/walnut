@@ -1,0 +1,89 @@
+--- a/src/frontend/state.h
++++ b/src/frontend/state.h
+@@ -62,6 +62,7 @@
+   } saved;
+ 
+   int seen;
++  int cursor_fence; /* Paragraph byte offset plus one, or zero when disabled. */
+   int debug_rollback_invalidation;
+ } fileentry_t;
+ 
+--- a/src/frontend/editor.h
++++ b/src/frontend/editor.h
+@@ -74,6 +74,7 @@
+       int length;
+       bool base64;
+       int visible;
++      int cursor_fence;
+     } open;
+ 
+     struct {
+--- a/src/frontend/editor.c
++++ b/src/frontend/editor.c
+@@ -63,15 +63,22 @@
+ 
+   if (strcmp(verb, "open") == 0 || strcmp(verb, "open-base64") == 0)
+   {
+-    if (len != 3 && len != 4)
++    if (len < 3 || len > 5)
+       goto arity;
+     int visible = 0;
+-    if (len == 4)
++    if (len >= 4)
+     {
+       val page = val_array_get(ctx, stack, command, 3);
+       if (!val_is_number(page)) goto arguments;
+       visible = val_number(ctx, page);
+     }
++    int cursor_fence = 0;
++    if (len == 5)
++    {
++      val cursor = val_array_get(ctx, stack, command, 4);
++      if (!val_is_number(cursor)) goto arguments;
++      cursor_fence = val_number(ctx, cursor) + 1;
++    }
+     val path = val_array_get(ctx, stack, command, 1);
+     val data = val_array_get(ctx, stack, command, 2);
+     if (!val_is_string(path) || !val_is_string(data))
+@@ -84,6 +91,7 @@
+                 .data = val_string(ctx, stack, data),
+                 .length = val_string_length(ctx, stack, data),
+                 .visible = visible,
++                .cursor_fence = cursor_fence,
+                 .base64 = strcmp(verb, "open-base64") == 0,
+             },
+ 
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -978,6 +978,10 @@
+   switch (cmd.tag)
+   {
+     case EDIT_OPEN:
++    {
++      fileentry_t *entry = send(find_file, ui->eng, ps->ctx, cmd.open.path);
++      if (entry) entry->cursor_fence = cmd.open.cursor_fence;
++    }
+       *visible = cmd.open.visible;
+       if (cmd.open.base64)
+       {
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -1076,7 +1076,9 @@
+ 
+   self->fence_pos = 0;
+ 
+-  offset = (offset - 64) & ~(64 - 1);
++  fileentry_t *entry = self->trace[trace].entry;
++  bool near_cursor = entry->cursor_fence > 0 && entry->cursor_fence - 1 <= offset;
++  offset = near_cursor ? entry->cursor_fence - 1 : (offset - 64) & ~(64 - 1);
+   if (offset < self->trace[trace].seen)
+     offset = self->trace[trace].seen;
+   if (offset == -1)
+@@ -1084,6 +1086,7 @@
+ 
+   self->fences[0].entry = self->trace[trace].entry;
+   self->fences[0].position = offset;
++  if (near_cursor) return trace;
+ 
+   int process = self->process_count - 1;
+   int delta = 50;

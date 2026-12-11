@@ -1,0 +1,7 @@
+fixture,edit,eligible_shipouts,partial_hash_equal,published_cutoffs,hashed_bytes,hash_ms,native_fonts
+zh-thesis,page10,10,0,0,99406527,34.87,30
+zh-thesis,page10-insert,10,0,0,99406527,32.75,30
+zh-thesis,page10-cross-insert,10,0,0,99406527,33.17,30
+zh-long,page10,49,0,0,99411455,32.8,30
+zh-long,page55,4,3,0,99411455,32.73,30
+reopened,adversarial,4,0,0,98550445,32.37,1

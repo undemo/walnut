@@ -1,0 +1,19 @@
+[package]
+name = "leaf-tex"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+
+[dependencies]
+leaf-core = { path = "../leaf-core" }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+tempfile = "3"
+thiserror = "2"
+
+[lints.clippy]
+pedantic = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

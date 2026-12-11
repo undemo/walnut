@@ -1,0 +1,123 @@
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	color: #24372f;
+	font:
+		14px system-ui,
+		sans-serif;
+	background: #f9faf7;
+}
+main {
+	height: 100dvh;
+	display: grid;
+	grid-template-rows: 48px minmax(0, 1fr) auto;
+}
+header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 20px;
+	background: #254638;
+	color: #fff;
+}
+header strong {
+	font-size: 20px;
+}
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 15fr) minmax(0, 41fr) minmax(0, 44fr);
+	overflow: hidden;
+}
+.columns > section,
+.columns > nav {
+	min-width: 0;
+	border-right: 1px solid #d5ddd6;
+	overflow: auto;
+}
+.columns > section {
+	display: flex;
+	flex-direction: column;
+}
+h2 {
+	overflow-wrap: anywhere;
+	margin: 0;
+	background: #eef2eb;
+	padding: 12px 14px;
+	font-size: 14px;
+}
+small {
+	color: #53675b;
+}
+button,
+summary {
+	cursor: pointer;
+	font: inherit;
+}
+nav button,
+footer button {
+	display: block;
+	text-align: left;
+	border: 0;
+	background: transparent;
+	width: 100%;
+	padding: 7px 12px;
+	color: inherit;
+	overflow-wrap: anywhere;
+}
+nav button.selected,
+nav button:hover {
+	background: #dce8de;
+}
+.editor,
+.cm-editor {
+	height: 100%;
+	min-height: 0;
+}
+.cm-editor {
+	font-size: 15px;
+}
+.cm-scroller {
+	overflow: auto;
+}
+.pages {
+	min-width: 0;
+	overflow: auto;
+	background: #d9dedb;
+	padding: 12px;
+}
+.pages img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0 auto 12px;
+	box-shadow: 0 1px 4px #0003;
+}
+footer {
+	background: white;
+	max-height: 30vh;
+	overflow: auto;
+	border-top: 1px solid #c3cec6;
+}
+footer button {
+	color: #962618;
+}
+details {
+	padding: 7px 14px;
+}
+ol {
+	font: 12px monospace;
+	line-height: 1.6;
+}
+
+nav details {
+	padding: 4px 0 0 12px;
+}
+nav summary {
+	padding: 5px 0;
+	font-weight: 600;
+}
+nav button {
+	padding-left: 18px;
+}

@@ -1,0 +1,2 @@
+{"fixture":"zh-thesis","path":"main.tex","before":"RunLabel{A}","after":"RunLabel{B}","error":false}
+{"fixture":"en-ieee","path":"main.tex","before":"RunLabel{A}","after":"RunLabel{B}","error":false}

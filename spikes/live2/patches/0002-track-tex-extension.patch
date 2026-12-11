@@ -1,0 +1,19 @@
+diff --git a/src/engine/main/main.c b/src/engine/main/main.c
+--- a/src/engine/main/main.c
++++ b/src/engine/main/main.c
+@@ -229,6 +229,15 @@ ttbc_input_handle_t *ttstub_input_open(const char *path,
+     char *ipath =
+       txp_open(texpresso, id, path, kind_of_ttbc_format(format), TXP_READ);
+ 
++    // Keep implicit .tex reads on the tracked input channel as well.
++    if (!ipath && format == TTBC_FILE_FORMAT_TEX)
++    {
++      char candidate[PATH_MAX + 1];
++      int n = snprintf(candidate, sizeof(candidate), "%s.tex", path);
++      if (n >= 0 && (size_t)n < sizeof(candidate))
++        ipath = txp_open(texpresso, id, candidate, TXP_KIND_TEX, TXP_READ);
++    }
++
+     if (ipath)
+     {
+       strcpy(last_open, ipath);

@@ -1,0 +1,72 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1201,6 +1201,16 @@
+   fz_drop_display_list(ctx, list);
+ }
+ 
++static void export_progress(fz_context *ctx, ui_state *ui, const char *dir,
++                            int page, bool visible)
++{
++  char path[4096];
++  snprintf(path, sizeof(path), "%s/page-%d.png", dir, page + 1);
++  export_page(ctx, ui, page, path);
++  printf("[\"leaf-page\",%d,%s]\n", page + 1, visible ? "true" : "false");
++  fflush(stdout);
++}
++
+ bool texpresso_main(struct persistent_state *ps)
+ {
+   editor_set_protocol(ps->protocol);
+@@ -1328,6 +1338,8 @@
+   const char *export_dir = getenv("LEAF_EXPORT_DIR");
+   const char *initial_visible = getenv("LEAF_VISIBLE_PAGE");
+   int visible = initial_visible ? atoi(initial_visible) : 0;
++  bool progressive = getenv("LEAF_PROGRESSIVE") != NULL;
++  int next_export = 0;
+   int first_dirty = 0;
+   bool export_pending = true;
+ 
+@@ -1384,7 +1396,7 @@
+         send(step, ui->eng, ps->ctx, true);
+       schedule_event(RELOAD_EVENT);
+       if (export_dir)
+-        first_dirty = send(page_count, ui->eng);
++        next_export = first_dirty = send(page_count, ui->eng);
+       rerun_count = 0;
+     }
+ 
+@@ -1392,10 +1404,24 @@
+     {
+       int before_page_count = send(page_count, ui->eng);
+       int target = export_dir && visible > first_dirty ? visible : 0;
++      if (progressive && target == 0) target = next_export + 1;
+       bool advance = !ps->paused && advance_engine(ps->ctx, ui, target);
+       send(finish_convergence, ui->eng, ps->ctx);
+       int after_page_count = send(page_count, ui->eng);
+-      if (export_dir && export_pending && visible > first_dirty && visible <= after_page_count)
++      if (progressive && export_pending &&
++          (visible <= after_page_count || send(get_status, ui->eng) == DOC_TERMINATED))
++      {
++        int priority = visible > next_export && visible <= after_page_count ? visible - 1 : -1;
++        if (priority >= 0) export_progress(ps->ctx, ui, export_dir, priority, true);
++        while (next_export < after_page_count)
++        {
++          if (next_export != priority)
++            export_progress(ps->ctx, ui, export_dir, next_export, false);
++          next_export++;
++        }
++        visible = 0;
++      }
++      else if (!progressive && export_dir && export_pending && visible > first_dirty && visible <= after_page_count)
+       {
+         char path[4096];
+         snprintf(path, sizeof(path), "%s/visible.png", export_dir);
+@@ -1409,7 +1435,7 @@
+       {
+         printf("[\"leaf-terminated\",%lld]\n", monotonic_ns());
+         editor_flush();
+-        for (int page = first_dirty; page < after_page_count; ++page)
++        for (int page = progressive ? next_export : first_dirty; page < after_page_count; ++page)
+         {
+           char path[4096];
+           snprintf(path, sizeof(path), "%s/page-%d.png", export_dir, page + 1);

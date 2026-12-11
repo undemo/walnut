@@ -1,0 +1,66 @@
+diff --git a/src/frontend/main.c b/src/frontend/main.c
+index c202294..8ef7dd9 100644
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -156,7 +156,7 @@ static bool need_advance(fz_context *ctx, ui_state *ui)
+   if (send(get_status, ui->eng) != DOC_RUNNING)
+     return false;
+ 
+-  if (send(is_finishing, ui->eng))
++  if (getenv("LEAF_EXPORT_DIR") || send(is_finishing, ui->eng))
+     return true;
+ 
+   int need = send(page_count, ui->eng) <= ui->page;
+@@ -1289,6 +1289,9 @@ bool texpresso_main(struct persistent_state *ps)
+     SDL_CreateThread(poll_stdin_thread_main, "poll_stdin_thread", poll_stdin_pipe);
+   bool stdin_eof = 0;
+   int rerun_count = 0;
++  const char *export_dir = getenv("LEAF_EXPORT_DIR");
++  int first_dirty = 0;
++  bool export_pending = true;
+ 
+   while (!quit)
+   {
+@@ -1322,6 +1325,7 @@ bool texpresso_main(struct persistent_state *ps)
+           {
+             val cmd = val_array_get(ps->ctx, cmd_stack, cmds, i);
+             interpret_command(ps, ui, cmd_stack, cmd);
++            export_pending = true;
+           }
+         }
+       }
+@@ -1340,6 +1344,8 @@ bool texpresso_main(struct persistent_state *ps)
+       if (!ps->paused)
+         send(step, ui->eng, ps->ctx, true);
+       schedule_event(RELOAD_EVENT);
++      if (export_dir)
++        first_dirty = send(page_count, ui->eng);
+       rerun_count = 0;
+     }
+ 
+@@ -1349,6 +1355,25 @@ bool texpresso_main(struct persistent_state *ps)
+       bool advance = !ps->paused && advance_engine(ps->ctx, ui);
+       send(finish_convergence, ui->eng, ps->ctx);
+       int after_page_count = send(page_count, ui->eng);
++      if (export_dir && export_pending && !ps->paused &&
++          send(get_status, ui->eng) == DOC_TERMINATED)
++      {
++        editor_flush();
++        for (int page = first_dirty; page < after_page_count; ++page)
++        {
++          char path[4096];
++          snprintf(path, sizeof(path), "%s/page-%d.png", export_dir, page + 1);
++          fz_display_list *list = send(render_page, ui->eng, ps->ctx, page);
++          fz_pixmap *pix = fz_new_pixmap_from_display_list(ps->ctx, list,
++              fz_identity, fz_device_rgb(ps->ctx), 0);
++          fz_save_pixmap_as_png(ps->ctx, pix, path);
++          fz_drop_pixmap(ps->ctx, pix);
++          fz_drop_display_list(ps->ctx, list);
++        }
++        printf("[\"leaf-frame\",%d,%d]\n", first_dirty, after_page_count);
++        first_dirty = after_page_count;
++        export_pending = false;
++      }
+       fflush(stdout);
+ 
+       if (ui->page >= before_page_count && ui->page < after_page_count)

@@ -1,0 +1,4 @@
+{"fixture":"macro","path":"main.tex","before":"\\gdef\\reading{seven}","after":"\\gdef\\reading{eight}","page":1,"error":false,"must_change":[1,4]}
+{"fixture":"equation","path":"main.tex","before":"\\begin{equation} a=1 \\end{equation}","after":"\\begin{equation} a=1 \\end{equation}\n\\begin{equation} b=2 \\end{equation}","page":1,"error":false,"must_change":[1,3]}
+{"fixture":"float","path":"main.tex","before":"First paragraph.\n\\begin{figure}[p]\\centering\\rule{20mm}{8mm}","after":"Edited paragraph.\n\\begin{figure}[p]\\centering\\rule{32mm}{8mm}","page":1,"error":false,"must_change":[1,3]}
+{"fixture":"reopened","path":"phrase.tex","before":"AAAA","after":"BBBB","page":1,"error":false,"must_change":[1,5]}

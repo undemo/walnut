@@ -1,0 +1,10 @@
+name: Check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/dev just setup
+      - run: scripts/dev just lint
+      - run: scripts/dev just test

@@ -1,0 +1,22 @@
+{
+	"name": "@leaf/server",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"dependencies": {
+		"@codemirror/merge": "6.11.1",
+		"@codemirror/state": "6.5.2",
+		"@leaf/native": "workspace:*",
+		"@leaf/protocol": "workspace:*",
+		"pino": "10.1.0",
+		"write-file-atomic": "7.0.0",
+		"ws": "8.18.3",
+		"zod": "4.1.13"
+	},
+	"devDependencies": {
+		"@types/write-file-atomic": "4.0.3"
+	},
+	"bin": {
+		"leaf-server": "./src/main.ts"
+	}
+}

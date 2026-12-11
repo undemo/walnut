@@ -1,0 +1,30 @@
+\section{Microphone Height}
+The floor reflection reaches a low microphone almost simultaneously with the direct pulse. We raise one microphone while keeping its horizontal position fixed.
+
+The difference in arrival time grows more rapidly for a receiver close to the source.
+
+The image of the source below the floor predicts the extra length of the reflected ray. At long horizontal distances the direct and reflected paths become nearly equal. A small change in mounting height can then alter the peak shape without a measurable change in onset.
+
+Use the same fixture to mark two microphone heights. Switching the order of the two measurements helps separate the effect of mounting height from slow movement of the source.
+
+\subsection{The low tripod}
+A low tripod brought the floor return almost on top of the direct pulse. Increasing microphone height separated the peaks even when the source stayed still. The reflection inverted part of the pressure waveform and shifted its energy maximum. We compared edge times and maxima separately so that cancellation would not be misread as motion of the source.
+
+For \texttt{E21A} the direct edge lies at sample 177 and the return at 376. Subtracting the two leaves 199 samples of excess travel time. The survey predicts 205 samples, giving a signed residual of -6. An alternative mark two samples later on the direct pulse would reduce that residual to -8; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Log the height of both transducers, not just their horizontal separation. The notebook version is \RunLabel.
+
+\subsection{The balcony edge}
+One receiver stood on a balcony with a shallow lip below its diaphragm. The lip intercepted part of the reflection from the ground. At the same horizontal range the balcony channel displayed a weaker crest than the channel raised on a bare stand. We treated the balcony as a boundary in the geometry rather than attributing the difference to recorder sensitivity.
+
+The record \texttt{E22A} gives 314 as the direct index. The geometry alone would place the return at 566, whereas the recorded candidate occurs at 573. An uncertainty of three samples on each edge permits an observed interval between 253 and 265 samples. That interval excludes the geometric prediction, so edge selection within the stated tolerance cannot explain the discrepancy. Repeat a height test away from the balcony before applying a channel gain correction. The notebook version is \RunLabel.
+
+\subsection{The tilted capsule}
+A capsule tilted when its clamp was tightened. The geometric center moved only a little, but the main directional lobe moved away from the wall. The direct arrival remained strong because the source was close to the new axis. We used a photograph of the clamp to estimate orientation and labeled the run as a change in directivity.
+
+In \texttt{E23A} the two raw indices are 451 and 770. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 319 samples against a predicted 299. If a candidate on the other channel is used, its clock correction must be applied before the difference of 20 samples is interpreted. Preserve a mark showing the axis of a directional microphone after adjustment. The notebook version is \RunLabel.
+
+\subsection{The soft mat}
+A mat beneath one receiver reduced the floor reflection while leaving the wall reflection visible. The shorter return from the nearby floor was therefore missing from that channel. If the list of observed returns had simply been paired in order, every subsequent reflection would have acquired the wrong partner. Matching predicted path intervals avoided this shift of correspondence.
+
+Our blind replay of \texttt{E24A} began with the predicted separation of 346 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 588, that interval ran from 914 to 954. The marked return at 924 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. Allow an unmatched event when pairing two lists of arrivals. The notebook version is \RunLabel.
+
+Height changes provide a check on the interpretation of an early doublet. For fixed horizontal separation, the excess floor distance increases as the source and receiver move away from the floor together. A doublet whose separation remains fixed over that change is unlikely to originate exclusively from the floor. A doublet that disappears altogether may reflect a change in angular response or absorption. Neither outcome justifies replacing the missing edge with a zero delay. We label the event as unresolved and retain the range of delays that could have been distinguished by the selected window. That range travels with the height and orientation measurements during later analysis.

@@ -1,0 +1,40 @@
+\section{Window Length}
+We move a rectangular window across the sampled pulse and integrate its squared amplitude.
+
+A long window captures the tail of the reflected pulse and shifts the estimated onset.
+
+The onset is the first sustained rise above a local noise estimate. We place the noise window just before the direct arrival and publish its limits together with the estimate. A ringing tail in that window raises the threshold and may shift the onset to a different peak.
+
+Repeat the calculation after moving the boundary by one sample in each direction. A change larger than one sampling interval indicates that the threshold is selecting a different feature of the waveform.
+
+\subsection{The narrow gate}
+A short integration gate ended while the reflected pulse was still rising. Sliding that gate forward increased the reported energy even though the trace itself had not changed. With a second, longer gate the energy difference largely vanished. The example illustrates why gate length and gate origin must travel together when an investigator shares a scalar result.
+
+For \texttt{E13A} the direct edge lies at sample 201 and the return at 669. Subtracting the two leaves 468 samples of excess travel time. The survey predicts 449 samples, giving a signed residual of 19. An alternative mark two samples later on the direct pulse would reduce that residual to 17; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Record both interval boundaries in samples relative to the direct pulse. The notebook version is \RunLabel.
+
+\subsection{The ringing bracket}
+A metal bracket holding the microphone rang after the tap. Its decay lay inside the noise estimation window for the next event. Subtracting the resulting average removed part of a faint early return. We repeated the measurement with a strip of felt between bracket and support and compared the tails before choosing a new background interval.
+
+The record \texttt{E14A} gives 338 as the direct index. The geometry alone would place the return at 524, whereas the recorded candidate occurs at 513. An uncertainty of three samples on each edge permits an observed interval between 169 and 181 samples. That interval excludes the geometric prediction, so edge selection within the stated tolerance cannot explain the discrepancy. Check that a background window is quiet in the mechanical reference channel as well as in the air. The notebook version is \RunLabel.
+
+\subsection{The split crest}
+Two nearby edges produced overlapping returns with a narrow valley between them. A broad window made them look like one smooth crest. A very narrow window separated them but gave two unstable onset estimates near the noise floor. Instead of selecting whichever window supported our expected geometry, we retained the smallest separation that persisted under a one sample displacement of the window.
+
+In \texttt{E15A} the two raw indices are 475 and 710. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 235 samples against a predicted 233. If a candidate on the other channel is used, its clock correction must be applied before the difference of 2 samples is interpreted. Attach the displacement test to any reported pair of nearly coincident arrivals. The notebook version is \RunLabel.
+
+\subsection{The fading pulse}
+In the far corner the direct signal was weak enough that one or two large noise samples could cross the threshold first. Requiring several consecutive crossings removed many early false alarms, but it also delayed genuine short pulses. The field record included a quiet interval from the same microphone position so that we could estimate both effects with a stable background.
+
+Our blind replay of \texttt{E16A} began with the predicted separation of 280 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 612, that interval ran from 872 to 912. The marked return at 907 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. Use the quiet interval to estimate false crossings before setting the duration requirement. The notebook version is \RunLabel.
+
+\begin{table}[htbp]\centering
+\caption{Quantities retained for a replay}\label{tab:replay}
+\begin{tabular}{ll}\hline
+Observation & Coordinate\\\hline
+Direct and return marks & Raw sample index\\
+Window & First and last included samples\\
+Geometry & Three surveyed coordinates\\
+Clock calibration & Two reference events\\\hline
+\end{tabular}\end{table}
+
+The gate experiment also explains why a single noise number is insufficient to reproduce an onset decision. A stationary noise estimate may be computed from many short quiet pieces; a threshold crossing depends on the order in which individual samples occur. Two backgrounds with identical variance can have very different lengths of consecutive excursions. Our notebook therefore retains an unbroken background interval next to every example that uses a persistence rule. A replay can insert the same pulse into different positions in that interval and tabulate the resulting first crossings. The distribution measures sensitivity to local noise without requiring an assumption that successive samples are independent.

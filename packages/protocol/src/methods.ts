@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { changed, fileEntry, filePath, frame, push, state } from "./domain.ts";
+/** Tie wire schemas to the literal RPC name. */
+export function method<P extends z.ZodType, R extends z.ZodType>(
+	params: P,
+	result: R,
+) {
+	return { params, result };
+}
+const empty = z.strictObject({});
+export const methods = {
+	"project.open": method(
+		z.object({ root: z.string() }),
+		z.object({ mainFile: filePath, files: z.array(fileEntry) }),
+	),
+	"fs.list": method(empty, z.array(fileEntry)),
+	"doc.open": method(z.object({ path: filePath }), state),
+	"doc.push": method(push, z.object({ accepted: z.boolean() })),
+	"preview.current": method(empty, frame.nullable()),
+};
+export const notifications = {
+	"doc.updates": changed,
+	"preview.frame": frame,
+	"fs.changed": z.object({
+		added: z.array(filePath),
+		removed: z.array(filePath),
+		modified: z.array(filePath),
+	}),
+};
+export type Method = keyof typeof methods;
+export type Params<K extends Method> = z.output<(typeof methods)[K]["params"]>;
+export type Result<K extends Method> = z.output<(typeof methods)[K]["result"]>;
+export type Notice = keyof typeof notifications;
+export type Payload<K extends Notice> = z.output<(typeof notifications)[K]>;
+export type Handlers = {
+	[K in Method]: (params: Params<K>) => Result<K> | Promise<Result<K>>;
+};
+/** Bind an exhaustive handler table and validate requests before dispatch. */
+export function defineHandlers(handlers: Handlers) {
+	return async <K extends Method>(name: K, input: unknown) => {
+		const params = methods[name].params.parse(input) as Params<K>;
+		return methods[name].result.parse(await handlers[name](params));
+	};
+}
+export const errorCode = z.enum([
+	"path_outside_project",
+	"file_unavailable",
+	"version_conflict",
+	"invalid_params",
+	"method_not_found",
+	"internal_error",
+]);
+export class LeafError extends Error {
+	readonly code: z.infer<typeof errorCode>;
+	constructor(code: z.infer<typeof errorCode>, message: string) {
+		super(message);
+		this.code = code;
+	}
+}

@@ -1,0 +1,36 @@
+\section{Timing a Courtyard Echo}
+Two recorders face opposite walls. A single wooden tap provides a short reference pulse whose arrival can be identified by both microphones.
+
+The shaded wall gives a weaker second return. We preserve this return when annotating the direct arrival.
+
+Because the return travels farther than the direct sound, distance can constrain the candidate peaks before we listen to the signal. For a tap midway along a straight wall the two arrivals nearly overlap. We keep the geometric prediction beside the measured offset so that a weak echo is not silently replaced by a later, louder sound.
+
+Record the source at two orientations while leaving both receivers fixed. A peak that disappears with rotation may belong to the source assembly. The reference arrival should keep the same time even as its amplitude changes.
+
+We constructed a synthetic field notebook to separate errors in timing from errors in the interpretation of an acoustic path. None of the examples represents a survey of an actual building. Each record contains an opening synchronization tap, a closing tap, a direct arrival, and a candidate return. All differences below are expressed in samples at a nominal rate of 48 kHz. The sample index is a reproducible coordinate even when the absolute clock is uncertain. The independent replay uses the signed excess of the observed interval over the interval predicted by a planar image source,
+\begin{equation}\label{eq:excess}
+E=(n_{\rm return}-n_{\rm direct})-\widehat{\Delta n}.
+\end{equation}
+The case descriptions identify where this simple model fails. Field names and sign conventions are listed in our reconstruction notebook~\cite{notes}.
+
+\subsection{A shuttered doorway}
+The microphone faced a doorway whose shutter could be latched in two positions. With the shutter flat against the wall the return had a rounded shoulder. A hand held at the edge of the shutter removed that shoulder without moving the first rising edge. We kept the time of the edge and recorded the shoulder as a separate event. It would be misleading to describe the resulting pair as two independent observations of range.
+
+For \texttt{E01A} the direct edge lies at sample 237 and the return at 424. Subtracting the two leaves 187 samples of excess travel time. The survey predicts 195 samples, giving a signed residual of -8. An alternative mark two samples later on the direct pulse would reduce that residual to -10; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Compare the two latch positions at the same source orientation before assigning a path to the shoulder. The notebook version is \RunLabel.
+
+\subsection{The brick recess}
+A shallow recess behind the source supported a short return before the nominal wall echo. In the raw trace the two events were easy to confuse because the recess concentrated energy back toward the receiver. Moving the source sideways changed the early feature more than it changed the broad return. The direction of that change gave a better clue to its origin than the relative heights of the peaks.
+
+The record \texttt{E02A} gives 374 as the direct index. The geometry alone would place the return at 616, whereas the recorded candidate occurs at 621. An uncertainty of three samples on each edge permits an observed interval between 241 and 253 samples. The predicted interval falls inside that range. A geometric explanation is compatible with the timing precision even when the central estimates differ. Record the depth of each recess within arm's reach of the source. The notebook version is \RunLabel.
+
+\subsection{The open arch}
+Sound passed through an arch into an adjacent corridor. Someone standing beside the receiver could hear a long tail but could not reliably identify its onset. We used the direct pulse to align the copies and put a boundary around the entire tail. Assigning a single reflection point to that interval would require a corridor survey that our two receivers did not provide.
+
+In \texttt{E03A} the two raw indices are 511 and 818. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 307 samples against a predicted 289. If a candidate on the other channel is used, its clock correction must be applied before the difference of 18 samples is interpreted. Report a bounded interval for a return with several unresolved edges. The notebook version is \RunLabel.
+
+\subsection{Canvas on the wall}
+A canvas screen absorbed most of the high frequency component of the first return. On a loudness display the broad pulse seemed to arrive later than the return from bare brick. Inspection of the unfiltered samples revealed a small initial rise at nearly the same time in both traces. The two observations describe different properties of the screen and should not be averaged into one delay.
+
+Our blind replay of \texttt{E04A} began with the predicted separation of 336 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 648, that interval ran from 964 to 1004. The marked return at 972 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. Keep the first detectable edge and the energy maximum in separate columns. The notebook version is \RunLabel.
+
+The four boundary cases give a practical way to order a site visit. Begin by recording the direct path at a position where no plausible first return overlaps it. Then change a single boundary condition and repeat at exactly the same positions. If the first return changes and the direct path also changes, the second measurement no longer isolates the boundary. This restriction matters for a portable source because lifting it to move a screen can rotate the radiating face. A photograph taken along the source axis is often more informative than an additional recording made after the source has been put down in a different orientation.

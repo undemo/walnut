@@ -1,0 +1,174 @@
+{
+  "zh-thesis": {
+    "pages": 20,
+    "density": [
+      718,
+      957,
+      983,
+      710,
+      948,
+      942,
+      977,
+      993,
+      797,
+      961,
+      924,
+      936,
+      1047,
+      954,
+      962,
+      952,
+      983,
+      941,
+      1012,
+      899
+    ],
+    "edits": {
+      "last-insert": {
+        "anchor": "复算员从图像文件名推断日期",
+        "page": 20,
+        "changed_break_offset": 3,
+        "page_crossing": [
+          20,
+          21,
+          "[1]断面观测小组,《基"
+        ]
+      },
+      "page1-insert": {
+        "anchor": "设定河岸基点",
+        "page": 1,
+        "changed_break_offset": 6,
+        "page_crossing": []
+      },
+      "page10-insert": {
+        "anchor": "H22cA为判断这点差异是否值得调整仪器",
+        "page": 10,
+        "changed_break_offset": 18,
+        "page_crossing": []
+      }
+    }
+  },
+  "en-ieee": {
+    "pages": 8,
+    "density": [
+      844,
+      981,
+      894,
+      926,
+      948,
+      923,
+      950,
+      577
+    ],
+    "edits": {
+      "last-insert": {
+        "anchor": "E32A",
+        "page": 8,
+        "changed_break_offset": 21,
+        "page_crossing": []
+      },
+      "page1-insert": {
+        "anchor": "E01A",
+        "page": 1,
+        "changed_break_offset": 40,
+        "page_crossing": [
+          1,
+          2,
+          "atnearlythes"
+        ]
+      }
+    }
+  },
+  "zh-long": {
+    "pages": 59,
+    "density": [
+      718,
+      957,
+      983,
+      710,
+      948,
+      942,
+      977,
+      993,
+      797,
+      961,
+      924,
+      936,
+      1047,
+      954,
+      962,
+      952,
+      983,
+      941,
+      1012,
+      873,
+      964,
+      983,
+      766,
+      908,
+      945,
+      909,
+      1004,
+      852,
+      968,
+      989,
+      955,
+      987,
+      917,
+      930,
+      927,
+      959,
+      1029,
+      927,
+      969,
+      950,
+      985,
+      973,
+      725,
+      951,
+      952,
+      967,
+      993,
+      826,
+      961,
+      924,
+      936,
+      1047,
+      954,
+      962,
+      952,
+      983,
+      941,
+      1012,
+      899
+    ],
+    "edits": {
+      "page10-insert": {
+        "anchor": "H22cA为判断这点差异是否值得调整仪器",
+        "page": 10,
+        "changed_break_offset": 18,
+        "page_crossing": []
+      },
+      "page30-insert": {
+        "anchor": "I22cA为判断这点差异是否值得调整仪器",
+        "page": 30,
+        "changed_break_offset": 18,
+        "page_crossing": [
+          30,
+          31,
+          "较,但若丢失起读时刻,这"
+        ]
+      },
+      "page55-insert": {
+        "anchor": "两次相邻操作之间只隔很短的停顿",
+        "page": 55,
+        "changed_break_offset": 1,
+        "page_crossing": [
+          55,
+          56,
+          "若选终点的绝对高程排名,"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+{"fixture": "zh-thesis", "path": "sections/study4.tex", "before": "\\texttt{H22cA} 为判断这点差异是否值得调整仪器", "anchor": "H22cA为判断这点差异是否值得调整仪器", "page": 10, "occurrence": 1, "error": false, "after": "\\texttt{H22cA} 为判断这点差异是否需要调整仪器"}
+{"fixture": "zh-long", "path": "sections/H-study4.tex", "before": "\\texttt{H22cA} 为判断这点差异是否值得调整仪器", "anchor": "H22cA为判断这点差异是否值得调整仪器", "page": 10, "occurrence": 1, "error": false, "after": "\\texttt{H22cA} 为判断这点差异是否需要调整仪器"}

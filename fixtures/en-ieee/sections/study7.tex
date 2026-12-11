@@ -1,0 +1,30 @@
+\section{Repeatability}
+Two listeners identify the first arrival without seeing each other's markings. Their disagreement gives a lower bound on manual timing uncertainty.
+
+Both listeners can select the same strong reflection when the direct arrival is masked.
+
+We compare the difference between listeners separately for each receiver position. Pooling all positions would obscure the runs where listeners follow different reflections. An agreement interval is reported alongside the median arrival, retaining the two original marks in the archive.
+
+Replay the events in a shuffled order and hide the run identifier until both marks have been stored. The second pass measures repeatability within a listener as well as disagreement between listeners.
+
+\subsection{A hidden label}
+During manual annotation one listener could see a file name indicating the distance. That listener tended to choose the peak nearest the predicted delay even when the waveform offered two similar candidates. A second pass with neutral identifiers changed several marks. We kept the first pass because the direction of the change measures an expectation effect that disappears in a pooled average.
+
+For \texttt{E25A} the direct edge lies at sample 165 and the return at 561. Subtracting the two leaves 396 samples of excess travel time. The survey predicts 393 samples, giving a signed residual of 3. An alternative mark two samples later on the direct pulse would reduce that residual to 1; choosing a later direct mark can never increase the interval to a fixed return. This directional check caught several transcription errors before the measurements were pooled. Hide survey distances while listeners make their initial decisions. The notebook version is \RunLabel.
+
+\subsection{A different loudspeaker}
+For the repeat session the playback transducer had a narrower response. It emphasized a different part of the tap and made the first weak reflection hard to hear. The stored signal was identical in both sessions, so the spread between marks describes the listening setup rather than instability in the courtyard. A written transducer identifier made the sessions distinguishable afterwards.
+
+The record \texttt{E26A} gives 302 as the direct index. The geometry alone would place the return at 742, whereas the recorded candidate occurs at 758. An uncertainty of three samples on each edge permits an observed interval between 450 and 462 samples. That interval excludes the geometric prediction, so edge selection within the stated tolerance cannot explain the discrepancy. Analyze repeated annotations by playback condition before computing an overall spread. The notebook version is \RunLabel.
+
+\subsection{A reversed queue}
+The second listener replayed the trials in reverse order. Practice improved decisions near the end of each queue, which placed the improvement at opposite ends of the distance range. Counterbalancing the order separated this learning effect from the tendency of long paths to have weaker early returns. We retained the ordinal position as an analysis variable.
+
+In \texttt{E27A} the two raw indices are 439 and 602. A constant shift of either recording origin cancels when their difference is taken. A relative shift between receivers does not cancel if the direct mark is borrowed from the other channel. The same channel gives an interval of 163 samples against a predicted 177. If a candidate on the other channel is used, its clock correction must be applied before the difference of -14 samples is interpreted. Record presentation order along with listener identity in a repeatability experiment. The notebook version is \RunLabel.
+
+\subsection{The silent lead}
+A long stretch of silence preceded the first pulse in one file. One annotator trimmed it before working and the other kept it. Their marks disagreed by almost the exact duration of the lead even though they had selected the same waveform feature. Mapping both marks to the untrimmed sample index recovered agreement without moving either physical arrival.
+
+Our blind replay of \texttt{E28A} began with the predicted separation of 224 samples and retained a search interval extending twenty samples either side of that value. With a direct index of 576, that interval ran from 780 to 820. The marked return at 799 fell inside the interval. The selection window describes the search procedure, not an error bar on the selected edge. We therefore store the complete interval even when only one candidate is visible. A manual trim should create an offset record that can be inverted. The notebook version is \RunLabel.
+
+Listener agreement is most informative when a decision could plausibly have gone another way. Easy examples with a single isolated edge can overwhelm the few ambiguous examples in an overall percentage. We group the trials by the number of plausible candidates in the search interval before comparing the marks. An agreement on a difficult example is then visible alongside a disagreement on an easy one. If a listener changes a mark during discussion, the discussion creates a new annotation with a shared author field. The two original independent marks remain available for estimating reproducibility and are never silently replaced by the negotiated result.

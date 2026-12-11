@@ -1,0 +1,77 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1169,12 +1169,30 @@
+ 
+ /* Entry point */
+ 
++static long long monotonic_ns(void)
++{
++  struct timespec ts;
++  clock_gettime(CLOCK_MONOTONIC, &ts);
++  return ts.tv_sec * 1000000000LL + ts.tv_nsec;
++}
++
+ static void export_page(fz_context *ctx, ui_state *ui, int page, const char *path)
+ {
++  long long start = monotonic_ns();
+   fz_display_list *list = send(render_page, ui->eng, ctx, page);
++  long long listed = monotonic_ns();
++  float scale = getenv("LEAF_DPI") ? atoi(getenv("LEAF_DPI")) / 72.0f : 1.0f;
+   fz_pixmap *pix = fz_new_pixmap_from_display_list(ctx, list,
+-      fz_identity, fz_device_rgb(ctx), 0);
++      fz_scale(scale, scale), fz_device_rgb(ctx), 0);
++  long long raster = monotonic_ns();
+   fz_save_pixmap_as_png(ctx, pix, path);
++  long long encoded = monotonic_ns();
++  unsigned char digest[16];
++  fz_md5_pixmap(ctx, pix, digest);
++  printf("[\"leaf-render\",%d,%lld,%lld,%lld,%lld,\"%dx%d-", page + 1,
++         start, listed, raster, encoded, pix->w, pix->h);
++  for (size_t i = 0; i < sizeof(digest); i++) printf("%02x", digest[i]);
++  puts("\"]");
+   fz_drop_pixmap(ctx, pix);
+   fz_drop_display_list(ctx, list);
+ }
+@@ -1341,6 +1359,7 @@
+           {
+             val cmd = val_array_get(ps->ctx, cmd_stack, cmds, i);
+             interpret_command(ps, ui, cmd_stack, cmd, &visible);
++            if (export_dir) printf("[\"leaf-command\",%lld]\n", monotonic_ns());
+             export_pending = true;
+           }
+         }
+@@ -1384,6 +1403,7 @@
+       if (export_dir && export_pending && !ps->paused &&
+           send(get_status, ui->eng) == DOC_TERMINATED)
+       {
++        printf("[\"leaf-terminated\",%lld]\n", monotonic_ns());
+         editor_flush();
+         for (int page = first_dirty; page < after_page_count; ++page)
+         {
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -22,6 +22,7 @@
+  * IN THE SOFTWARE.
+  */
+ 
++#include <time.h>
+ #include <mupdf/fitz/buffer.h>
+ #include <stdlib.h>
+ #include <limits.h>
+@@ -1575,8 +1576,16 @@
+   if (!rollback_end(ctx, self, &reverted, &offset))
+     return false;
+ 
++  struct timespec located, restored;
++  clock_gettime(CLOCK_MONOTONIC, &located);
+   trace = reverted >= 0 ? compute_fences(ctx, self, reverted, offset) : 0;
+   rollback_processes(ctx, self, reverted, trace);
++  clock_gettime(CLOCK_MONOTONIC, &restored);
++  if (getenv("LEAF_EXPORT_DIR"))
++    printf("[\"leaf-rollback\",%lld,%lld,%d,%d]\n",
++           located.tv_sec * 1000000000LL + located.tv_nsec,
++           restored.tv_sec * 1000000000LL + restored.tv_nsec,
++           self->process_count, incdvi_page_count(self->dvi));
+ 
+   return true;
+ }

@@ -1,0 +1,12 @@
+{
+	"name": "@leaf/native",
+	"private": true,
+	"type": "module",
+	"napi": {
+		"name": "leaf"
+	},
+	"exports": "./src/index.ts",
+	"devDependencies": {
+		"@napi-rs/cli": "2.18.4"
+	}
+}

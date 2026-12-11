@@ -1,0 +1,22 @@
+#!/bin/sh
+# Profile one rollback in an isolated copy of the pinned engine.
+set -eu
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -R /texpresso/live2 "$tmp/source"
+cd "$tmp/source"
+sed -i '/pid_t result = texpresso_fork_with_channel/a\  if (result > 0) { CALLGRIND_START_INSTRUMENTATION; CALLGRIND_ZERO_STATS; }' src/engine/main/texpresso_protocol.c
+sed -i '1i #include <valgrind/callgrind.h>' src/engine/main/texpresso_protocol.c
+# New forks would split the instruction counts across descendants.
+sed -i '/^static bool need_snapshot(/,+1 { /^{/a\  if (access(getenv("LEAF_PROFILE_EDIT"), F_OK) == 0) return false;
+}' src/frontend/engine_tex.c
+make -j6 texpresso texpresso-xetex >/dev/null
+mv build/texpresso-xetex build/profile-xetex
+printf '%s\n' '#!/bin/sh' 'exec valgrind --tool=callgrind --instr-atstart=no --callgrind-out-file="$LEAF_PROFILE_OUT/raw.%p" "$LEAF_PROFILE_BIN" "$@"' > build/texpresso-xetex
+chmod +x build/texpresso-xetex
+export LEAF_PROFILE_OUT="$tmp" LEAF_PROFILE_BIN="$PWD/build/profile-xetex"
+export LEAF_TEXPRESSO="$PWD/build/texpresso" LEAF_PROFILE_EDIT="$tmp/edit"
+cd /workspace
+/usr/bin/python3 spikes/live2/profile_edit.py
+profile=$(awk '/^summary:/{print $2, FILENAME}' "$tmp"/raw.* | sort -nr | head -1 | cut -d' ' -f2)
+callgrind_annotate --auto=no --show-percs=yes "$profile"

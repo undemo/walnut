@@ -1,0 +1,122 @@
+import { z } from "zod";
+import {
+	errorCode,
+	LeafError,
+	type Method,
+	methods,
+	type Notice,
+	notifications,
+	type Params,
+	type Payload,
+	type Result,
+} from "./methods.ts";
+
+const envelope = z.object({ jsonrpc: z.literal("2.0") }).passthrough();
+const reply = z.object({
+	id: z.number(),
+	result: z.unknown(),
+	error: z
+		.object({ message: z.string(), data: z.object({ code: errorCode }) })
+		.optional(),
+});
+const notice = z.object({
+	method: z.enum(notificationsKeys()),
+	params: z.unknown(),
+});
+function notificationsKeys() {
+	return Object.keys(notifications) as Notice[];
+}
+/** Same-origin RPC and content-addressed images use the launch token. */
+export class RpcClient {
+	private sequence = 0;
+	private pending = new Map<
+		number,
+		{ resolve: (v: unknown) => void; reject: (error: Error) => void }
+	>();
+	private listeners = new Map<Notice, Set<(v: unknown) => void>>();
+	readonly socket: WebSocket;
+	readonly address: URL;
+	readonly ready: Promise<void>;
+	constructor(address: URL) {
+		this.address = address;
+		const url = new URL("/rpc", address);
+		url.protocol = address.protocol === "https:" ? "wss:" : "ws:";
+		url.search = address.search;
+		this.socket = new WebSocket(url);
+		this.ready = new Promise((resolve, reject) => {
+			this.socket.addEventListener("open", () => resolve(), { once: true });
+			this.socket.addEventListener(
+				"error",
+				() => reject(new Error("连接失败")),
+				{ once: true },
+			);
+		});
+		this.socket.addEventListener("message", (e) =>
+			this.receive(JSON.parse(e.data)),
+		);
+		this.socket.addEventListener("close", () => {
+			for (const job of this.pending.values())
+				job.reject(new Error("连接已关闭"));
+			this.pending.clear();
+		});
+	}
+	private receive(value: unknown) {
+		const message = envelope.parse(value);
+		if ("method" in message) {
+			const event = notice.parse(message);
+			for (const fn of this.listeners.get(event.method) ?? []) fn(event.params);
+			return;
+		}
+		const { id, result, error } = reply.parse(message);
+		const job = this.pending.get(id);
+		this.pending.delete(id);
+		if (error) job?.reject(new LeafError(error.data.code, error.message));
+		else job?.resolve(result);
+	}
+	async call<K extends Method>(
+		method: K,
+		params: Params<K>,
+		signal?: AbortSignal,
+	): Promise<Result<K>> {
+		await this.ready;
+		signal?.throwIfAborted();
+		const id = ++this.sequence;
+		const abort = () => {
+			this.pending.get(id)?.reject(new Error("请求已取消"));
+			this.pending.delete(id);
+		};
+		try {
+			const result = await new Promise<unknown>((resolve, reject) => {
+				if (this.socket.readyState !== WebSocket.OPEN) {
+					reject(new Error("连接已关闭"));
+					return;
+				}
+				this.pending.set(id, { resolve, reject });
+				signal?.addEventListener("abort", abort, { once: true });
+				this.socket.send(
+					JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+				);
+			});
+			return methods[method].result.parse(result) as Result<K>;
+		} finally {
+			signal?.removeEventListener("abort", abort);
+			this.pending.delete(id);
+		}
+	}
+	on<K extends Notice>(name: K, fn: (value: Payload<K>) => void) {
+		const handlers = this.listeners.get(name) ?? new Set();
+		this.listeners.set(name, handlers);
+		const handler = (v: unknown) =>
+			fn(notifications[name].parse(v) as Payload<K>);
+		handlers.add(handler);
+		return () => {
+			handlers.delete(handler);
+		};
+	}
+	pageUrl(hash: string, scale = 1) {
+		const url = new URL(`/pages/${hash}.png`, this.address);
+		url.search = this.address.search;
+		url.searchParams.set("scale", String(scale));
+		return url.href;
+	}
+}

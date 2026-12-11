@@ -1,0 +1,2 @@
+{"fixture":"zh-thesis","path":"sections/study8.tex","before":"复算员从图像文件名推断日期","anchor":"复算员从图像文件名推断日期","page":20,"occurrence":1,"error":false,"after":"复算员从图像文件名推断日期，并将跨日文件的起止顺序写入当天的交接簿中"}
+{"fixture":"en-ieee","path":"sections/study8.tex","before":"\\texttt{E32A}","anchor":"E32A","page":8,"occurrence":1,"error":false,"after":"\\texttt{E32A}, which retained every manually selected edge together with the original coordinates and the two independent clock readings,"}

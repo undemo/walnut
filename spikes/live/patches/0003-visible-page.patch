@@ -1,0 +1,146 @@
+--- a/src/frontend/editor.h
++++ b/src/frontend/editor.h
+@@ -73,6 +73,7 @@
+       const char *data;
+       int length;
+       bool base64;
++      int visible;
+     } open;
+ 
+     struct {
+--- a/src/frontend/editor.c
++++ b/src/frontend/editor.c
+@@ -63,8 +63,15 @@
+ 
+   if (strcmp(verb, "open") == 0 || strcmp(verb, "open-base64") == 0)
+   {
+-    if (len != 3)
+-      goto arity;
++    if (len != 3 && len != 4)
++      goto arity;
++    int visible = 0;
++    if (len == 4)
++    {
++      val page = val_array_get(ctx, stack, command, 3);
++      if (!val_is_number(page)) goto arguments;
++      visible = val_number(ctx, page);
++    }
+     val path = val_array_get(ctx, stack, command, 1);
+     val data = val_array_get(ctx, stack, command, 2);
+     if (!val_is_string(path) || !val_is_string(data))
+@@ -76,6 +83,7 @@
+                 .path = val_string(ctx, stack, path),
+                 .data = val_string(ctx, stack, data),
+                 .length = val_string_length(ctx, stack, data),
++                .visible = visible,
+                 .base64 = strcmp(verb, "open-base64") == 0,
+             },
+ 
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -173,7 +173,7 @@
+   return need;
+ }
+ 
+-static bool advance_engine(fz_context *ctx, ui_state *ui)
++static bool advance_engine(fz_context *ctx, ui_state *ui, int visible)
+ {
+   bool need = need_advance(ctx, ui);
+   if (!need && ui->advancing)
+@@ -189,6 +189,9 @@
+   while (need)
+   {
+     if (!send(step, ui->eng, ctx, false))
++      break;
++
++    if (visible > 0 && send(page_count, ui->eng) >= visible)
+       break;
+ 
+     steps -= 1;
+@@ -966,7 +969,7 @@
+ static void interpret_command(struct persistent_state *ps,
+                               ui_state *ui,
+                               vstack *stack,
+-                              val command)
++                              val command, int *visible)
+ {
+   struct editor_command cmd;
+   if (!editor_parse(ps->ctx, stack, command, &cmd))
+@@ -975,6 +978,7 @@
+   switch (cmd.tag)
+   {
+     case EDIT_OPEN:
++      *visible = cmd.open.visible;
+       if (cmd.open.base64)
+       {
+         unsigned char *buf = malloc(cmd.open.length);
+@@ -1165,6 +1169,16 @@
+ 
+ /* Entry point */
+ 
++static void export_page(fz_context *ctx, ui_state *ui, int page, const char *path)
++{
++  fz_display_list *list = send(render_page, ui->eng, ctx, page);
++  fz_pixmap *pix = fz_new_pixmap_from_display_list(ctx, list,
++      fz_identity, fz_device_rgb(ctx), 0);
++  fz_save_pixmap_as_png(ctx, pix, path);
++  fz_drop_pixmap(ctx, pix);
++  fz_drop_display_list(ctx, list);
++}
++
+ bool texpresso_main(struct persistent_state *ps)
+ {
+   editor_set_protocol(ps->protocol);
+@@ -1290,6 +1304,8 @@
+   bool stdin_eof = 0;
+   int rerun_count = 0;
+   const char *export_dir = getenv("LEAF_EXPORT_DIR");
++  const char *initial_visible = getenv("LEAF_VISIBLE_PAGE");
++  int visible = initial_visible ? atoi(initial_visible) : 0;
+   int first_dirty = 0;
+   bool export_pending = true;
+ 
+@@ -1324,7 +1340,7 @@
+           for (int i = 0; i < n_cmds; i++)
+           {
+             val cmd = val_array_get(ps->ctx, cmd_stack, cmds, i);
+-            interpret_command(ps, ui, cmd_stack, cmd);
++            interpret_command(ps, ui, cmd_stack, cmd, &visible);
+             export_pending = true;
+           }
+         }
+@@ -1352,9 +1368,19 @@
+     // Process document
+     {
+       int before_page_count = send(page_count, ui->eng);
+-      bool advance = !ps->paused && advance_engine(ps->ctx, ui);
++      int target = export_dir && visible > first_dirty ? visible : 0;
++      bool advance = !ps->paused && advance_engine(ps->ctx, ui, target);
+       send(finish_convergence, ui->eng, ps->ctx);
+       int after_page_count = send(page_count, ui->eng);
++      if (export_dir && export_pending && visible > first_dirty && visible <= after_page_count)
++      {
++        char path[4096];
++        snprintf(path, sizeof(path), "%s/visible.png", export_dir);
++        export_page(ps->ctx, ui, visible - 1, path);
++        printf("[\"leaf-visible\",%d]\n", visible);
++        fflush(stdout);
++        visible = 0;
++      }
+       if (export_dir && export_pending && !ps->paused &&
+           send(get_status, ui->eng) == DOC_TERMINATED)
+       {
+@@ -1363,12 +1389,7 @@
+         {
+           char path[4096];
+           snprintf(path, sizeof(path), "%s/page-%d.png", export_dir, page + 1);
+-          fz_display_list *list = send(render_page, ui->eng, ps->ctx, page);
+-          fz_pixmap *pix = fz_new_pixmap_from_display_list(ps->ctx, list,
+-              fz_identity, fz_device_rgb(ps->ctx), 0);
+-          fz_save_pixmap_as_png(ps->ctx, pix, path);
+-          fz_drop_pixmap(ps->ctx, pix);
+-          fz_drop_display_list(ps->ctx, list);
++          export_page(ps->ctx, ui, page, path);
+         }
+         printf("[\"leaf-frame\",%d,%d]\n", first_dirty, after_page_count);
+         first_dirty = after_page_count;
