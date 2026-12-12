@@ -7,6 +7,8 @@ import { openClient } from "./e2e/browser.mjs";
 import { citations, formulas, syntaxError } from "./e2e/content.mjs";
 import { acceptance } from "./e2e/p3/accept.mjs";
 import { historyAcceptance } from "./e2e/p4/accept.mjs";
+import { git } from "./e2e/p4/steps.mjs";
+import { agentAcceptance } from "./e2e/p5/accept.mjs";
 import { checkNarrowPreview } from "./e2e/preview.mjs";
 import { crash, external } from "./e2e/recovery.mjs";
 import {
@@ -69,11 +71,14 @@ async function verify(browser, project, cache, results) {
 await mkdir(output, { recursive: true });
 const marker = join(output, "host-save-path");
 await rm(marker, { force: true });
-const project = await mkdtemp(join(output, "paper-")),
+const project = await mkdtemp(
+		join(process.env.LEAF_E2E_DIR ?? tmpdir(), "paper-"),
+	),
 	cache = await mkdtemp(join(tmpdir(), "leaf-cache-"));
 const results = { load: loadavg() };
 try {
 	await cp("fixtures/zh-thesis", project, { recursive: true });
+	git(project, "init", "-q");
 	await writeFile(join(project, "formulas.tex"), "");
 	const browser = await chromium.launch({
 		executablePath: "/usr/bin/chromium",
@@ -84,6 +89,7 @@ try {
 		results.passed = true;
 		await acceptance(browser);
 		await historyAcceptance(browser);
+		await agentAcceptance(browser);
 	} finally {
 		await browser.close();
 	}

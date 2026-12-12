@@ -7,6 +7,13 @@ if [ "${1:-} ${2:-}" = "just e2e-latency" ]; then
 fi
 if [ "${1:-} ${2:-}" = "just dev" ]; then
     port=${LEAF_PORT:-$((20000 + $(od -An -N2 -tu2 /dev/urandom) % 40000))}
-    exec docker compose run --build --rm -T -p "127.0.0.1:$port:$port" -e LEAF_PORT="$port" -e LEAF_HOST=0.0.0.0 dev "$@"
+    exec docker compose run --build --rm -T -p "127.0.0.1:$port:$port" -e LEAF_PORT="$port" -e LEAF_HOST=0.0.0.0 \
+        -e OPENROUTER_API_KEY dev "$@"
+fi
+if [ "${1:-} ${2:-}" = "just e2e" ]; then
+    paper=$(mktemp -d /tmp/leaf-p5-host-XXXXXX)
+    trap 'rmdir "$paper"' EXIT
+    docker compose run --build --rm -T -v "$paper:$paper" -e LEAF_E2E_DIR="$paper" dev "$@"
+    exit
 fi
 exec docker compose run --build --rm -T dev "$@"

@@ -331,42 +331,94 @@ type HistoryChange = { restored: true } | { entry: HistoryEntry } | { repository
 
 ## P5 Agent
 
-**目标**：用户可以带着框选内容和 agent 对话，所有修改以补丁形式审阅。
+**目标**
+
+用户带着 PDF 框选或编辑器选区与 Agent 对话，能逐项审阅、接受、拒绝和回滚修改，期间正常写作和预览。
 
 **范围**
-- 做：pi 集成；论文领域工具；补丁生成、解析、接受、拒绝；会话持久化；模型选择。
-- 不做：引用核验、错误修复等专项能力（P8）。
+
+- 集成 pi 预设模型清单、流式问答、五个论文工具、停止、会话恢复。补丁只由用户确认后写入，支持同会话全部接受、冲突检测、版本高亮和即时快照。
+- 只做验证期侧栏。正式视觉留到 R，附件上传留到 P7，引用核验和编译错误一键修复留到 P8。无任意文件工具、截图上传、密钥输入或自动接受。
 
 **交付**
 
 | 模块 | 内容 |
 |---|---|
-| `@leaf/agent` | `AgentSession`：封装 pi `Agent`；工具 `outline`、`read_blocks`、`search`、`propose_edit`、`compile_status`；pi 事件到 `AgentEvent` 的映射；系统提示词；会话读写 `.leaf/sessions/` |
-| `@leaf/server` | `PatchService`：补丁存储、锚点重新解析、冲突检测；接受时写入并触发快照 |
-| `@leaf/web` | 侧栏“Agent”标签：会话列表、消息流（流式文本、工具调用折叠显示）；输入框上方显示已附加的锚点卡片；从锚点检查器或编辑器选区“发送给 Agent”；补丁卡片（差异预览、接受、拒绝、全部接受）；补丁对应位置在编辑器中高亮 |
+| `@leaf/workspace-port` | 只依赖 protocol 的论文查询和提案接口 |
+| `@leaf/agent` | 精确锁定 pi-agent-core 和 pi-ai 1.10.0、AgentSession、outline、read_blocks、search、propose_edit、compile_status、事件映射、上下文预算、会话 JSONL |
+| `@leaf/protocol` | 品牌 ID、消息、用量、Patch、方法和通知的独立 schema |
+| `@leaf/server`、leaf-node、leaf-vcs | 端口实现、选区锚点绑定、PatchService、处理器、会话目录排除规则。复用 P3 定位与 P4 快照入口 |
+| `@leaf/web` | Agent 侧栏、模型及会话列表、流式 Markdown、块和文件链接、可折叠工具记录、停止、自动附加及右键固定选区、补丁差异与操作、编辑器高亮。只镜像服务端状态 |
+| 验收 | `scripts/e2e.mjs`、`out/p5/acceptance.json`、截图、性能与用量记录、`out/p5/report.md` |
 
 **协议增量**
-- → `agent.listSessions {}` / `agent.createSession { model? }`
-- → `agent.prompt { sessionId, text, anchors, images? }`
-- → `agent.abort { sessionId }`
-- → `agent.listModels {}`
-- → `patch.list { status? }` / `patch.accept { id }` / `patch.reject { id }`
-- ← `agent.event { sessionId, event: AgentEvent }`
-- ← `patch.changed { patch }`
+
+沿用 [领域模型](architecture.md#4-领域模型) 的 Anchor、TextRange、Patch 和 PatchView。SessionId、PatchId、RunId 均为有品牌的 UUID，时间为 Unix 毫秒，计数和版本为非负整数。模型按 provider 和 id 唯一定位，会话创建后固定。工具定义与并发规则见 [第 9 节](architecture.md#9-agent)。
+
+```ts
+type ModelRef = { provider: string; id: string };
+type Session = { id: SessionId; model: ModelRef; createdAt: number; running: boolean };
+type Tool = 'outline' | 'read_blocks' | 'search' | 'propose_edit' | 'compile_status';
+type Usage = { requests: number; input: number; output: number; cacheRead: number; cacheWrite: number };
+type Question = { text: string; anchors: Anchor[] };
+type AgentEvent =
+  | { type: 'start'; question: Question }
+  | { type: 'text'; delta: string }
+  | { type: 'tool-start'; callId: string; name: Tool }
+  | { type: 'tool-end'; callId: string; name: Tool; isError: boolean; summary: string }
+  | { type: 'patch'; patchId: PatchId }
+  | { type: 'error'; code: 'model_error' | 'session_io' | 'interrupted'; message: string }
+  | { type: 'end'; reason: 'completed' | 'aborted' | 'error'; usage: Usage };
+type Run = { runId: RunId; events: AgentEvent[] };
+type Review =
+  | { item: PatchView; outcome: 'conflicted' }
+  | { item: PatchView; outcome: 'accepted'; snapshotId: HistoryId }
+  | { item: PatchView; outcome: 'snapshot_failed'; snapshotError: string };
+```
+
+每个 Run 从 start 开始，按序包含问题、文本、工具与补丁引用。历史可合并相邻文本增量。生成失败先 error 再 end，停止以 aborted 结束。用量是本次提问所有模型请求之和，工具摘要最多 160 码元。补丁正文只经 patch 接口传输，当前状态由服务端确定。
+
+| → 请求 | 结果 | 领域错误 |
+|---|---|---|
+| `agent.listModels {}` | `{models: (ModelRef & {name:string})[]}`，仅列凭据可用的预设，无密钥为空 | 无 |
+| `agent.listSessions {}` | `{sessions:Session[]}`，新建在前 | session_io |
+| `agent.createSession {model:ModelRef}` | `{session:Session}`，仅接受有凭据的预设，路由由服务端绑定 | model_unavailable、session_io |
+| `agent.getSession {sessionId:SessionId}` | `{session:Session,seq:number,runs:Run[]}`，含未结束轮次 | session_not_found、session_io |
+| `agent.selection {path:FilePath,version:number,range:TextRange}` | `{anchors:Anchor[]}` | path_outside_project、file_unavailable、version_conflict、anchor_lost、selection_too_large |
+| `agent.locateBlock {id:BlockId}` | `{path:FilePath,version:number,range:TextRange} \| null`，未命中返回 null | file_unavailable、version_conflict |
+| `agent.prompt {sessionId:SessionId,text:string,anchors:Anchor[]}` | 登记后立即回 `{runId:RunId}`，不等模型。旧会话的预设或凭据缺失时仍能查看，发送返回 model_unavailable | session_not_found、session_busy、model_unavailable、path_outside_project、file_unavailable、version_conflict、anchor_lost、selection_too_large、session_io |
+| `agent.abort {sessionId:SessionId,runId:RunId}` | `{}`，已结束或不是当前轮则无操作 | session_not_found |
+| `patch.list {sessionId:SessionId,status?:Patch['status']}` | `{items:PatchView[]}`，按提案顺序 | session_not_found、session_io、version_conflict |
+| `patch.accept {id:PatchId}` | `Review` | 下列审阅错误 |
+| `patch.reject {id:PatchId}` | `{item:PatchView}` | patch_not_found、patch_closed、session_io |
+| `patch.acceptAll {sessionId:SessionId,ids:PatchId[]}` | `{results:Review[]}`，逐项返回接受或冲突 | session_not_found、下列审阅错误 |
+
+- 共同错误为 invalid_params 和 internal_error，沿用第 6 节 LeafError。问题去空白后非空，最多 4096 码元。无选区传空数组。最多 8 个锚点且展开后原文共 ≤4096 码元。空选区、空批次和重复 ID 无效。选区过大返回 selection_too_large。服务端隐藏底层认证和 IO 错误详情。
+- 文件链接复用项目清单。可编辑文件用 doc.open，其他文件使用带启动令牌的 `GET /file?path=<相对路径>`。常见位图原样查看，其他类型下载。未授权 403，越界、隐藏或已失效的路径 404。
+- 审阅错误为 patch_not_found（含跨会话 ID）、patch_closed、version_conflict、history_disabled、history_unavailable、session_io。批次先校验 ID 和状态。原文变化、定位丢失、提案重叠返回 conflicted 和具体 reason，不中止批次。成功写入的 Review 带 snapshotId，若快照失败则改带 snapshotError，保留 accepted 并停止批次。其他中途错误沿用 RPC 错误返回。已处理项通过 patch.changed 通知，客户端出错后用 patch.list 重新核对状态。
+- ← `agent.sessionChanged {session:Session}` 通知新建和运行状态。← `agent.event {sessionId:SessionId,runId:RunId,seq:number,event:AgentEvent}` 按会话递增，重连用 getSession 补齐。← `patch.changed {item:PatchView}` 通知提案、状态或位置变化。文档、预览与历史复用既有通知。
 
 **人工验收**
-1. 设置环境变量中的 API 密钥并启动，模型下拉框列出可用模型。
-2. 在 PDF 上框选一段，点“发送给 Agent”，输入“让这段更简洁”；回复流式出现，随后出现补丁卡片，差异只涉及框选的那段。
-3. 接受补丁，编辑器内容更新，预览随之刷新，历史中出现“agent”来源的快照。
-4. 让 agent 修改另一段，补丁生成后先手动改掉那段的原文，再点接受：补丁显示为冲突，不会写入。
-5. 问“第三章讲了什么”，agent 调用 `outline` 和 `read_blocks` 后回答，不产生补丁。
-6. 重启服务后，会话列表和历史消息仍在。
-7. 生成过程中点停止，生成中断，已产生的补丁保留。
+
+用仓库外的 zh-thesis 副本，根目录有独立 .git，历史已启用。真实模型在进程环境设置 pi 认可的密钥，自动验收由测试入口注入假模型。以下第 2、5 步分别统计用量。
+
+1. 设置 `OPENROUTER_API_KEY` 后启动服务，在历史侧栏创建「修改前」里程碑。打开 Agent 侧栏，模型列表只出现「DeepSeek V4.1 Flash · Pearl Research」，选它新建会话。该预设只走 Pearl Research，禁止回退。无密钥时列表为空并提示配置环境变量。预设已移除或缺少凭据的旧会话仍可查看，不能继续发送。
+2. 等第 10 页定位就绪，框选一个完整句子，检查输入框上的「当前选区」卡片。核对文件、行号和原文，右键框选结果选「添加到 Agent」固定，输入「让这段更简洁」。看到流式回复、可展开的工具记录和补丁差异。发送后选区卡片消失。打开对应源码，只高亮该句，接受前源码和预览不变。
+3. 点击接受，确认高亮消失、源码更新、预览刷新且历史出现 agent 快照。对比操作前的里程碑确认只改目标，在历史中恢复原段并核对编辑器和预览。
+4. 在项目文件标签下用鼠标或键盘选中一段源码，确认侧栏未切换。切到 Agent 标签，核对自动附加的当前选区，点击输入框后卡片仍在。右键选区选「添加到 Agent」，再选另一段，确认固定卡片保留并新增当前选区。用 × 移除后一张卡片，发送润色要求。提案出现后手动改掉目标原文，再点接受。卡片显示冲突原因，手动修改保留，无对应写入和快照。
+5. 新建会话，不附选区，问「第三章讲了什么」。展开调用记录，看到 outline 后按标题 ID 调用 read_blocks，回答涉及第三节「横向布点」和正文中的断面加权，没有补丁。
+6. 留一条待审提案，重启服务，重新打开项目并切换会话。问题、回复、工具记录和已接受、冲突、待审状态仍在，待审位置按当前文本重新高亮。
+7. 请求分两处修改，首张补丁出现且仍在生成时点停止。输出结束，首张卡片仍可审阅，同会话可继续提问。第二个浏览器标签也能看到停止，其他会话正常。
+8. 拒绝留下的待审补丁，确认显示已拒绝、操作和高亮消失，源码、预览和历史没有变化。刷新后仍为已拒绝。
+9. 在同一会话生成两条不同段落的待审提案，手工改掉第一处，再点全部接受。第一张显示冲突，第二张接受并刷新预览，历史只增加第二处的 agent 快照。
+10. 回到第 5 步，点击回答中的蓝色段落引用，确认编辑器打开对应文件并选中原文，PDF 同时跳转和高亮。点击行内代码形式的项目路径检查文件打开。检查流式 Markdown 的粗体、列表、代码和表格，失效引用仅显示文字和提示。
 
 **完成定义**
-- 使用假模型（通过 pi-ai 接口注入）测试完整流程：提问、工具调用、补丁生成、接受。
-- 事件映射有单元测试；协议中不出现 pi 的类型（类型检查保证）。
-- agent 工具无法读取项目根目录外的文件（测试覆盖路径越界）。
+
+- 用 pi-ai 假模型在真实服务中跑通提问、调用工具、提出补丁、接受、历史快照与预览刷新。覆盖停止、会话恢复、并发标签、重启中断、拒绝、重叠、部分冲突和版本竞争。
+- 事件映射有单测，协议独立类型检查且无 pi 类型。所有工具有参数、截断与续取测试。验证伪造块 ID、越界路径、符号链接无法读取根外文件，密钥不进入日志、协议或会话，项目回滚不覆盖会话。
+- zh-thesis 副本上断言系统提示词加五个工具声明（name、description、parameters 紧凑 JSON）≤3200 UTF-16 码元，outline 首次结果 ≤3600，第三节两个正文块与直接读标题 ID 的 read_blocks 结果各 ≤2400，同时验证命中所需标题和正文。检查长会话裁剪、工具配对和所有结果上限。报告第 2、5 步各次请求数、提示与工具结果长度，假模型估算不当作实测 token，真实验收补 input、output、cacheRead、cacheWrite。
+- 保留 P2 CI 同口径 20% 线及低配预览总 PSS ≤1.5 GB。测速前查 docker ps 并记录负载，独占 Leaf 窗口，在假模型持续生成时常规档跑一轮 300 键，记录延迟和交付。干净 Docker 项目跑通 setup、lint、test、e2e，含 P2–P4 回归和上述步骤。
 
 ---
 
@@ -495,6 +547,7 @@ type HistoryChange = { restored: true } | { entry: HistoryEntry } | { repository
 
 ## 待办（未排期）
 
+- 官方订阅登录。接入 pi OAuth，支持 Anthropic Claude Pro/Max、OpenAI ChatGPT 订阅、GitHub Copilot 和 OpenRouter OAuth。需要登录界面、项目外可挂载进 Docker 的持久化 CredentialStore，以及回调或手动粘贴授权码。Google AI Ultra 需自备经 Google 批准的 OAuth 客户端，不在 pi 默认内置提供方中。
 - 模拟审稿人：按目标期刊标准生成批注，批注挂在块上，可逐条交给 agent。
 - 导出 Word（pandoc），中英文都支持。
 - latexdiff 修订稿：两个里程碑之间生成带修订标记的 PDF。

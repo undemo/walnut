@@ -1,6 +1,5 @@
 import type { NativeLocator } from "@leaf/native";
 import {
-	block,
 	filePath,
 	LeafError,
 	type Params,
@@ -34,12 +33,8 @@ export class SyncService {
 		this.preview = preview;
 		this.log = log;
 	}
-	async blocks(p: Params<"doc.blocks">) {
-		this.ws.blocks.check(p.path, p.version);
-		const index = await this.ws.blocks.current();
-		const blocks = z.array(block).parse(await index.blocks(p.path));
-		this.ws.blocks.check(p.path, p.version);
-		return { version: p.version, blocks };
+	blocks(p: Params<"doc.blocks">) {
+		return this.ws.blocks.list(p.path, p.version);
 	}
 	async forward(p: Params<"sync.forward">) {
 		const { blocks } = await this.blocks(p);

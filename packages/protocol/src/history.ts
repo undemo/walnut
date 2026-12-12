@@ -12,7 +12,9 @@ export const historyPath = z.union([
 		.startsWith(".leaf/")
 		.refine(
 			(p) =>
-				!p.startsWith(".leaf/cache/") && filePath.safeParse(p.slice(6)).success,
+				!p.startsWith(".leaf/cache/") &&
+				!/^\.leaf\/sessions(?:\/|$)/.test(p) &&
+				filePath.safeParse(p.slice(6)).success,
 		),
 ]);
 export const repository = z.object({

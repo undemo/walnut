@@ -1,0 +1,208 @@
+import { randomUUID } from "node:crypto";
+import { Agent } from "@earendil-works/pi-agent-core";
+import type { Message, Models } from "@earendil-works/pi-ai";
+import {
+	type AgentEvent,
+	appendEvent,
+	LeafError,
+	type Patch,
+	type Payload,
+	type Question,
+	type Run,
+	runId,
+	type Session,
+	sessionId,
+} from "@leaf/protocol";
+import type { SelectionTarget, WorkspacePort } from "@leaf/workspace-port";
+import { systemPrompt, transformContext, userPrompt } from "./context.ts";
+import { EventMapper, replay } from "./events.ts";
+import { type Entry, Journal, persisted } from "./journal.ts";
+import { availableModel } from "./models.ts";
+import { paperTools } from "./tools.ts";
+
+type Publish = (notice: Payload<"agent.event">) => void;
+type Runtime = { models: Models; publish: Publish };
+
+function interrupted(): AgentEvent[] {
+	return [
+		{ type: "error", code: "interrupted", message: "服务重启，生成已中断" },
+		{ type: "end", reason: "error", usage: new EventMapper().usage },
+	];
+}
+
+/** Per-session run lifecycle. pi owns model and tool execution. */
+export class AgentSession {
+	private readonly journal: Journal;
+	private readonly runtime: Runtime;
+	private readonly messages: Message[] = [];
+	private readonly runs: Run[] = [];
+	private seq = 0;
+	private busy = false;
+	private active: Agent | undefined;
+	private pending = Promise.resolve();
+	private readonly proposals = new Map<Patch["id"], Patch>();
+	get patches(): ReadonlyMap<Patch["id"], Patch> {
+		return this.proposals;
+	}
+
+	private constructor(journal: Journal, runtime: Runtime) {
+		this.journal = journal;
+		this.runtime = runtime;
+	}
+	static async create(root: string, model: Session["model"], runtime: Runtime) {
+		await availableModel(runtime.models, model);
+		const header = {
+			id: sessionId.parse(randomUUID()),
+			createdAt: Date.now(),
+			running: false,
+			model,
+		};
+		return new AgentSession(await Journal.create(root, header), runtime);
+	}
+	static async load(root: string, runtime: Runtime) {
+		return (await Journal.load(root)).map(({ journal, entries }) => {
+			const session = new AgentSession(journal, runtime);
+			session.restore(entries);
+			return session;
+		});
+	}
+	private restore(entries: Entry[]) {
+		let current: Run | undefined;
+		const messages: Message[] = [];
+		for (const item of entries) {
+			if (item.type === "patch") {
+				if (item.patch.sessionId !== this.session.id)
+					throw new LeafError("session_io", "补丁会话不符");
+				this.proposals.set(item.patch.id, item.patch);
+			} else if (item.type === "start") {
+				if (current) current.events.push(...interrupted());
+				current = {
+					runId: item.runId,
+					events: [{ type: "start", question: item.question }],
+				};
+				this.runs.push(current);
+				messages.length = 0;
+			} else if (current && item.type === "message") {
+				messages.push(item.message);
+				for (const event of replay(item.message))
+					current.events = appendEvent(current.events, event);
+			} else if (current && item.type === "finish") {
+				current.events.push(...item.events);
+				const end = item.events.at(-1);
+				if (end?.type === "end" && end.reason === "completed")
+					this.messages.push(...messages);
+				current = undefined;
+			}
+		}
+		if (current) current.events.push(...interrupted());
+	}
+	get session(): Session {
+		return { ...this.journal.session, running: this.busy };
+	}
+	snapshot() {
+		return { session: this.session, seq: this.seq, runs: this.runs };
+	}
+
+	async record(patch: Patch) {
+		if (patch.sessionId !== this.session.id)
+			throw new LeafError("session_io", "补丁会话不符");
+		await this.journal.append({ type: "patch", patch });
+		this.proposals.set(patch.id, patch);
+	}
+	async prompt(
+		text: string,
+		selections: SelectionTarget[],
+		port: WorkspacePort,
+	) {
+		if (this.busy) throw new LeafError("session_busy", "本会话正在生成");
+		this.busy = true;
+		try {
+			const { models } = this.runtime;
+			const { id } = this.session;
+			const model = await availableModel(models, this.session.model);
+			const agent = new Agent({
+				initialState: {
+					model,
+					systemPrompt,
+					tools: paperTools(port, selections),
+					messages: this.messages,
+				},
+				streamFn: (m, c, o) =>
+					models.streamSimple(m, c, { ...o, cacheRetention: "short" }),
+				sessionId: id,
+				transformContext,
+				toolExecution: "sequential",
+			});
+			const question: Question = {
+				text,
+				anchors: selections.map((s) => s.anchor),
+			};
+			const run: Run = { runId: runId.parse(randomUUID()), events: [] };
+			await this.journal.append({ type: "start", runId: run.runId, question });
+			this.runs.push(run);
+			this.active = agent;
+			this.emit(run, { type: "start", question });
+			this.pending = this.generate(agent, run, userPrompt(text, selections));
+			return run.runId;
+		} catch (e) {
+			this.busy = false;
+			throw e;
+		}
+	}
+	private emit(run: Run, event: AgentEvent) {
+		run.events = appendEvent(run.events, event);
+		this.runtime.publish({
+			sessionId: this.session.id,
+			runId: run.runId,
+			seq: ++this.seq,
+			event,
+		});
+	}
+	private async generate(agent: Agent, run: Run, input: string) {
+		const mapper = new EventMapper();
+		const messages: Message[] = [];
+		const emit = (e: AgentEvent) => this.emit(run, e);
+		const unsubscribe = agent.subscribe((e) =>
+			mapper.handle(e, emit, async (m) => {
+				const message = persisted(m);
+				await this.journal.append({ type: "message", message });
+				messages.push(message);
+			}),
+		);
+		try {
+			await agent.prompt(input);
+		} catch {
+			mapper.reason = "error";
+		} finally {
+			unsubscribe();
+		}
+		const events: AgentEvent[] = [];
+		if (mapper.reason === "error")
+			events.push({
+				type: "error",
+				code: "model_error",
+				message: "模型生成失败或超出限制",
+			});
+		events.push({ type: "end", reason: mapper.reason, usage: mapper.usage });
+		try {
+			await this.journal.append({ type: "finish", events });
+			if (mapper.reason === "completed") this.messages.push(...messages);
+		} catch {
+			events.length = 0;
+			events.push(
+				{ type: "error", code: "session_io", message: "会话未保存" },
+				{ type: "end", reason: "error", usage: mapper.usage },
+			);
+		}
+		this.active = undefined;
+		this.busy = false;
+		for (const e of events) emit(e);
+	}
+	abort(id: Run["runId"]) {
+		if (this.runs.at(-1)?.runId === id) this.active?.abort();
+	}
+	async waitForIdle() {
+		await this.active?.waitForIdle();
+		await this.pending;
+	}
+}

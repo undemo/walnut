@@ -5,6 +5,7 @@ import {
 	type NativeFileWrite,
 } from "@leaf/native";
 import {
+	block,
 	type FilePath,
 	filePath,
 	LeafError,
@@ -152,6 +153,13 @@ export class Blocks {
 	}
 	has(path: FilePath) {
 		return this.versions.has(path);
+	}
+	async list(path: FilePath, version: number) {
+		this.check(path, version);
+		const index = await this.current();
+		const blocks = block.array().parse(await index.blocks(path));
+		this.check(path, version);
+		return { version, blocks };
 	}
 	check(path: FilePath, version: number) {
 		if (!this.has(path))

@@ -8,6 +8,7 @@ import type {
 	Selection,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
+import { AgentView } from "./agent-view.ts";
 import { DocumentSession } from "./document.ts";
 import { HistoryView } from "./history-view.ts";
 import { Locations } from "./locations.ts";
@@ -60,8 +61,16 @@ export class WorkspaceView {
 		);
 	}
 	readonly history: HistoryView;
+	readonly agent: AgentView;
+	async settle() {
+		for (const path of this.dirty) {
+			const doc = await this.sessions.get(path)?.ready;
+			await doc?.settle();
+		}
+	}
 	constructor(readonly rpc: RpcClient) {
 		this.history = new HistoryView(rpc);
+		this.agent = new AgentView(this);
 	}
 	note(message: string) {
 		this.store.setState((s) => ({ log: [message, ...s.log].slice(0, 80) }));

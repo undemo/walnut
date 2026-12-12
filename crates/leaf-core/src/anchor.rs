@@ -31,6 +31,20 @@ pub fn capture(text: &str, block: &Block, range: Option<TextRange>) -> Option<An
         suffix: text[r.to..].chars().take(32).collect(),
     })
 }
+/// Capture each nonempty intersection with the selected source.
+#[must_use]
+pub fn selection(text: &str, blocks: &[Block], range: TextRange) -> Vec<Anchor> {
+    blocks
+        .iter()
+        .filter_map(|block| {
+            let selected = TextRange {
+                from: range.from.max(block.range.from),
+                to: range.to.min(block.range.to),
+            };
+            capture(text, block, Some(selected))
+        })
+        .collect()
+}
 fn score(text: &str, r: TextRange, anchor: &Anchor) -> usize {
     text[..r.from]
         .chars()

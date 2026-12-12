@@ -169,7 +169,7 @@ async function projectChanges(page, id, root) {
 	await checkFiles(page, ["figures/profile.png", "new.txt", "old.txt", other]);
 	await page
 		.locator("nav")
-		.screenshot({ path: "out/p4/review/project.png", scale: "css" });
+		.screenshot({ path: "out/p5/p4/review/project.png", scale: "css" });
 }
 
 export async function project(ctx, id) {
@@ -178,7 +178,7 @@ export async function project(ctx, id) {
 		added = join(root, "new.txt"),
 		old = join(root, "old.txt");
 	const original = await readFile(image);
-	const newer = await readFile("out/p4/01-setup.png");
+	const newer = await readFile("out/p5/p4/01-setup.png");
 	await writeFile(added, "新文件");
 	await writeFile(image, newer);
 	await rm(old);
@@ -241,7 +241,7 @@ export async function disconnected({ second, gate }) {
 	await second
 		.locator(".pane-title")
 		.first()
-		.screenshot({ path: "out/p4/review/save-error.png", scale: "css" });
+		.screenshot({ path: "out/p5/p4/review/save-error.png", scale: "css" });
 	return error.innerText();
 }
 

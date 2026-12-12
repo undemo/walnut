@@ -1,6 +1,7 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { git } from "../p4/steps.mjs";
 import { chapter } from "../session.mjs";
 import {
 	adjacent,
@@ -64,7 +65,9 @@ export async function acceptance(browser) {
 	const result = { steps, passed: false };
 	try {
 		await cp("fixtures/zh-thesis", zh, { recursive: true });
+		git(zh, "init", "-q");
 		await cp("fixtures/en-ieee", en, { recursive: true });
+		git(en, "init", "-q");
 		const source = await readFile(join(zh, chapter), "utf8");
 		await first(browser, zh, source, steps);
 		const cold = await session(browser, zh);
@@ -75,6 +78,7 @@ export async function acceptance(browser) {
 		}
 		await rm(zh, { recursive: true, force: true });
 		await cp("fixtures/zh-thesis", zh, { recursive: true });
+		git(zh, "init", "-q");
 		await liveSteps(browser, zh, source, steps);
 		steps[1].en = [];
 		for (const scale of [1, 2, 3])
@@ -82,7 +86,7 @@ export async function acceptance(browser) {
 		result.passed = Object.keys(steps).length === 8;
 	} finally {
 		await writeFile(
-			"out/p4/p3/acceptance.json",
+			"out/p5/p3/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await rm(dir, { recursive: true, force: true });

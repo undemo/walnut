@@ -134,7 +134,7 @@ async function browserContext(browser) {
 }
 
 export async function historyAcceptance(browser) {
-	await mkdir("out/p4/review", { recursive: true });
+	await mkdir("out/p5/p4/review", { recursive: true });
 	const root = await mkdtemp("/tmp/leaf-p4-browser-");
 	await cp("fixtures/zh-thesis", root, { recursive: true });
 	await writeFile(join(root, "old.txt"), "旧文件");
@@ -162,7 +162,10 @@ export async function historyAcceptance(browser) {
 		}
 		throw e;
 	} finally {
-		await writeFile("out/p4/acceptance.json", JSON.stringify(result, null, 2));
+		await writeFile(
+			"out/p5/p4/acceptance.json",
+			JSON.stringify(result, null, 2),
+		);
 		await context.close();
 		await server.close();
 		await rm(root, { recursive: true, force: true });

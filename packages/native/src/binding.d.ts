@@ -74,6 +74,7 @@ export declare class NativeBlocks {
 		save?: Array<string> | undefined | null,
 	): Promise<void>;
 	blocks(path: string): Promise<unknown>;
+	selection(path: string, from: number, to: number): Promise<unknown>;
 	resolve(input: unknown): Promise<unknown>;
 	line(path: string, line: number): Promise<unknown>;
 }

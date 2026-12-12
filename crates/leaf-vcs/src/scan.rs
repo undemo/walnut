@@ -52,6 +52,8 @@ pub(crate) fn managed(path: &str) -> bool {
     path == ".gitignore"
         || visible
             && !path.starts_with(".leaf/cache/")
+            && path != ".leaf/sessions"
+            && !path.starts_with(".leaf/sessions/")
             && path != "main.pdf"
             && (path.starts_with(".leaf/")
                 || !RULES

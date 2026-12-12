@@ -3,8 +3,14 @@ import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
 
-const web = resolve("packages/web");
+const allowed = {
+	web: ["@leaf/protocol"],
+	protocol: [],
+	"workspace-port": ["@leaf/protocol"],
+	agent: ["@leaf/protocol", "@leaf/workspace-port"],
+};
 function checkImport(id, file) {
+	const from = relative(resolve("packages"), file).split("/")[0];
 	const resolved = ts.resolveModuleName(
 		id,
 		file,
@@ -13,16 +19,13 @@ function checkImport(id, file) {
 	).resolvedModule?.resolvedFileName;
 	const path =
 		resolved && relative(resolve("packages"), realpathSync(resolved));
-	if (
-		(id.startsWith("@leaf/") && id !== "@leaf/protocol") ||
-		(path &&
-			!path.startsWith("..") &&
-			!path.startsWith("web/") &&
-			id !== "@leaf/protocol")
-	) {
-		throw new Error(
-			`${relative(".", file)} imports ${id}; @leaf/web may only import @leaf/protocol`,
-		);
+	const internal =
+		id.startsWith("@leaf/") ||
+		(path && !path.startsWith("..") && !path.startsWith(`${from}/`));
+	const pi =
+		id.startsWith("@earendil-works/") || path?.includes("/@earendil-works/");
+	if ((internal && !allowed[from].includes(id)) || (pi && from !== "agent")) {
+		throw new Error(`${relative(".", file)} cannot import ${id}`);
 	}
 }
 function inspect(file) {
@@ -57,17 +60,20 @@ function files(dir) {
 		else if (/\.[cm]?[tj]sx?$/.test(file)) inspect(file);
 	}
 }
-const manifest = JSON.parse(readFileSync(resolve(web, "package.json"), "utf8"));
-for (const field of [
-	"dependencies",
-	"devDependencies",
-	"peerDependencies",
-	"optionalDependencies",
-])
-	for (const id of Object.keys(manifest[field] ?? {}))
-		checkImport(id, resolve(web, "package.json"));
-files(web);
-console.log("@leaf/web dependency boundary passed");
+for (const name of Object.keys(allowed)) {
+	const dir = resolve("packages", name);
+	const file = resolve(dir, "package.json");
+	const manifest = JSON.parse(readFileSync(file, "utf8"));
+	for (const field of [
+		"dependencies",
+		"devDependencies",
+		"peerDependencies",
+		"optionalDependencies",
+	])
+		for (const id of Object.keys(manifest[field] ?? {})) checkImport(id, file);
+	files(dir);
+	console.log(`@leaf/${name} dependency boundary passed`);
+}
 
 const metadata = JSON.parse(
 	execFileSync(

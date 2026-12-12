@@ -4,12 +4,14 @@ import { createServer, type Server } from "node:http";
 import { defineHandlers, type Notice, type Payload } from "@leaf/protocol";
 import { type Logger, pino } from "pino";
 import { WebSocket, WebSocketServer } from "ws";
+import { agentHandlers } from "./handlers/agent.ts";
 import { docHandlers } from "./handlers/doc.ts";
 import { fsHandlers } from "./handlers/fs.ts";
 import { historyHandlers } from "./handlers/history.ts";
 import { previewHandlers } from "./handlers/preview.ts";
 import { projectHandlers } from "./handlers/project.ts";
 import { syncHandlers } from "./handlers/sync.ts";
+import { AgentService, type Catalog } from "./services/agent.ts";
 import { nativeEngines } from "./services/engines.ts";
 import { HistoryService } from "./services/history.ts";
 import { PreviewService } from "./services/preview.ts";
@@ -25,18 +27,18 @@ export async function serve(
 	host = "127.0.0.1",
 	previewDelay?: number,
 	idleDelay?: number,
+	models?: Catalog,
 ) {
 	const log = pino(),
 		workspace = new Workspace(root),
 		ws = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
 	void workspace.blocks;
-	const { preview, history } = attachWorkspace(workspace, ws, log, {
-		previewDelay,
-		idleDelay,
-	});
+	const options = { previewDelay, idleDelay, models };
+	const services = attachWorkspace(workspace, ws, log, options);
+	const { preview, history, agent } = services;
 	const access = { token: randomBytes(32).toString("hex"), origin: "" };
-	const server = createServer(httpHandler(access, preview, log));
-	const connect = connection(workspace, preview, history, log);
+	const server = createServer(httpHandler(access, preview, log, workspace));
+	const connect = connection(workspace, preview, history, agent, log);
 	attachRpc(server, ws, access, connect, log);
 	server.listen(port, host);
 	await once(server, "listening");
@@ -49,6 +51,7 @@ export async function serve(
 		close: async () => {
 			for (const client of ws.clients) client.terminate();
 			ws.close();
+			await agent.close();
 			await history.close();
 			await workspace.close();
 			server.close();
@@ -61,6 +64,7 @@ function connection(
 	workspace: Workspace,
 	preview: PreviewService,
 	history: HistoryService,
+	agent: AgentService,
 	log: Logger,
 ) {
 	const sync = new SyncService(workspace, preview, log);
@@ -70,6 +74,7 @@ function connection(
 		return dispatcher(
 			defineHandlers({
 				...projectHandlers(workspace, history),
+				...agentHandlers(agent, workspace),
 				...historyHandlers(history),
 				...docHandlers(workspace),
 				...syncHandlers(sync, workspace),
@@ -84,20 +89,46 @@ function attachWorkspace(
 	workspace: Workspace,
 	ws: WebSocketServer,
 	log: Logger,
-	delays: { previewDelay: number | undefined; idleDelay: number | undefined },
+	options: {
+		previewDelay: number | undefined;
+		idleDelay: number | undefined;
+		models: Catalog | undefined;
+	},
 ) {
-	const broadcast = <K extends Notice>(method: K, params: Payload<K>) => {
-		const msg = JSON.stringify({ jsonrpc: "2.0", method, params });
-		for (const client of ws.clients)
-			if (client.readyState === WebSocket.OPEN) client.send(msg);
-	};
+	const { previewDelay, idleDelay, models } = options;
+	const broadcast = broadcaster(ws);
 	const preview = new PreviewService(
 		workspace,
 		nativeEngines,
 		log,
-		(value) => broadcast("preview.frame", value),
-		delays.previewDelay,
+		(v) => broadcast("preview.frame", v),
+		previewDelay,
 	);
+	wireWorkspace(workspace, broadcast, log);
+	const changed = (v: Payload<"history.changed">) =>
+		broadcast("history.changed", v);
+	const history = new HistoryService(workspace, changed, idleDelay, log);
+	const agent = new AgentService(
+		workspace,
+		preview,
+		history,
+		broadcast,
+		models,
+	);
+	return { preview, history, agent };
+}
+function broadcaster(ws: WebSocketServer) {
+	return <K extends Notice>(method: K, params: Payload<K>) => {
+		const msg = JSON.stringify({ jsonrpc: "2.0", method, params });
+		for (const client of ws.clients)
+			if (client.readyState === WebSocket.OPEN) client.send(msg);
+	};
+}
+function wireWorkspace(
+	workspace: Workspace,
+	broadcast: ReturnType<typeof broadcaster>,
+	log: Logger,
+) {
 	workspace.on("change", (v) => {
 		const { path, origin, version } = v;
 		log.info({ traceId: randomUUID(), path, origin, version }, "doc.updates");
@@ -110,11 +141,6 @@ function attachWorkspace(
 	workspace.on("fault", (err) =>
 		log.error({ traceId: randomUUID(), err }, "workspace"),
 	);
-
-	const changed = (value: Payload<"history.changed">) =>
-		broadcast("history.changed", value);
-	const history = new HistoryService(workspace, changed, delays.idleDelay, log);
-	return { preview, history };
 }
 function attachRpc(
 	server: Server,

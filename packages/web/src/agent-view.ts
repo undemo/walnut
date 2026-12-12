@@ -1,0 +1,237 @@
+import {
+	appendEvent,
+	type Patch,
+	type PatchView,
+	type Payload,
+	type Result,
+	type RpcClient,
+	type Run,
+	type Session,
+} from "@leaf/protocol";
+import { createStore } from "zustand/vanilla";
+import { AgentSelections } from "./agent-selections.ts";
+import type { WorkspaceView } from "./store.ts";
+
+type Model = Result<"agent.listModels">["models"][number];
+type Id = Session["id"];
+type State = {
+	active: boolean;
+	sessions: Session[];
+	models: Model[];
+	id: Id | null;
+	runs: Run[];
+	items: PatchView[];
+
+	draft: string;
+	error: string;
+	busy: boolean;
+	loading: boolean;
+};
+
+function updateRun(runs: Run[], { event, runId }: Payload<"agent.event">) {
+	const last = runs.at(-1);
+	if (last?.runId !== runId) return [...runs, { runId, events: [event] }];
+	return [
+		...runs.slice(0, -1),
+		{ runId, events: appendEvent(last.events, event) },
+	];
+}
+
+/** Mirror one selected session, independent of the editor and preview render cycles. */
+export class AgentView {
+	readonly state = createStore<State>(() => ({
+		active: false,
+		sessions: [],
+		models: [],
+		id: null,
+		runs: [],
+		items: [],
+
+		draft: "",
+		error: "",
+		busy: false,
+		loading: false,
+	}));
+	private readonly rpc: RpcClient;
+	readonly ws: WorkspaceView;
+	readonly selections: AgentSelections;
+	private seq = 0;
+	private request = 0;
+	private pending: Payload<"agent.event">[] | undefined;
+	constructor(ws: WorkspaceView) {
+		this.ws = ws;
+		this.selections = new AgentSelections(ws.rpc);
+		this.rpc = ws.rpc;
+		this.rpc.on("agent.sessionChanged", ({ session }) =>
+			this.state.setState((s) => ({
+				sessions: [
+					session,
+					...s.sessions.filter((v) => v.id !== session.id),
+				].sort((a, b) => b.createdAt - a.createdAt),
+			})),
+		);
+		this.rpc.on("patch.changed", ({ item }) => {
+			const { items, id } = this.state.getState();
+			if (item.patch.sessionId !== id) return;
+			const index = items.findIndex((i) => i.patch.id === item.patch.id);
+			this.state.setState({
+				items: index < 0 ? [...items, item] : items.with(index, item),
+			});
+		});
+		this.rpc.on("agent.event", this.event);
+	}
+	private event = (notice: Payload<"agent.event">) => {
+		const { id, runs } = this.state.getState();
+		if (notice.sessionId !== id) return;
+		if (this.pending) {
+			this.pending.push(notice);
+			return;
+		}
+		if (notice.seq <= this.seq) return;
+		this.seq = notice.seq;
+		this.state.setState({ runs: updateRun(runs, notice) });
+	};
+	private fail = (err: unknown) =>
+		this.state.setState({
+			error: err instanceof Error ? err.message : String(err),
+		});
+	private async action(fn: () => Promise<void>) {
+		this.state.setState({ busy: true, error: "" });
+		try {
+			await fn();
+		} catch (e) {
+			this.fail(e);
+		} finally {
+			this.state.setState({ busy: false });
+		}
+	}
+	show(active: boolean) {
+		if (this.state.getState().active === active) return;
+		this.state.setState({ active });
+		if (!active) return;
+		this.ws.history.show(false);
+		void this.refresh().catch(this.fail);
+	}
+	private async refresh() {
+		const [{ models }, { sessions }] = await Promise.all([
+			this.rpc.call("agent.listModels", {}),
+			this.rpc.call("agent.listSessions", {}),
+		]);
+		this.state.setState({ models, sessions });
+		const selected = this.state.getState().id ?? sessions[0]?.id;
+		if (selected) await this.load(selected);
+	}
+	private async load(sessionId: Id) {
+		const ticket = ++this.request;
+		this.pending = [];
+		this.state.setState({
+			id: sessionId,
+			runs: [],
+			items: [],
+			loading: true,
+			error: "",
+		});
+		try {
+			const { runs, seq } = await this.rpc.call("agent.getSession", {
+				sessionId,
+			});
+			if (ticket !== this.request) return;
+			this.seq = seq;
+			this.state.setState({ runs });
+			const pending = this.pending;
+			this.pending = undefined;
+			for (const e of pending) this.event(e);
+			await this.reloadPatches(sessionId);
+		} finally {
+			if (ticket === this.request) {
+				this.pending = undefined;
+				this.state.setState({ loading: false });
+			}
+		}
+	}
+	private async reloadPatches(sessionId: Id) {
+		const { items } = await this.rpc.call("patch.list", { sessionId });
+		if (sessionId === this.state.getState().id) this.state.setState({ items });
+	}
+	select(id: Id) {
+		void this.load(id).catch(this.fail);
+	}
+	private async create(model: Model) {
+		const { session } = await this.rpc.call("agent.createSession", {
+			model: { id: model.id, provider: model.provider },
+		});
+		await this.load(session.id);
+		return session.id;
+	}
+	newSession(model: Model) {
+		void this.action(async () => {
+			await this.create(model);
+		});
+	}
+	send(model: Model | undefined) {
+		const { draft, id } = this.state.getState();
+		const { cards, busy } = this.selections.state.getState();
+		if (busy) return;
+		const anchors = cards.flatMap((c) => c.anchors);
+		void this.action(async () => {
+			const sessionId = id ?? (model && (await this.create(model)));
+			if (!sessionId) return;
+			await this.rpc.call("agent.prompt", { sessionId, text: draft, anchors });
+			this.state.setState({ draft: "" });
+			this.selections.remove(cards);
+		});
+	}
+	stop() {
+		const { id, runs } = this.state.getState();
+		const last = runs.at(-1);
+		if (id && last)
+			void this.rpc
+				.call("agent.abort", { sessionId: id, runId: last.runId })
+				.catch(this.fail);
+	}
+	review(...[action, id]: ["accept" | "reject", Patch["id"]] | ["acceptAll"]) {
+		const { items, id: sessionId } = this.state.getState();
+		if (!sessionId) return;
+		void this.action(async () => {
+			try {
+				if (action === "reject") {
+					await this.rpc.call("patch.reject", { id });
+					return;
+				}
+				await this.ws.settle();
+				const ids = items
+					.filter((i) => i.patch.status === "proposed")
+					.map((i) => i.patch.id);
+				const reviews =
+					action === "acceptAll"
+						? (await this.rpc.call("patch.acceptAll", { sessionId, ids }))
+								.results
+						: [await this.rpc.call("patch.accept", { id })];
+				for (const r of reviews)
+					if (r.outcome === "snapshot_failed") this.fail(r.snapshotError);
+			} catch (e) {
+				await this.reloadPatches(sessionId);
+				throw e;
+			}
+		});
+	}
+	reveal(patch: Patch) {
+		void this.action(async () => {
+			const target = await this.rpc.call("sync.resolveAnchor", {
+				anchor: patch.anchor,
+			});
+			const loc =
+				target.status === "resolved"
+					? target
+					: await this.rpc.call("agent.locateBlock", {
+							id: patch.anchor.blockId,
+						});
+			if (loc) this.ws.locations.show(loc, true);
+			else if (
+				this.ws.store.getState().files.some((f) => f.path === patch.anchor.path)
+			)
+				await this.ws.open(patch.anchor.path);
+			else this.fail("引用文件已移除");
+		});
+	}
+}

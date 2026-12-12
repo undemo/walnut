@@ -1,0 +1,266 @@
+import { randomUUID } from "node:crypto";
+import {
+	mkdir,
+	mkdtemp,
+	readFile,
+	rm,
+	symlink,
+	writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+	createModels,
+	fauxAssistantMessage,
+	fauxProvider,
+	fauxText,
+	fauxThinking,
+	fauxToolCall,
+} from "@earendil-works/pi-ai";
+import {
+	type AgentEvent,
+	agentEvent,
+	blockId,
+	filePath,
+	patchId,
+	runId,
+} from "@leaf/protocol";
+import type { WorkspacePort } from "@leaf/workspace-port";
+import { afterEach, expect, test } from "vitest";
+import { AgentSession, listModels } from "./index.ts";
+
+const anchor = {
+	path: filePath.parse("paper.tex"),
+	blockId: blockId.parse("b_00000000000000000000000001"),
+	quote: "这是原文",
+	prefix: "前文",
+	suffix: "后文",
+};
+const selection = { anchor, before: anchor.quote };
+const roots: string[] = [];
+afterEach(async () => {
+	for (const path of roots.splice(0))
+		await rm(path, { recursive: true, force: true });
+});
+
+function workspace(session: AgentSession): WorkspacePort {
+	return {
+		blocks: async () => [],
+		current: () => null,
+		async propose(target, { after }) {
+			if (!("anchor" in target)) throw new Error("expected selected span");
+			const id = patchId.parse(randomUUID());
+			await session.record({
+				id,
+				sessionId: session.session.id,
+				createdAt: Date.now(),
+				origin: "agent",
+				...target,
+				after,
+				status: "proposed",
+			});
+			return id;
+		},
+	};
+}
+
+async function setup(onEvent?: (event: AgentEvent) => void) {
+	const root = await mkdtemp(join(tmpdir(), "leaf-p5-"));
+	roots.push(root);
+	const models = createModels();
+	const faux = fauxProvider({ tokenSize: { min: 1, max: 1 } });
+	models.setProvider(faux.provider);
+	const events: AgentEvent[] = [];
+	const runtime = {
+		models,
+		publish: ({ event }: { event: AgentEvent }) => {
+			events.push(agentEvent.parse(event));
+			onEvent?.(event);
+		},
+	};
+	const { provider, id } = faux.getModel();
+	const session = await AgentSession.create(root, { provider, id }, runtime);
+	const port = workspace(session);
+	const dir = join(root, ".leaf/sessions");
+	return {
+		root,
+		faux,
+		events,
+		runtime,
+		session,
+		port,
+		dir,
+		path: join(dir, `${session.session.id}.jsonl`),
+	};
+}
+const proposal = () =>
+	fauxAssistantMessage(
+		fauxToolCall("propose_edit", { selection: 1, after: "原文" }),
+		{ stopReason: "toolUse" },
+	);
+
+test("pi runs tools, streams text and restores the transcript and patch after restart", async () => {
+	const { root, faux, events, runtime, session, port, dir, path } =
+		await setup();
+	expect(await listModels(runtime.models)).toMatchObject([
+		{ id: faux.getModel().id },
+	]);
+	faux.setResponses([
+		proposal(),
+		fauxAssistantMessage([
+			fauxThinking("隐藏推理"),
+			fauxText("已提议修改，请在卡片中审阅。"),
+		]),
+	]);
+	await session.prompt("精简", [selection], port);
+	await session.waitForIdle();
+	expect(events.at(-1)).toMatchObject({
+		type: "end",
+		reason: "completed",
+		usage: { requests: 2 },
+	});
+	expect(events.filter((e) => e.type === "text").length).toBeGreaterThan(1);
+	expect(events.map((e) => e.type)).toContain("patch");
+	expect(session.patches.size).toBe(1);
+	expect(await readFile(join(dir, ".gitignore"), "utf8")).toBe("*\n");
+	expect(await readFile(path, "utf8")).not.toContain("隐藏推理");
+	const [restored] = await AgentSession.load(root, runtime);
+	if (!restored) throw new Error("missing session");
+	expect(restored.patches).toEqual(session.patches);
+	expect(restored.snapshot().runs).toEqual(session.snapshot().runs);
+	await continueChat(restored, faux, port);
+	expect(events.at(-1)).toMatchObject({ reason: "completed" });
+});
+
+async function continueChat(
+	restored: AgentSession,
+	faux: ReturnType<typeof fauxProvider>,
+	port: WorkspacePort,
+) {
+	let transcript = "";
+	faux.setResponses([
+		(context, options) => {
+			transcript = JSON.stringify(context.messages);
+			expect(options?.cacheRetention).toBe("short");
+			expect(context.messages.filter((m) => m.role === "system")).toHaveLength(
+				1,
+			);
+			return fauxAssistantMessage("继续");
+		},
+	]);
+	await restored.prompt("接着说", [], port);
+	await restored.waitForIdle();
+	expect(transcript).toContain("已提议");
+	expect(transcript).toContain(anchor.quote);
+	expect(restored.snapshot().runs).toHaveLength(2);
+}
+
+test("busy guard, abort and retention of a previous proposal", async () => {
+	const f = await setup((e) => {
+		if (e.type === "text") {
+			const id = f.session.snapshot().runs.at(-1)?.runId;
+			if (id) f.session.abort(id);
+		}
+	});
+	f.faux.setResponses([proposal(), fauxAssistantMessage("继续".repeat(120))]);
+	const start = f.session.prompt("试试", [selection], f.port);
+	await expect(f.session.prompt("并发", [], f.port)).rejects.toMatchObject({
+		code: "session_busy",
+	});
+	await start;
+	f.session.abort(runId.parse(randomUUID()));
+	await f.session.waitForIdle();
+	expect(f.events.at(-1)).toMatchObject({ type: "end", reason: "aborted" });
+	expect(f.session.patches.size).toBe(1);
+	expect(f.session.session.running).toBe(false);
+});
+
+test("no raw provider error in history or client events", async () => {
+	const { faux, events, session, port, path } = await setup();
+	const privateMessage = randomUUID();
+	faux.setResponses([
+		fauxAssistantMessage("", {
+			stopReason: "error",
+			errorMessage: privateMessage,
+		}),
+	]);
+	await session.prompt("请求", [], port);
+	await session.waitForIdle();
+	expect(events.at(-2)).toMatchObject({ code: "model_error" });
+	expect(events.at(-1)).toMatchObject({ reason: "error" });
+	expect(JSON.stringify(events) + (await readFile(path, "utf8"))).not.toContain(
+		privateMessage,
+	);
+});
+
+test("interrupted generation does not resume after restart", async () => {
+	const { session, faux, port, path, root, runtime } = await setup();
+	faux.setResponses([fauxAssistantMessage("结果")]);
+	await session.prompt("问题", [], port);
+	await session.waitForIdle();
+	const lines = (await readFile(path, "utf8")).trim().split("\n");
+	await writeFile(path, `${lines.slice(0, -1).join("\n")}\n`);
+	const [loaded] = await AgentSession.load(root, runtime);
+	expect(loaded?.session.running).toBe(false);
+	expect(loaded?.snapshot().runs[0]?.events.at(-2)).toMatchObject({
+		code: "interrupted",
+	});
+	expect(faux.state.callCount).toBe(1);
+});
+
+test("session writes and reads refuse symlinks", async () => {
+	const { runtime, root, dir, path, session } = await setup();
+	await rm(path);
+	await symlink("/etc/passwd", path);
+	await expect(AgentSession.load(root, runtime)).rejects.toMatchObject({
+		code: "session_io",
+	});
+	await rm(dir, { recursive: true });
+	const other = join(root, "other");
+	await mkdir(other);
+	await symlink(other, dir);
+	await expect(
+		AgentSession.create(root, session.session.model, runtime),
+	).rejects.toMatchObject({ code: "session_io" });
+});
+
+test("pi rejects an out-of-project tool argument before reaching the port", async () => {
+	const { session, port, faux, events } = await setup();
+	let called = false;
+	port.blocks = async () => {
+		called = true;
+		return [];
+	};
+	let hint = "";
+	faux.setResponses([
+		fauxAssistantMessage(
+			fauxToolCall("read_blocks", { ids: [`../${"x".repeat(500)}`] }),
+			{ stopReason: "toolUse" },
+		),
+		(context) => {
+			const result = context.messages.at(-1);
+			if (result?.role === "toolResult") hint = JSON.stringify(result.content);
+			return fauxAssistantMessage("无法定位");
+		},
+	]);
+	await session.prompt("读取测试", [], port);
+	await session.waitForIdle();
+	expect(called).toBe(false);
+	expect(events).toContainEqual(
+		expect.objectContaining({ type: "tool-end", isError: true }),
+	);
+	expect(hint).toContain("ids.0");
+	expect(hint.length).toBeLessThanOrEqual(256);
+});
+
+test("old sessions remain readable without the configured provider", async () => {
+	const { root, runtime, session, port } = await setup();
+	const models = createModels();
+	expect(await listModels(models)).toEqual([]);
+	const [old] = await AgentSession.load(root, { ...runtime, models });
+	expect(old?.session).toEqual(session.session);
+	await expect(old?.prompt("继续", [], port)).rejects.toMatchObject({
+		code: "model_unavailable",
+	});
+	expect(old?.session.running).toBe(false);
+});

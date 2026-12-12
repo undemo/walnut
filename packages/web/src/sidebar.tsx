@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useStore } from "zustand";
+import { AgentPanel } from "./agent.tsx";
 import { FileTree } from "./files.tsx";
 import { HistoryPanel } from "./history.tsx";
 import type { HistoryView } from "./history-view.ts";
@@ -38,28 +39,33 @@ function Setup({ history }: { history: HistoryView }) {
 }
 
 export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
-	const { history } = workspace;
-	const {
-		active,
-		repository: repo,
-		backgroundError: error,
-	} = useStore(history.state);
+	const { history, agent } = workspace;
+	const chat = useStore(agent.state, (s) => s.active);
+	const { active, repository: repo } = useStore(history.state);
+	const error = useStore(history.state, (s) => s.backgroundError);
 	return (
-		<nav className={active ? "show-history" : ""} aria-label="项目侧栏">
+		<nav
+			className={active ? "show-history" : chat ? "show-agent" : ""}
+			aria-label="项目侧栏"
+		>
 			<div className="sidebar-tabs">
-				{["项目文件", "历史"].map((label, i) => (
+				{["项目文件", "历史", "Agent"].map((label, i) => (
 					<button
 						key={label}
 						type="button"
-						aria-pressed={active === (i === 1)}
-						onClick={() => history.show(i === 1)}
+						aria-pressed={(active ? 1 : chat ? 2 : 0) === i}
+						onClick={() => {
+							agent.show(i === 2);
+							if (i !== 2) history.show(i === 1);
+						}}
 					>
 						{label}
 					</button>
 				))}
 			</div>
 			<Setup history={history} />
-			{!active && <FileTree workspace={workspace} />}
+			{!active && chat && <AgentPanel agent={agent} />}
+			{!active && !chat && <FileTree workspace={workspace} />}
 			{active && error && <p role="alert">{error}</p>}
 			{active && !!repo?.oversized.length && (
 				<p className="oversized">

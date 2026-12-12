@@ -41,14 +41,48 @@ function Revert({
 	);
 }
 
+export function TextDiff({
+	labels = ["历史", "当前"],
+	before,
+	after,
+}: {
+	labels?: [string, string];
+	before: string | undefined;
+	after: string | undefined;
+}) {
+	const changes = useMemo(
+		() =>
+			before !== undefined && after !== undefined
+				? diff(before, after, { scanLimit: 500 })
+				: [],
+		[before, after],
+	);
+
+	return (
+		<>
+			{before !== undefined && (
+				<pre title={labels[0]} className="old">
+					{highlight(
+						before,
+						changes.map((c) => [c.fromA, c.toA]),
+					)}
+				</pre>
+			)}
+			{after !== undefined && (
+				<pre title={labels[1]} className="new">
+					{highlight(
+						after,
+						changes.map((c) => [c.fromB, c.toB]),
+					)}
+				</pre>
+			)}
+		</>
+	);
+}
+
 type ParagraphProps = { block: FileDiff["blocks"][number]; restore: Restore };
 function Paragraph({ block, restore }: ParagraphProps) {
 	const { before, after, restore: scope } = block;
-	const changes = useMemo(
-		() =>
-			before && after ? diff(before.text, after.text, { scanLimit: 500 }) : [],
-		[before, after],
-	);
 	return (
 		<article>
 			<div className="actions">
@@ -60,22 +94,7 @@ function Paragraph({ block, restore }: ParagraphProps) {
 					回滚此段
 				</Revert>
 			</div>
-			{before && (
-				<pre title="历史" className="old">
-					{highlight(
-						before.text,
-						changes.map((c) => [c.fromA, c.toA]),
-					)}
-				</pre>
-			)}
-			{after && (
-				<pre title="当前" className="new">
-					{highlight(
-						after.text,
-						changes.map((c) => [c.fromB, c.toB]),
-					)}
-				</pre>
-			)}
+			<TextDiff before={before?.text} after={after?.text} />
 			{!after && <p>原块已丢失，可查看原文或回滚文件。</p>}
 		</article>
 	);

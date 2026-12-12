@@ -239,7 +239,7 @@ export class Workspace extends EventEmitter<{
 	flush() {
 		for (const path of [...this.timers.keys()]) this.save(path);
 	}
-	private scan(source: "notify" | "poll" | "history") {
+	scan(source: "notify" | "poll" | "history") {
 		const next = inventory(this.root);
 		const added = [...next.keys()].filter((p) => !this.snapshot.has(p));
 		const removed = [...this.snapshot.keys()].filter((p) => !next.has(p));

@@ -1,0 +1,9 @@
+{
+	"name": "@leaf/workspace-port",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"dependencies": {
+		"@leaf/protocol": "workspace:*"
+	}
+}

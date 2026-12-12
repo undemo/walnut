@@ -18,6 +18,7 @@ import {
 } from "@leaf/protocol";
 import { basicSetup } from "codemirror";
 import { mathPreview } from "./math.ts";
+import { patchMarks } from "./patch-marks.ts";
 /** Keep pending changes alive when the user switches source files. */
 export class DocumentSession {
 	readonly view: EditorView;
@@ -41,6 +42,7 @@ export class DocumentSession {
 				doc: state.text,
 				extensions: [
 					basicSetup,
+					patchMarks,
 					mathPreview,
 					EditorView.lineWrapping,
 					StreamLanguage.define(stex),
@@ -75,11 +77,14 @@ export class DocumentSession {
 	get synced() {
 		return !sendableUpdates(this.view.state).length;
 	}
-	async save() {
+	async settle() {
 		while (!this.synced) {
 			if (!this.sending) void this.push();
 			await this.sending;
 		}
+	}
+	async save() {
+		await this.settle();
 		await this.rpc.call("doc.save", { path: this.path });
 	}
 	private async push(state = this.view.state) {

@@ -42,7 +42,11 @@ export function Inspector({ workspace: w }: { workspace: WorkspaceView }) {
 	return (
 		<aside className="inspector" aria-label="锚点检查器">
 			{message && <output>{message}</output>}
-			{(items.length > 0 || saved) && <h3>锚点检查器</h3>}
+			{(items.length > 0 || saved) && (
+				<div className="actions">
+					<h3>锚点检查器</h3>
+				</div>
+			)}
 			{items.map((item, index) => (
 				<Entry key={item.anchor.blockId} w={w} item={item} index={index} />
 			))}

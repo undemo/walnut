@@ -1,7 +1,28 @@
 import { z } from "zod";
-import { changed, fileEntry, filePath, frame, push, state } from "./domain.ts";
+import {
+	agentEvent,
+	modelRef,
+	patchId,
+	patchStatus,
+	patchView,
+	question,
+	run,
+	runId,
+	session,
+	sessionId,
+} from "./agent.ts";
+import {
+	changed,
+	fileEntry,
+	filePath,
+	frame,
+	push,
+	state,
+	version,
+} from "./domain.ts";
 import {
 	historyEntry,
+	historyId,
 	historyMethods,
 	type incomplete,
 	repository,
@@ -9,6 +30,7 @@ import {
 import {
 	anchor,
 	block,
+	blockId,
 	doc,
 	hit,
 	located,
@@ -29,8 +51,67 @@ export function method<P extends z.ZodType, R extends z.ZodType>(
 }
 const documentPath = z.object({ path: filePath });
 const empty = z.strictObject({});
+const bySession = z.strictObject({ sessionId });
+const byPatch = z.strictObject({ id: patchId });
+const review = z.discriminatedUnion("outcome", [
+	z.object({ item: patchView, outcome: z.literal("conflicted") }),
+	z.object({
+		item: patchView,
+		outcome: z.literal("accepted"),
+		snapshotId: historyId,
+	}),
+	z.object({
+		item: patchView,
+		outcome: z.literal("snapshot_failed"),
+		snapshotError: z.string(),
+	}),
+]);
+const sessionInfo = z.object({ session });
 export const methods = {
 	...historyMethods,
+	"agent.listModels": method(
+		empty,
+		z.object({ models: z.array(modelRef.extend({ name: z.string() })) }),
+	),
+	"agent.listSessions": method(empty, z.object({ sessions: z.array(session) })),
+	"agent.createSession": method(
+		z.strictObject({ model: modelRef }),
+		sessionInfo,
+	),
+	"agent.getSession": method(
+		bySession,
+		sessionInfo.extend({ seq: version, runs: z.array(run) }),
+	),
+	"agent.locateBlock": method(
+		z.object({ id: blockId }),
+		doc.extend({ range }).nullable(),
+	),
+	"agent.selection": method(
+		doc.extend({ range }),
+		z.object({ anchors: question.shape.anchors }),
+	),
+	"agent.prompt": method(
+		bySession.extend({ text: question.shape.text, anchors: z.array(anchor) }),
+		z.object({ runId }),
+	),
+	"agent.abort": method(bySession.extend({ runId }), empty),
+	"patch.list": method(
+		bySession.extend({
+			status: patchStatus.optional(),
+		}),
+		z.object({ items: z.array(patchView) }),
+	),
+	"patch.accept": method(byPatch, review),
+	"patch.reject": method(byPatch, z.object({ item: patchView })),
+	"patch.acceptAll": method(
+		bySession.extend({
+			ids: z
+				.array(patchId)
+				.min(1)
+				.refine((ids) => new Set(ids).size === ids.length),
+		}),
+		z.object({ results: z.array(review) }),
+	),
 	"doc.blocks": method(
 		doc,
 		z.object({ version: doc.shape.version, blocks: z.array(block) }),
@@ -89,8 +170,18 @@ export const errorCode = z.enum([
 	"history_unchanged",
 	"history_undo_expired",
 	"anchor_lost",
+	"session_io",
+	"session_busy",
+	"model_unavailable",
+	"selection_too_large",
+	"session_not_found",
+	"patch_not_found",
+	"patch_closed",
 ]);
 export const notifications = {
+	"agent.sessionChanged": sessionInfo,
+	"agent.event": bySession.extend({ runId, seq: version, event: agentEvent }),
+	"patch.changed": z.object({ item: patchView }),
 	"history.changed": z.union([
 		z.object({ entry: historyEntry }),
 		z.object({ restored: z.literal(true) }),

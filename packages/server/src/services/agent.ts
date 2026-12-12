@@ -1,0 +1,111 @@
+import { AgentSession, environmentModels, listModels } from "@leaf/agent";
+import {
+	LeafError,
+	type Notice,
+	type Params,
+	type Payload,
+	type Session,
+} from "@leaf/protocol";
+import type { Workspace } from "../workspace/workspace.ts";
+import { attachments, sourceBlocks } from "./agentSource.ts";
+import type { HistoryService } from "./history.ts";
+import { PatchService } from "./patch.ts";
+import type { PreviewService } from "./preview.ts";
+
+export type Catalog = Awaited<ReturnType<typeof environmentModels>>;
+type Broadcast = <K extends Notice>(method: K, params: Payload<K>) => void;
+
+/** One agent registry per project. Load the provider catalog on first use. */
+export class AgentService {
+	private readonly sessions = new Map<Session["id"], AgentSession>();
+	readonly patches: PatchService;
+	private readonly ws: Workspace;
+	private readonly preview: PreviewService;
+	private readonly broadcast: Broadcast;
+	private readonly supplied: Catalog | undefined;
+	private runtime:
+		| Promise<Parameters<typeof AgentSession.create>[2]>
+		| undefined;
+	constructor(
+		ws: Workspace,
+		preview: PreviewService,
+		history: HistoryService,
+		broadcast: Broadcast,
+		models?: Catalog,
+	) {
+		this.ws = ws;
+		this.preview = preview;
+		this.broadcast = broadcast;
+		this.supplied = models;
+		this.patches = new PatchService(ws, this.sessions, history, (item) =>
+			broadcast("patch.changed", { item }),
+		);
+	}
+	private publish = (notice: Payload<"agent.event">) => {
+		this.broadcast("agent.event", notice);
+		if (notice.event.type === "start" || notice.event.type === "end") {
+			const { session } = this.get(notice.sessionId);
+			this.broadcast("agent.sessionChanged", { session });
+		}
+	};
+	private async load() {
+		const models = this.supplied ?? (await environmentModels());
+		const runtime = { models, publish: this.publish };
+		for (const item of await AgentSession.load(this.ws.root, runtime))
+			this.sessions.set(item.session.id, item);
+		return runtime;
+	}
+	async ready() {
+		this.runtime ??= this.load();
+		return this.runtime;
+	}
+	get(id: Session["id"]) {
+		const session = this.sessions.get(id);
+		if (!session) throw new LeafError("session_not_found", "会话不存在");
+		return session;
+	}
+	async models() {
+		return { models: await listModels((await this.ready()).models) };
+	}
+	list() {
+		const sessions = [...this.sessions.values()]
+			.map((s) => s.session)
+			.sort((a, b) => b.createdAt - a.createdAt);
+		return { sessions };
+	}
+	async create(model: Session["model"]) {
+		const item = await AgentSession.create(
+			this.ws.root,
+			model,
+			await this.ready(),
+		);
+		const { session } = item;
+		this.sessions.set(session.id, item);
+		this.broadcast("agent.sessionChanged", { session });
+		return { session };
+	}
+	async prompt({ sessionId, text, anchors }: Params<"agent.prompt">) {
+		const session = this.get(sessionId);
+		const targets = await attachments(this.ws, anchors);
+		const runId = await session.prompt(text, targets, {
+			blocks: (signal) => sourceBlocks(this.ws, signal),
+			current: () => this.preview.current,
+			propose: this.patches.propose(sessionId),
+		});
+		return { runId };
+	}
+	abort({ sessionId, runId }: Params<"agent.abort">) {
+		this.get(sessionId).abort(runId);
+		return {};
+	}
+	async close() {
+		await Promise.all(
+			[...this.sessions.values()].map(async (item) => {
+				const last = item.snapshot().runs.at(-1);
+				if (last) item.abort(last.runId);
+				await item.waitForIdle();
+			}),
+		);
+		await this.patches.close();
+	}
+}

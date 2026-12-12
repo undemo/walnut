@@ -125,7 +125,7 @@
 	padding: 3px 0 5px 8px;
 	font-size: 12px;
 }
-.file-change pre {
+:is(.file-change, .agent-patch) pre {
 	font:
 		13px / 1.65 ui-monospace,
 		monospace;
@@ -134,7 +134,7 @@
 	padding: 6px 8px 6px 24px;
 	position: relative;
 }
-.file-change pre::before {
+:is(.file-change, .agent-patch) pre::before {
 	position: absolute;
 	left: 7px;
 	font-weight: 700;

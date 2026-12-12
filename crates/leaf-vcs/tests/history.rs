@@ -106,8 +106,10 @@ fn ignores_metadata_and_size() {
     assert_eq!(ignore_update(&rules), None);
     fs::write(root.join(".gitignore"), rules).unwrap();
     fs::create_dir_all(root.join(".leaf/cache")).unwrap();
+    fs::create_dir(root.join(".leaf/sessions")).unwrap();
     fs::create_dir(root.join("figures")).unwrap();
-    let excluded = "main.aux main.pdf .leaf/cache/a private.tex figures/tmp.png";
+    let excluded =
+        "main.aux main.pdf .leaf/cache/a .leaf/sessions/test.jsonl private.tex figures/tmp.png";
     for p in excluded.split_whitespace() {
         fs::write(root.join(p), "ignored").unwrap();
     }

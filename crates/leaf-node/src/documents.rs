@@ -129,6 +129,22 @@ impl NativeBlocks {
         .await
     }
     #[napi(ts_return_type = "Promise<unknown>")]
+    pub async fn selection(&self, path: String, from: u32, to: u32) -> Result<Value> {
+        let doc = self.file(&path)?;
+        blocking(move || {
+            let index = Utf16Index::new(&doc.source);
+            let (Ok(from), Ok(to)) = (index.byte(from as usize), index.byte(to as usize)) else {
+                return Ok(Value::Null);
+            };
+            Ok(json!(anchor::selection(
+                &doc.source,
+                &doc.blocks,
+                TextRange { from, to }
+            )))
+        })
+        .await
+    }
+    #[napi(ts_return_type = "Promise<unknown>")]
     pub async fn resolve(&self, #[napi(ts_arg_type = "unknown")] input: Value) -> Result<Value> {
         let a: Anchor = serde_json::from_value(input).map_err(failure)?;
         let Some(doc) = self.library.lock().map_err(failure)?.get(&a.path) else {

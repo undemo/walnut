@@ -18,7 +18,7 @@ interface Inspector {
 }
 const retry = "预览更新中，请在新页面上重试";
 type Guard = () => void;
-type Located = Omit<Selection, "anchor" | "confidence">;
+type Located = Pick<Selection, "path" | "version" | "range">;
 export class Locations {
 	readonly state = createStore<Inspector>(() => ({
 		items: [],
@@ -164,6 +164,7 @@ export class Locations {
 		});
 	}
 	box(p: DisplayPage, rect: Rect) {
+		const ticket = this.ws.agent.selections.cancel();
 		this.run(async (signal, guard) => {
 			await this.synced(signal);
 			const r = await this.ws.rpc.call(
@@ -177,6 +178,7 @@ export class Locations {
 			};
 			valid();
 			await this.items(r.items, valid, r.snapshotUrl);
+			this.ws.agent.selections.pdf(r.items, ticket);
 		});
 	}
 	private async items(items: Selection[], guard: Guard, snapshot?: string) {
@@ -188,8 +190,11 @@ export class Locations {
 			message: items.length ? "" : "框内没有可定位内容",
 		});
 	}
-	show(item: Located) {
-		this.run(async (_, guard) => this.ws.reveal(item, guard));
+	show(item: Located, forward = false) {
+		this.run(async (_, guard) => {
+			await this.ws.reveal(item, guard);
+			if (forward) this.forward();
+		});
 	}
 	save(saved: Selection) {
 		this.state.setState({ saved, message: "锚点已保存" });

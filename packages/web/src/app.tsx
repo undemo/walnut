@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { SelectionMenu } from "./agent-menu.tsx";
 import type { DocumentSession } from "./document.ts";
 import { RestoreNotice } from "./history.tsx";
 import { Inspector } from "./inspector.tsx";
+import { highlight } from "./patch-marks.ts";
 import { Preview } from "./preview.tsx";
 import { Sidebar } from "./sidebar.tsx";
 import type { WorkspaceView } from "./store.ts";
@@ -60,9 +62,26 @@ function SaveStatus({ active }: { active: DocumentSession | null }) {
 	);
 }
 
+function EditorTitle({ workspace }: { workspace: WorkspaceView }) {
+	const active = useStore(workspace.store, (s) => s.active);
+	return (
+		<div className="pane-title">
+			<h2>
+				{active?.path ?? "源码"}
+				<SaveStatus key={active?.path} active={active} />
+			</h2>
+		</div>
+	);
+}
 function Editor({ workspace }: { workspace: WorkspaceView }) {
 	const active = useStore(workspace.store, (s) => s.active);
 	const parent = useRef<HTMLDivElement>(null);
+	const items = useStore(workspace.agent.state, (s) =>
+		s.active ? s.items : null,
+	);
+	useLayoutEffect(() => {
+		if (active) highlight(active, items ?? []);
+	}, [active, items]);
 	useLayoutEffect(() => {
 		if (!active || !parent.current) return;
 		parent.current.replaceChildren(active.view.dom);
@@ -84,14 +103,10 @@ function Editor({ workspace }: { workspace: WorkspaceView }) {
 				}
 			}}
 		>
-			<div className="pane-title">
-				<h2>
-					{active?.path ?? "源码"}
-					<SaveStatus key={active?.path} active={active} />
-				</h2>
-			</div>
+			<EditorTitle workspace={workspace} />
 			<div className="editor" ref={parent} />
 			<Inspector workspace={workspace} />
+			<SelectionMenu workspace={workspace} />
 		</section>
 	);
 }
