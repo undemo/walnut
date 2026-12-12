@@ -1,6 +1,6 @@
 import type { Workspace } from "../workspace/workspace.ts";
 import type { LiveSession } from "./engines.ts";
-export type Inputs = Pick<Workspace, "root" | "on" | "open" | "flush">;
+export type Inputs = Pick<Workspace, "root" | "on" | "open" | "flush" | "list">;
 
 /** Coalesce editor and disk changes while the session is rendering or restarting. */
 export class PendingInputs {

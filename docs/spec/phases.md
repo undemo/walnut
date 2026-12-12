@@ -176,43 +176,69 @@ timings 含非负数 queueMs、engineMs、totalMs，可选 rasterMs。服务端�
 
 ## P3 定位
 
-**目标**：源码与 PDF 精确互相定位；框选能转换为稳定的锚点。
+**目标**　在 PDF 点正文跳到源码行，在编辑器按快捷键滚到 PDF 并高亮光标所在块或选区覆盖的所有块。PDF 框选结果可保存为锚点，插入前文或拆段后仍能找回原文。
 
-**范围**
-- 做：SyncTeX 双向查询；块模型与块 ID 协调；框选解析；编辑器选区生成锚点；锚点解析。
-- 不做：把锚点发给 agent（P5）。
+**范围**　已发布且同源的 Live 页支持双向跳转；PDF 框选在当前修订收敛并准备好文本 PDF 后开放。覆盖 FullBuild 兜底、外部编辑、多文件及中英文。P5 接入 agent。
 
 **交付**
 
 | 模块 | 内容 |
 |---|---|
-| `leaf-synctex` | SyncTeX 解析；正向与反向查询；矩形采样查询 |
-| `leaf-blocks` | tree-sitter-latex 分块；`reconcile` 增量协调与冷启动协调；`.leaf/blocks.json` 读写 |
-| `leaf-tex` | MuPDF 提取矩形内文本 |
-| `leaf-core` | 锚点匹配：去 TeX 命令的文本规范化、模糊匹配、前后文消歧 |
-| `@leaf/server` | `SyncService`；`Workspace.resolve`；块索引订阅写入事件 |
-| `@leaf/web` | PDF 上按住修饰键点击跳转到源码；编辑器中快捷键跳到 PDF 并高亮；PDF 框选工具；“锚点检查器”面板，显示解析结果（文件、行号、块 ID、引用文本、置信度），并在编辑器中高亮 |
+| leaf-synctex、leaf-blocks | 正反查与矩形采样，tree-sitter 分块、reconcile、块清单读写。 |
+| leaf-core、leaf-tex | 引用匹配与上下文消歧，同源排版产物、MuPDF 取字及截图。框选算法在 Rust。 |
+| leaf-node、protocol、server | 单次 UTF-16 边界转换、协议、SyncService、Workspace.resolve 和块索引事件订阅。 |
+| web、scripts/e2e.mjs | 双向跳转、PDF 框选、编辑器高亮、锚点检查器、保存与重解析。P2、P3 均有真实浏览器验收。 |
 
 **协议增量**
-- → `sync.forward { path, line }` → `{ page, rect }[]`
-- → `sync.backward { page, x, y }` → `{ path, line }`
-- → `sync.resolveSelection { page, rect }` → `{ anchor, lineRange, confidence, snapshotUrl? }`
-- → `sync.anchorFromRange { path, range }` → `Anchor`
-- → `sync.resolveAnchor { anchor }` → `ResolvedAnchor | AnchorLost`
-- → `doc.blocks { path }` → `Block[]`
 
-**人工验收**
-1. 在 PDF 某段文字上点击，编辑器跳到对应行；在编辑器某行按快捷键，PDF 滚到对应位置并闪烁高亮。
-2. 在 PDF 上框选半句话，锚点检查器显示的引用文本与框选内容一致，编辑器中高亮的正是这半句。
-3. 框选一个跨两段的区域，结果包含两个块（或给出整块锚点并标注低置信度）。
-4. 框选一张图，结果指向 `figure` 环境，并带有截图地址。
-5. 保存一个锚点后，在它前面插入几段文字，再点“重新解析”，仍然高亮原来的半句话。
-6. 在锚点所在段落中间回车拆成两段，锚点仍能解析。
+页号、行号从 1 开始。`Rect` 用左上原点的 PDF 点；`TextRange` 用 UTF-16 半开区间。下表沿用第 4 节的 FilePath、Anchor、Block 和 P2 的文档版本、页哈希。View 指发起操作时看到的帧；同修订的无关页更新不使当前页查询失效。
+
+```ts
+type View = { revision: number; seq: number };
+type Page = View & { page: number; hash: string };
+type Rect = { x: number; y: number; width: number; height: number };
+type Hit = { page: number; hash: string; rect: Rect };
+type Located = { path: FilePath; version: number; range: TextRange;
+  lineRange: { from: number; to: number } }; // 含两端行号
+type Selection = Located & { anchor: Anchor; confidence: number }; // 0–1
+type Resolution = ({ status: 'resolved' } & Located) | { status: 'lost' };
+```
+
+| 方法 | 参数 | 结果 |
+|---|---|---|
+| sync.forward | `View & {path,version,range:TextRange}`，空区间表示光标 | `View & {hits:Hit[]}`，当前可定位的整块高亮框，按阅读顺序，同页同栏连续行合并。 |
+| sync.backward | `Page & {x,y}` | `View & {target:(Located & {line:number}) 或 null}`，无命中返回 null。 |
+| sync.resolveSelection | `Page & {rect:Rect}` | `View & {items:Selection[],snapshotUrl?:string}`，跨块依阅读顺序，图表附截图。 |
+| sync.resolveAnchor | `{anchor:Anchor}` | `Resolution`。 |
+| doc.blocks | `{path,version}` | `{version,blocks:Block[]}`。 |
+| preview.frame、preview.current | 沿用 P2 | 帧增加 `syncState:'pending' 或 'ready' 或 'unavailable'`，描述 PDF 框选就绪状态。首次就绪通知递增 seq。 |
+| GET snapshotUrl | 协议客户端附启动令牌 | PNG；未认证 403，修订过期 404。 |
+
+当前新页的记录尚未闭合时，跳转请求可等到该页就绪；等待中发生新编辑即失效。过期图、未发布的目标页或尚未就绪的框选返回 `sync_pending`。排版失败或产物不可用返回 `sync_unavailable`。合法空白区域返回空命中。
+
+文件版本冲突为 `version_conflict`，越页坐标、非法矩形或越界源码范围为 `invalid_params`。其余错误沿用 P1。
+
+**人工验收**　使用 zh-thesis 和 en-ieee 副本，在检查器核对路径、行号、块 ID、引用、置信度及可用的截图地址。
+
+1. 在中文第 10 页的“值得调整仪器”按 Alt/Option 点击，编辑器跳到 study4.tex 的 H22cA 行。滚到首页，在该行按 Alt/Option+Enter，预览回到第 10 页并闪烁整段。用英文双栏、1×/2×/3× 和浏览器缩放复核位置。跨栏或跨页的段落应分框，预览滚到首框。选中相邻两段的部分源码，应圈住两段全文。
+2. 在 PDF 框住“值得调整仪器”，编辑器只高亮这六字，在检查器核对文件、块及引用。
+3. 框相邻两段的末行与首行，检查器按顺序给出两个块。只有唯一块归属而缺少内容证据时应显示低置信度 50%；再框页边空白应无命中。
+4. 框中文图的主体，应定位 figure 并可打开所见区域的截图；框表应定位 table 并返回截图，两者置信度均为 100%；仅框图注应返回图注文字。
+5. 保存半句锚点，在前文插入三段，点“重新解析”应高亮原半句。删除该唯一引用后显示丢失。
+6. 还原并保存锚点，在 H22cA 与引用之间按两次回车拆段，仍能解析到后半段。关闭并重开项目后核对块 ID。
+7. 在目标前插入源码行，立即点击旧图，应提示更新并保留光标。新第 10 页已显示时再次点击，应在 FullBuild 收敛前命中新行。在第 10 页输入后立即点击第 3 页正文，应在整篇收敛前跳到该处源码。另在提交后立即按源码快捷键，目标可用时自动跳转一次；等待期间继续输入则原跳转作废。语法错误保页期间应有明确提示。
+8. 做标准跨页插入，在 live 帧上框末行，等待提示应出现且没有新锚点。框选 ready 后在第 11 页重新圈选移来的文字，结果应与新位置一致。延迟的旧回复不能覆盖此次选择。
 
 **完成定义**
-- `reconcile` 的快照测试覆盖：不变、修改、拆分、合并、移动、删除、冷启动。
-- 锚点匹配测试覆盖：含命令（`\textbf{…}`）、含公式、中文、重复短语消歧。
-- 框选解析在 fixture 上的准确率测试：预设 30 个框选区域及期望结果，命中率 ≥ 90%。
+
+- reconcile 快照覆盖不变、修改、拆分、合并、移动、删除、冷启动。PDF 框选生成的锚点可保存与重解析，匹配覆盖 TeX 命令、公式、中文、重复短语消歧。
+- 正文行距、字形边缘及紧邻行尾的点击命中最近行，页边、栏间中心及较大段间空白无命中。框选只采纳框内实际相交的排版记录。
+- 正向高亮覆盖多源码行的段落、跨栏与跨页的段落、选区跨两段及公式块。图注单独高亮，列表项按整项高亮。
+- 真实双样稿验证多文件双向往返。服务测试应覆盖第 10 页输入后立即点击第 3 页保留前缀仍正确跳转、像素先于页记录、修订变化但页哈希相同、待办快捷键取消、旧图点击、未收敛框选、故障兜底及编辑后重解析。
+- **固定 30 框**。两稿各 15，每稿 4 个半句、3 个整段、2 个跨段、1 个陈列公式、1 张图、1 张表、1 个图注半句、1 个重复短语、1 个主文件摘要。正文分布至少 4 个子文件，英文覆盖两栏。至少一框紧邻栏间空白，一张图只框图体。
+- **先标注后实现**。用真实收敛页独立划框，冻结源码指纹、截图、页号、点坐标、预期文件、块种类和源码精确范围。逐项回放，不依算法输出调框。文本只允许裁去两端空白；跨段必须两个范围及次序均正确，图表须环境、截图都正确。缺项、多项、错误、整块替代短句均计失败。逐项公布，至少 27/30 命中。
+- 记录两档最后一键至框选就绪、双向与框选 p50/p95。服务端框选 p95 <50 ms；按 P2 基线验 CI 20% 线、低配总 PSS ≤1.5 GB，保留 300 键和 59 页切倍率回归。
+- 独立 leaf-p3 项目经 scripts/dev 从干净状态通过 just setup、just lint、just test、just e2e。out/p3/report.md 包含八项结果、耗时、准确率、规模、限制和复跑步骤，并附截图和 acceptance.json。[测量口径](README.md#关键指标)
 
 ---
 

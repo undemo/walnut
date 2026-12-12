@@ -106,3 +106,26 @@ it("serves the inherited native resolution while a higher-density session starts
 	expect(replacement.render).toHaveBeenCalledWith(2);
 	frames.close();
 });
+
+it("starts one visible PNG on resuming from convergence and shares it with the HTTP reader", async () => {
+	const frames = new Frames(),
+		asset = image();
+	frames.begin(1);
+	frames.accept(frame(1, ["a"]), "converged", timings);
+	frames.begin(2);
+	frames.accept(
+		{ ...progressive(2, 1, "b"), images: [asset] },
+		"live",
+		timings,
+		false,
+		2,
+		1,
+	);
+	expect(asset.render).toHaveBeenCalledTimes(1);
+	expect(await frames.render("b".repeat(32), 2)).toEqual(Buffer.from("png"));
+	expect(asset.render).toHaveBeenCalledTimes(1);
+	frames.begin(3);
+	frames.accept(progressive(3, 1, "c"), "live", timings);
+	expect(() => frames.render("b".repeat(32), 2)).toThrow("页面已失效");
+	frames.close();
+});

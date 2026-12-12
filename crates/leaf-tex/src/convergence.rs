@@ -12,6 +12,7 @@ pub struct Convergence {
     pub frame: PreviewFrame,
     pub auxiliary: Auxiliary,
     pub passes: usize,
+    pub location: Option<tempfile::TempDir>,
     pub bibliography: Option<String>,
 }
 
@@ -83,11 +84,13 @@ impl FullBuild {
         cancel: &CancelToken,
     ) -> Result<Convergence, TexError> {
         let mut aux = Vec::new();
-        let (log, success) = match self.compile_pdf(cancel) {
+        let mut location = None;
+        let (log, success) = match self.compile_pdf(fallback, cancel) {
             Ok((build, log)) => {
                 collect(build.path(), build.path(), &mut aux)?;
                 if fallback {
                     self.inspect_pdf(build.path(), cancel)?;
+                    location = Some(build);
                 }
                 (log, true)
             }
@@ -108,6 +111,7 @@ impl FullBuild {
             frame,
             auxiliary: aux,
             passes,
+            location,
             bibliography: bibliography(&log),
         })
     }

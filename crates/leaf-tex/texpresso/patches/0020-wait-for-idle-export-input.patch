@@ -1,0 +1,20 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1544,6 +1544,17 @@
+       {
+         if (advance)
+           continue;
++        /* A completed headless export resumes on the next protocol message.
++         * Wait on its descriptor directly instead of round-tripping through
++         * the SDL input thread and the dummy driver's event timer. */
++        if (!stdin_eof && export_dir && progressive && !export_pending &&
++            !ps->rerun_enabled && send(get_status, ui->eng) == DOC_TERMINATED &&
++            SDL_GetCurrentVideoDriver() && !strcmp(SDL_GetCurrentVideoDriver(), "dummy"))
++        {
++          struct pollfd input = { .fd = STDIN_FILENO, .events = POLLIN };
++          if (poll(&input, 1, -1) > 0 && (input.revents & POLLIN)) continue;
++          if (input.revents & POLLHUP) stdin_eof = true;
++        }
+         if (!stdin_eof)
+           wakeup_poll_thread(poll_stdin_pipe, 'c');
+ 

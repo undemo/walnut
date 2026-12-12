@@ -3,10 +3,15 @@
 #![no_std]
 extern crate alloc;
 use alloc::string::String;
+pub mod anchor;
+pub mod block;
+pub mod geometry;
+pub mod normalize;
 pub mod text;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Half-open source interval.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TextRange {
     pub from: usize,
     pub to: usize,

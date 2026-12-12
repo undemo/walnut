@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const dir = join("out/p2/latency", process.argv[2]);
+const dir = join("out/p3/p2/latency", process.argv[2]);
 const quantile = (values, p) =>
 	values.toSorted((a, b) => a - b)[Math.ceil(values.length * p) - 1];
 function summarize(runs, key) {
@@ -48,8 +48,8 @@ for (const scale of [1, 2]) {
 		engine: s.engine,
 		frameToRequest: s.request - s.frame,
 		requestToResponse: s.response - s.request,
-		responseToDecode: s.decode - s.response,
-		decodeToComposite: s.composite - s.decode,
+		responseToSwap: s.swap - s.response,
+		swapToComposite: s.composite - s.swap,
 		compositeToPresent: s.present - s.composite,
 	};
 	assert.ok(Object.values(segments).every(Number.isFinite));

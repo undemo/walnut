@@ -8,8 +8,10 @@ import { docHandlers } from "./handlers/doc.ts";
 import { fsHandlers } from "./handlers/fs.ts";
 import { previewHandlers } from "./handlers/preview.ts";
 import { projectHandlers } from "./handlers/project.ts";
+import { syncHandlers } from "./handlers/sync.ts";
 import { nativeEngines } from "./services/engines.ts";
 import { PreviewService } from "./services/preview.ts";
+import { SyncService } from "./services/sync.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
 import { Workspace } from "./workspace/workspace.ts";
@@ -24,6 +26,7 @@ export async function serve(
 	const log = pino(),
 		workspace = new Workspace(root),
 		ws = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
+	void workspace.blocks;
 	const preview = attachWorkspace(workspace, ws, log, previewDelay);
 	const access = { token: randomBytes(32).toString("hex"), origin: "" };
 	const server = createServer(httpHandler(access, preview, log));
@@ -39,7 +42,7 @@ export async function serve(
 		close: async () => {
 			for (const client of ws.clients) client.terminate();
 			ws.close();
-			workspace.close();
+			await workspace.close();
 			server.close();
 			await preview.close();
 		},
@@ -51,6 +54,7 @@ function connection(
 	preview: PreviewService,
 	log: Logger,
 ) {
+	const sync = new SyncService(workspace, preview, log);
 	return (client: WebSocket) => {
 		const key = Symbol();
 		client.once("close", () => preview.setScale(key, undefined));
@@ -58,6 +62,7 @@ function connection(
 			defineHandlers({
 				...projectHandlers(workspace),
 				...docHandlers(workspace),
+				...syncHandlers(sync, workspace),
 				...fsHandlers(workspace),
 				...previewHandlers(preview, key),
 			}),

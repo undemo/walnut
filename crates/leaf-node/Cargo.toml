@@ -10,10 +10,13 @@ test = false
 doctest = false
 
 [dependencies]
+leaf-blocks = { path = "../leaf-blocks" }
+leaf-synctex = { path = "../leaf-synctex" }
 leaf-core = { path = "../leaf-core" }
 leaf-tex = { path = "../leaf-tex" }
 napi = { version = "2", features = ["napi8", "serde-json","tokio_rt"] }
 napi-derive = "2"
+tempfile = "3"
 notify = "8"
 serde_json = "1"
 

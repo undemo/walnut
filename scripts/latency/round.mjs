@@ -9,7 +9,7 @@ import { breakdown, observeStages } from "./instrument.mjs";
 
 const [profile, density, round] = process.argv.slice(2),
 	scale = Number(density);
-const dir = join("out/p2/latency", profile),
+const dir = join("out/p3/p2/latency", profile),
 	project = await mkdtemp("/tmp/leaf-latency-");
 const host = process.env.BROWSER_HOST;
 await mkdir(dir, { recursive: true });

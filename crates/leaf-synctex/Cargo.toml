@@ -1,0 +1,17 @@
+[package]
+name = "leaf-synctex"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+leaf-core = { path = "../leaf-core" }
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[lints.clippy]
+pedantic = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

@@ -159,7 +159,7 @@ async function crashRecovery(
 	);
 	expect(recovered.pages).toHaveLength(20);
 	const stable = await wait(
-		(f) => f.revision === recovered.revision && f.stage === "converged",
+		(f) => f.revision === recovered.revision && f.syncState === "ready",
 	);
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	await killLiveChild();
@@ -192,7 +192,7 @@ it("publishes page ten, converges the same revision and recovers the latest edit
 				f.pages[9]?.hash !== first.pages[9]?.hash,
 		);
 		const converged = await wait(
-			(f) => f.revision === live.revision && f.stage === "converged",
+			(f) => f.revision === live.revision && f.syncState === "ready",
 		);
 		expect(converged.seq).toBeGreaterThan(live.seq);
 		assertChangedPages(first, [live, converged]);

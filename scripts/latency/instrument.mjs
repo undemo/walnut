@@ -1,5 +1,5 @@
 export function observeStages() {
-	const stages = { pushes: [], frames: [], decodes: [], paints: [] };
+	const stages = { pushes: [], frames: [], swaps: [], paints: [] };
 	window.stages = stages;
 	const original = WebSocket.prototype.send;
 	WebSocket.prototype.send = function (data) {
@@ -18,12 +18,15 @@ export function observeStages() {
 			});
 		}
 	};
-	const decode = HTMLImageElement.prototype.decode;
-	HTMLImageElement.prototype.decode = async function () {
-		await decode.call(this);
-		if (this.dataset.hash)
-			stages.decodes.push({ hash: this.dataset.hash, at: performance.now() });
-	};
+	new MutationObserver((records) => {
+		for (const r of records)
+			for (const el of r.addedNodes) {
+				if (el instanceof HTMLImageElement && el.dataset.page) {
+					const hash = new URL(el.src).pathname.split("/").pop().slice(0, -4);
+					stages.swaps.push({ hash, at: performance.now() });
+				}
+			}
+	}).observe(document, { childList: true, subtree: true });
 	performance.setResourceTimingBufferSize(2000);
 	new PerformanceObserver((list) => {
 		for (const e of list.getEntries())
@@ -49,9 +52,7 @@ export function breakdown(row) {
 	const response = performance
 		.getEntriesByType("resource")
 		.find((r) => r.startTime >= input && r.name.includes(paint.hash));
-	const decode = stages.decodes.find(
-		(d) => d.hash === paint.hash && d.at >= f.at,
-	);
+	const swap = stages.swaps.find((d) => d.hash === paint.hash && d.at >= f.at);
 	const timing = stages.paints.find((p) => p.render === paint.time);
 	return {
 		input,
@@ -61,7 +62,7 @@ export function breakdown(row) {
 		engine: f.timings.engineMs,
 		request: response?.startTime,
 		response: response?.responseEnd,
-		decode: decode?.at,
+		swap: swap?.at,
 		composite: timing?.composite,
 		present: paint.time,
 		bytes: response?.transferSize,

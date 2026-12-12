@@ -2,17 +2,18 @@ import { randomUUID } from "node:crypto";
 import type { NativePacket } from "@leaf/native";
 import type { PreviewFrame } from "@leaf/protocol";
 import type { Logger } from "pino";
+import { texPaths } from "../workspace/blocks.ts";
 import { Convergence, Revision } from "./convergence.ts";
 import type { Engines, LiveSession } from "./engines.ts";
 import { delivery, discard, Frames, failurePacket } from "./frames.ts";
 import { IdleRecovery } from "./idle.ts";
 import { type Inputs, PendingInputs } from "./inputs.ts";
+import { LocationFrames } from "./location.ts";
 import { Rebuild } from "./rebuild.ts";
-
-const SETTLE_MS = 180;
 
 export class PreviewService {
 	private frames = new Frames();
+	readonly locations: LocationFrames;
 	private idle = new IdleRecovery();
 	private rebuild = new Rebuild();
 	private job: Revision | undefined;
@@ -28,9 +29,8 @@ export class PreviewService {
 	private liveScale = 1;
 	private clients = new Map<symbol, number>();
 	private readonly full: Convergence;
-	private readonly engines: Engines;
-	private readonly workspace: Inputs;
 	private readonly delay: number;
+	private readonly openLive: () => Promise<LiveSession>;
 	private readonly log: Logger;
 	private readonly publish: (frame: PreviewFrame) => void;
 	constructor(
@@ -38,22 +38,27 @@ export class PreviewService {
 		engines: Engines,
 		log: Logger,
 		publish: (frame: PreviewFrame) => void,
-		delay = SETTLE_MS,
+		delay = 180,
 	) {
-		this.workspace = workspace;
-		this.engines = engines;
 		this.log = log;
+		this.openLive = () => engines.open(workspace.root, 72);
 		this.publish = publish;
 		this.delay = delay;
+		this.locations = new LocationFrames(
+			this.frames,
+			() => this.live(),
+			() => texPaths(workspace),
+			publish,
+		);
 		this.full = new Convergence(
 			{
 				active: (j) => this.active(j),
+				replaced: (live) => this.locations.replace(live),
+				prepare: (source, job) => void this.locations.prepare(source, job),
 				scale: () => this.scale,
 				flush: () => workspace.flush(),
 				session: () => this.live(),
-				promoted: (scale) => {
-					this.liveScale = scale;
-				},
+				promoted: (scale) => this.promoted(scale),
 				sealed: () => this.frames.sealed,
 				emit: (...args) => this.emit(...args),
 				failed: (...args) => this.failed(...args),
@@ -62,12 +67,17 @@ export class PreviewService {
 			engines,
 			workspace.root,
 			log,
+			delay,
 		);
-		this.inputs = new PendingInputs(workspace, () => this.schedule());
+		this.inputs = new PendingInputs(workspace, () => this.schedule(true));
 		this.schedule();
 	}
+	private promoted(scale: number) {
+		this.liveScale = scale;
+		this.locations.replace(true);
+	}
 	private live() {
-		this.session ??= this.engines.open(this.workspace.root, 72).catch((err) => {
+		this.session ??= this.openLive().catch((err) => {
 			this.session = undefined;
 			throw err;
 		});
@@ -102,13 +112,14 @@ export class PreviewService {
 	private active(job: Revision) {
 		return !this.closed && job === this.job;
 	}
-	private schedule() {
+	private schedule(retain = false) {
 		if (this.closed) return;
 		clearTimeout(this.timer);
 		this.idle.clear();
 		this.job?.retire();
 		this.full.cancel();
-		const job = new Revision((this.job?.id ?? 0) + 1);
+		const job = new Revision((this.job?.id ?? 0) + 1, retain);
+		this.locations.begin(job, this.mode === "live" && !this.fallback, retain);
 		this.job = job;
 		this.frames.begin(job.id);
 		this.pending = true;
@@ -231,6 +242,7 @@ export class PreviewService {
 		if (this.fallback) return;
 		this.log.warn({ err, revision: job.id }, "preview.fallback");
 		this.fallback = true;
+		this.locations.replace(false);
 		clearTimeout(this.timer);
 		void this.full.run(job, true);
 	}
@@ -252,10 +264,12 @@ export class PreviewService {
 			},
 			fallback,
 			stage === "live" ? this.liveScale : this.scale,
+			this.clients.size ? this.inputs.visiblePage : 0,
 		);
 		if (frame) {
 			frame.timings.totalMs = performance.now() - job.accepted;
 			this.publish(frame);
+			this.locations.changes.published();
 			if (stage === "converged" && this.mode === "live")
 				this.idle.arm((restart) => this.idleCheck(job, restart));
 			this.log.info(
@@ -276,6 +290,7 @@ export class PreviewService {
 		clearTimeout(this.timer);
 		this.job?.retire();
 		this.full.cancel();
+		this.locations.close();
 		this.frames.close();
 		return this.session
 			?.then((s) => s.stop())

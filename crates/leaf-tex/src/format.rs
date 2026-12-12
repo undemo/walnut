@@ -43,6 +43,7 @@ pub fn compile(
     source: &str,
     root: &Path,
     build: &Path,
+    locations: bool,
     cancel: &CancelToken,
 ) -> Result<String, TexError> {
     let search = format!("search-path={}", root.display());
@@ -61,6 +62,9 @@ pub fn compile(
         }
     }
     fs::write(build.join("main.tex"), body)?;
+    if locations {
+        args.push("--synctex");
+    }
     args.extend(["--keep-logs", "--keep-intermediates", "main.tex"]);
     run("tectonic", &args, build, cancel)
 }

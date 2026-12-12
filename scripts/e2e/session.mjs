@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { frame } from "../../packages/protocol/src/index.ts";
 
-export const output = "out/p2";
+export const output = "out/p3/p2";
 export const chapter = "sections/study4.tex";
 export const desktop = { width: 1500, height: 960 };
 

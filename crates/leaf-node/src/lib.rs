@@ -1,9 +1,13 @@
 //! Asynchronous native interfaces for the Node service.
 #![allow(clippy::missing_errors_doc, clippy::needless_pass_by_value)]
+mod build;
+mod documents;
 mod live;
+mod location;
 mod packet;
 use leaf_core::text::Utf16Index;
 use leaf_tex::{CancelToken, TexError};
+pub use location::crop_snapshot;
 use napi::{Error, Result, Status};
 use napi_derive::napi;
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};

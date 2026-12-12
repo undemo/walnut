@@ -1,16 +1,17 @@
+use crate::build::NativeBuild;
+use crate::location::{NativeFrozen, NativeLocator};
 use crate::{Cancellation, blocking, engine_error, failure, packet::NativePacket};
-use leaf_tex::{
-    convergence::Convergence,
-    engine::FullBuild,
-    live::{Candidate, Live, LiveEvent},
-};
+use leaf_tex::live::{Candidate, Live, LiveEvent, LocationRequest};
 use napi::Result;
 use napi_derive::napi;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::{
     path::Path,
-    sync::{Arc, Mutex},
-    time::Duration,
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 #[napi(object)]
@@ -19,10 +20,71 @@ pub struct NativeSource {
     pub text: String,
 }
 
+#[napi(object)]
+pub struct SourceLines {
+    pub path: String,
+    pub lines: Vec<u32>,
+}
+
+#[napi(object)]
+pub struct MapOptions {
+    pub source: Option<SourceLines>,
+    pub retained: bool,
+    pub page: Option<u32>,
+    pub hash: Option<String>,
+    pub wait_ms: u32,
+}
+
+struct Session {
+    engine: Mutex<Live>,
+    reader: Mutex<()>,
+    waiting: AtomicBool,
+}
+impl Session {
+    fn lock(&self) -> Result<MutexGuard<'_, Live>> {
+        self.engine.lock().map_err(failure)
+    }
+    fn capture(
+        &self,
+        revision: u32,
+        options: &MapOptions,
+        deadline: Instant,
+    ) -> Result<Option<LocationRequest>> {
+        let _reader = self.reader.lock().map_err(failure)?;
+        self.waiting.store(true, Ordering::Release);
+        let live = self.lock();
+        self.waiting.store(false, Ordering::Release);
+        let live = live?;
+        if Instant::now() >= deadline {
+            return Ok(None);
+        }
+        let point = options
+            .page
+            .zip(options.hash.as_deref())
+            .map(|(p, h)| (p as usize, h));
+        live.location_map(revision, point, options.retained)
+            .map_err(failure)
+    }
+    fn next(&self, cancel: &leaf_tex::CancelToken) -> Result<Option<NativePacket>> {
+        let mut live = self.lock()?;
+        loop {
+            if self.waiting.load(Ordering::Acquire) {
+                drop(live);
+                // The requesting reader owns this gate until it acquires the engine.
+                drop(self.reader.lock().map_err(failure)?);
+                live = self.lock()?;
+            }
+            if let std::task::Poll::Ready(event) = live.poll_until(cancel).map_err(engine_error)? {
+                return Ok(event.map(packet));
+            }
+        }
+    }
+}
+
 /// Blocking workers deliver ordered page events and release the session when an edit is cancelled.
 #[napi]
 pub struct NativeLive {
-    engine: Arc<Mutex<Live>>,
+    engine: Arc<Session>,
 }
 #[napi]
 impl NativeLive {
@@ -30,9 +92,11 @@ impl NativeLive {
     pub async fn open(root: String, dpi: u16) -> Result<Self> {
         blocking(move || {
             Ok(Self {
-                engine: Arc::new(Mutex::new(
-                    Live::new(Path::new(&root), dpi).map_err(engine_error)?,
-                )),
+                engine: Arc::new(Session {
+                    engine: Mutex::new(Live::new(Path::new(&root), dpi).map_err(engine_error)?),
+                    reader: Mutex::default(),
+                    waiting: AtomicBool::default(),
+                }),
             })
         })
         .await
@@ -52,8 +116,7 @@ impl NativeLive {
                 .map(|s| (s.path, s.text))
                 .collect::<Vec<_>>();
             engine
-                .lock()
-                .map_err(failure)?
+                .lock()?
                 .submit_inputs(revision, &[], &texts, &external, visible as usize)
                 .map_err(engine_error)
         })
@@ -64,13 +127,11 @@ impl NativeLive {
         let engine = self.engine.clone();
         let token = cancel.map(|c| c.inner.clone());
         blocking(move || {
-            let mut session = engine.lock().map_err(failure)?;
-            let event = match token {
-                Some(t) => session.next_until(&t),
-                None => session.poll(Duration::ZERO),
-            }
-            .map_err(engine_error)?;
-            Ok(event.map(packet))
+            let Some(token) = token else {
+                let event = engine.lock()?.poll(Duration::ZERO).map_err(engine_error)?;
+                return Ok(event.map(packet));
+            };
+            engine.next(&token)
         })
         .await
     }
@@ -85,8 +146,7 @@ impl NativeLive {
         let aux = build.map(|b| b.result.clone());
         blocking(move || {
             let candidate = engine
-                .lock()
-                .map_err(failure)?
+                .lock()?
                 .candidate_at(revision, dpi, aux.as_ref().map(|r| r.auxiliary.as_slice()))
                 .map_err(engine_error)?;
             Ok(NativeCandidate {
@@ -98,7 +158,7 @@ impl NativeLive {
     /// The JS scheduler calls this only after the live and private runs have completed.
     #[napi]
     pub fn promote(&self, candidate: &NativeCandidate) -> Result<()> {
-        let mut engine = self.engine.try_lock().map_err(failure)?;
+        let mut engine = self.engine.lock()?;
         let next = candidate
             .inner
             .try_lock()
@@ -108,22 +168,47 @@ impl NativeLive {
         engine.promote(next).map_err(engine_error)
     }
     #[napi]
-    pub async fn restart(&self, revision: u32) -> Result<()> {
+    pub async fn location_map(
+        &self,
+        revision: u32,
+        paths: Vec<String>,
+        cancel: &Cancellation,
+        options: MapOptions,
+    ) -> Result<Option<NativeLocator>> {
+        let deadline = Instant::now() + Duration::from_millis(u64::from(options.wait_ms));
+        let token = cancel.inner.clone();
         let engine = self.engine.clone();
         blocking(move || {
-            engine
-                .lock()
+            let Some(request) = engine.capture(revision, &options, deadline)? else {
+                return Ok(None);
+            };
+            Ok(request
+                .verified_index(
+                    &paths.into_iter().collect(),
+                    &token,
+                    deadline,
+                    options.source.as_ref().map(|s| {
+                        (
+                            s.path.as_str(),
+                            s.lines.iter().map(|&n| n as usize).collect(),
+                        )
+                    }),
+                )
                 .map_err(failure)?
-                .restart(revision)
-                .map_err(engine_error)
+                .map(|(i, h)| NativeLocator::live(i, h)))
         })
         .await
+    }
+    #[napi]
+    pub async fn restart(&self, revision: u32) -> Result<()> {
+        let engine = self.engine.clone();
+        blocking(move || engine.lock()?.restart(revision).map_err(engine_error)).await
     }
 
     #[napi]
     pub async fn stop(&self) -> Result<()> {
         let engine = self.engine.clone();
-        blocking(move || engine.lock().map_err(failure)?.stop().map_err(engine_error)).await
+        blocking(move || engine.lock()?.stop().map_err(engine_error)).await
     }
 }
 
@@ -182,6 +267,19 @@ impl NativeCandidate {
         .await
     }
     #[napi]
+    pub fn freeze(&self) -> Result<Option<NativeFrozen>> {
+        let guard = self.inner.try_lock().map_err(failure)?;
+        let next = guard
+            .as_ref()
+            .ok_or_else(|| failure("candidate already used"))?;
+        Ok(next
+            .freeze_location()
+            .map_err(failure)?
+            .map(|v| NativeFrozen {
+                ticket: Mutex::new(Some(v)),
+            }))
+    }
+    #[napi]
     pub async fn close(&self) -> Result<()> {
         let inner = self.inner.clone();
         blocking(move || {
@@ -189,43 +287,5 @@ impl NativeCandidate {
             Ok(())
         })
         .await
-    }
-}
-
-#[napi]
-pub struct NativeBuild {
-    engine: Arc<FullBuild>,
-    result: Arc<Convergence>,
-}
-#[napi]
-impl NativeBuild {
-    #[napi(factory)]
-    pub async fn run(
-        root: String,
-        revision: u32,
-        dpi: u16,
-        fallback: bool,
-        cancel: &Cancellation,
-    ) -> Result<Self> {
-        let token = cancel.inner.clone();
-        blocking(move || {
-            let mut engine = FullBuild::at_density(Path::new(&root), dpi).map_err(engine_error)?;
-            let result = engine
-                .converge(revision, fallback, &token)
-                .map_err(engine_error)?;
-            Ok(Self {
-                engine: Arc::new(engine),
-                result: Arc::new(result),
-            })
-        })
-        .await
-    }
-    #[napi]
-    pub fn frame(&self) -> NativePacket {
-        NativePacket::full(&self.result.frame, &self.engine)
-    }
-    #[napi(getter, ts_return_type = "unknown")]
-    pub fn stats(&self) -> Value {
-        json!({"passes":self.result.passes,"bibliography":self.result.bibliography})
     }
 }

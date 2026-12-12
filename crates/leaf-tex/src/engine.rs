@@ -99,10 +99,14 @@ impl FullBuild {
         Ok(())
     }
 
-    pub(super) fn compile_pdf(&self, cancel: &CancelToken) -> Result<(TempDir, String), TexError> {
+    pub(super) fn compile_pdf(
+        &self,
+        locations: bool,
+        cancel: &CancelToken,
+    ) -> Result<(TempDir, String), TexError> {
         let build = tempfile::tempdir()?;
         let source = fs::read_to_string(self.root.join("main.tex"))?;
-        let log = format::compile(&source, &self.root, build.path(), cancel)?;
+        let log = format::compile(&source, &self.root, build.path(), locations, cancel)?;
         Ok((build, log))
     }
 

@@ -9,7 +9,7 @@ use std::{
 use tempfile::{NamedTempFile, TempDir};
 
 pub(super) struct Project {
-    pub(super) dir: TempDir,
+    pub(super) dir: std::sync::Arc<TempDir>,
     origin: PathBuf,
     pub(super) edits: BTreeMap<String, String>,
 }
@@ -66,7 +66,7 @@ impl Project {
         let dir = tempfile::tempdir()?;
         copy_dir(&origin, &origin, dir.path(), &mut Vec::new())?;
         Ok(Self {
-            dir,
+            dir: std::sync::Arc::new(dir),
             origin,
             edits: BTreeMap::new(),
         })

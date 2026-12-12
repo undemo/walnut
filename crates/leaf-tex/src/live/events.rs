@@ -52,19 +52,14 @@ impl Live {
             }
             "leaf-command" => self.ack(&e)?,
             "leaf-pixels" if self.accept_pages() => self.capture(&e, true)?,
+            "leaf-reuse" if self.accept_pages() => {
+                self.run.reused.insert(number(&e, 1)?);
+            }
             "leaf-render" => self.capture(&e, false)?,
             "leaf-page" | "leaf-visible" if self.accept_pages() => {
                 let index = number(&e, 1)?;
-                let p = self
-                    .pages
-                    .current
-                    .get(&index)
-                    .cloned()
-                    .ok_or_else(|| TexError::Live("page without capture".into()))?;
-                self.publish(
-                    p,
-                    tag == "leaf-visible" || e.get(2) == Some(&Value::Bool(true)),
-                );
+                let visible = tag == "leaf-visible" || e.get(2) == Some(&Value::Bool(true));
+                self.publish_capture(index, visible)?;
             }
             "leaf-frame" => self.end_frame(number(&e, 2)?)?,
             _ => {}
@@ -75,6 +70,16 @@ impl Live {
                 self.run.trace.push(Value::Array(e));
             }
         }
+        Ok(())
+    }
+    fn publish_capture(&mut self, index: usize, visible: bool) -> Result<(), TexError> {
+        let page = self
+            .pages
+            .current
+            .get(&index)
+            .cloned()
+            .ok_or_else(|| TexError::Live("page without capture".into()))?;
+        self.publish(page, visible);
         Ok(())
     }
     fn accept_pages(&self) -> bool {

@@ -1,4 +1,5 @@
 //! One `XeTeX` frontend and its forked checkpoints share a process group.
+use super::replies::Replies;
 use crate::TexError;
 use rustix::{
     process::{Pid, Signal, kill_process_group},
@@ -25,8 +26,9 @@ pub(super) struct Process {
     child: Child,
     input: mpsc::Sender<Vec<u8>>,
     pub(super) rx: Receiver<Result<Vec<Value>, TexError>>,
-    pub(super) output: TempDir,
+    pub(super) output: std::sync::Arc<TempDir>,
     pub(super) serial: u32,
+    pub(super) replies: Replies,
     suspended: bool,
 }
 
@@ -51,22 +53,14 @@ impl Process {
             .ok_or_else(|| TexError::Live("missing stdin".into()))?;
         let (tx, rx) = mpsc::channel();
         let input = writer(input, tx.clone());
-        thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let result = line
-                    .map_err(TexError::from)
-                    .and_then(|s| Ok(serde_json::from_str(&s)?));
-                if tx.send(result).is_err() {
-                    break;
-                }
-            }
-            let _ = tx.send(Err(TexError::Live("engine output closed".into())));
-        });
+        let replies = Replies::default();
+        reader(stdout, tx, replies.clone());
         Ok(Self {
             child,
+            replies,
             input,
             rx,
-            output,
+            output: std::sync::Arc::new(output),
             serial: 1,
             suspended: false,
         })
@@ -78,12 +72,15 @@ impl Process {
         }
         self.serial += 1;
         fs::create_dir(self.output.path().join(self.serial.to_string()))?;
+        self.request(cmd)?;
+        Ok(self.serial)
+    }
+    pub(super) fn request(&self, cmd: &Value) -> Result<(), TexError> {
         let mut bytes = serde_json::to_vec(cmd)?;
         bytes.push(b'\n');
         self.input
             .send(bytes)
-            .map_err(|_| TexError::Live("engine input closed".into()))?;
-        Ok(self.serial)
+            .map_err(|_| TexError::Live("engine input closed".into()))
     }
     fn signal(&self, signal: Signal) {
         if let Ok(raw) = i32::try_from(self.child.id())
@@ -158,4 +155,26 @@ fn writer(
         }
     });
     tx
+}
+
+fn reader(
+    stdout: std::process::ChildStdout,
+    tx: mpsc::Sender<Result<Vec<Value>, TexError>>,
+    replies: Replies,
+) {
+    thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            let event: Result<Vec<Value>, TexError> = line
+                .map_err(TexError::from)
+                .and_then(|s| Ok(serde_json::from_str(&s)?));
+            if event.as_ref().is_ok_and(|e| replies.deliver(e)) {
+                continue;
+            }
+            if tx.send(event).is_err() {
+                break;
+            }
+        }
+        replies.close();
+        let _ = tx.send(Err(TexError::Live("engine output closed".into())));
+    });
 }

@@ -160,12 +160,12 @@ function shmUsage(dir, seen = new Set()) {
 	}
 	return total;
 }
-export function sample(server, freeze) {
+export function sample(server, freeze, extraCommands = []) {
 	const list = processes(),
 		live = new Set(
 			list.filter((p) => p.name.startsWith("texpresso")).map((p) => p.group),
 		);
-	const builds = ["tectonic", "mutool", "biber", "bibtex"];
+	const builds = ["tectonic", "mutool", "biber", "bibtex", ...extraCommands];
 	const groups = Object.fromEntries(
 		[...live].map((g) => [g, groupSample(list, g, freeze)]),
 	);

@@ -1,5 +1,19 @@
 import { z } from "zod";
 import { changed, fileEntry, filePath, frame, push, state } from "./domain.ts";
+import {
+	anchor,
+	block,
+	doc,
+	hit,
+	located,
+	page,
+	range,
+	rect,
+	resolution,
+	selection,
+	snapshotPath,
+	view,
+} from "./location.ts";
 /** Tie wire schemas to the literal RPC name. */
 export function method<P extends z.ZodType, R extends z.ZodType>(
 	params: P,
@@ -9,6 +23,28 @@ export function method<P extends z.ZodType, R extends z.ZodType>(
 }
 const empty = z.strictObject({});
 export const methods = {
+	"doc.blocks": method(
+		doc,
+		z.object({ version: doc.shape.version, blocks: z.array(block) }),
+	),
+	"sync.forward": method(
+		view.extend({ ...doc.shape, range }),
+		view.extend({ hits: z.array(hit) }),
+	),
+	"sync.backward": method(
+		page.extend({ x: z.number().nonnegative(), y: z.number().nonnegative() }),
+		view.extend({
+			target: located.extend({ line: z.number().int().positive() }).nullable(),
+		}),
+	),
+	"sync.resolveSelection": method(
+		page.extend({ rect }),
+		view.extend({
+			items: z.array(selection),
+			snapshotUrl: snapshotPath.optional(),
+		}),
+	),
+	"sync.resolveAnchor": method(z.object({ anchor }), resolution),
 	"project.open": method(
 		z.object({ root: z.string() }),
 		z.object({ mainFile: filePath, files: z.array(fileEntry) }),
@@ -54,6 +90,8 @@ export const errorCode = z.enum([
 	"path_outside_project",
 	"file_unavailable",
 	"version_conflict",
+	"sync_pending",
+	"sync_unavailable",
 	"invalid_params",
 	"method_not_found",
 	"internal_error",

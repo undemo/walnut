@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { openClient } from "./e2e/browser.mjs";
 import { citations, formulas, syntaxError } from "./e2e/content.mjs";
+import { acceptance } from "./e2e/p3/accept.mjs";
 import { checkNarrowPreview } from "./e2e/preview.mjs";
 import { crash, external } from "./e2e/recovery.mjs";
 import {
@@ -80,6 +81,7 @@ try {
 	try {
 		await verify(browser, project, cache, results);
 		results.passed = true;
+		await acceptance(browser);
 	} finally {
 		await browser.close();
 	}

@@ -8,11 +8,30 @@ use std::{
     time::Duration,
 };
 
+pub(super) fn background(
+    program: &str,
+    args: &[&str],
+    cwd: &Path,
+    cancel: &CancelToken,
+) -> Result<String, TexError> {
+    execute(program, args, cwd, cancel, true)
+}
+
 pub fn run(
     program: &str,
     args: &[&str],
     cwd: &Path,
     cancel: &CancelToken,
+) -> Result<String, TexError> {
+    execute(program, args, cwd, cancel, false)
+}
+
+fn execute(
+    program: &str,
+    args: &[&str],
+    cwd: &Path,
+    cancel: &CancelToken,
+    background: bool,
 ) -> Result<String, TexError> {
     cancel.check()?;
     let mut log = tempfile::tempfile()?;
@@ -25,6 +44,12 @@ pub fn run(
         .stdout(log.try_clone()?)
         .stderr(log.try_clone()?)
         .spawn()?;
+    if background
+        && let Ok(id) = i32::try_from(child.id())
+        && let Some(pid) = rustix::process::Pid::from_raw(id)
+    {
+        let _ = rustix::process::setpriority_pgrp(Some(pid), 19);
+    }
     let status = wait(&mut child, cancel)?;
     log.rewind()?;
     let mut message = String::new();

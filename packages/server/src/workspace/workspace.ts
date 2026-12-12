@@ -3,15 +3,18 @@ import { EventEmitter } from "node:events";
 import { readFileSync, realpathSync } from "node:fs";
 import { ProjectWatcher } from "@leaf/native";
 import {
+	type Anchor,
 	type DocUpdates,
 	type FilePath,
 	filePath,
 	LeafError,
 	type Params,
 	type Payload,
+	sourceLocation,
 	update,
 } from "@leaf/protocol";
 import writeAtomic from "write-file-atomic";
+import { Blocks } from "./blocks.ts";
 import {
 	advance,
 	type Document,
@@ -24,11 +27,49 @@ import { editable, inventory, sourcePath } from "./files.ts";
 /** Serialize edits and disk reconciliation on the Node event loop. */
 export class Workspace extends EventEmitter<{
 	change: [DocUpdates];
+	saved: [FilePath];
 	files: [Payload<"fs.changed">, "notify" | "poll"];
 	fault: [unknown];
 }> {
 	readonly root: string;
 	readonly mainFile = filePath.parse("main.tex");
+	private blockIndex: Blocks | undefined;
+	get blocks() {
+		this.blockIndex ??= new Blocks(this);
+		return this.blockIndex;
+	}
+	isOpen(path: FilePath) {
+		return this.docs.has(path);
+	}
+	version(path: FilePath) {
+		return this.docs.get(path)?.version ?? this.open(path).version;
+	}
+	onDisk(path: FilePath) {
+		const d = this.docs.get(path);
+		return !d || d.text.toString() === d.disk;
+	}
+	read(path: FilePath) {
+		const d = this.docs.get(path);
+		return d
+			? { text: d.text.toString(), version: d.version }
+			: {
+					text: diskText(readFileSync(sourcePath(this.root, path), "utf8"))
+						.text,
+					version: 0,
+				};
+	}
+	async resolve(anchor: Anchor) {
+		if (!this.blocks.has(anchor.path)) return { status: "lost" as const };
+		const version = this.version(anchor.path),
+			index = await this.blocks.current();
+		const loc = sourceLocation.nullable().parse(await index.resolve(anchor));
+		if (!this.blocks.has(anchor.path)) return { status: "lost" as const };
+		if (this.version(anchor.path) !== version)
+			throw new LeafError("version_conflict", "源码已更新");
+		return loc
+			? { ...loc, version, status: "resolved" as const }
+			: { status: "lost" as const };
+	}
 	private docs = new Map<FilePath, Document>();
 	private snapshot: Map<FilePath, string>;
 	private timers = new Map<FilePath, ReturnType<typeof setTimeout>>();
@@ -121,6 +162,7 @@ export class Workspace extends EventEmitter<{
 			writeAtomic.sync(full, text.replaceAll("\n", doc.newline));
 			doc.disk = text;
 		}
+		this.emit("saved", path);
 	}
 	flush() {
 		for (const path of [...this.timers.keys()]) this.persist(path);
@@ -155,5 +197,6 @@ export class Workspace extends EventEmitter<{
 	close() {
 		clearInterval(this.interval);
 		this.flush();
+		return this.blockIndex?.close();
 	}
 }

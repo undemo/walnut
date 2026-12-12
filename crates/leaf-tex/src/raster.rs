@@ -1,6 +1,8 @@
 use crate::{TexError, engine::PageRef};
 use image::{
-    DynamicImage, ExtendedColorType, ImageEncoder, codecs::png::PngEncoder, imageops::FilterType,
+    DynamicImage, ExtendedColorType, ImageEncoder,
+    codecs::png::{CompressionType, FilterType as PngFilter, PngEncoder},
+    imageops::FilterType,
 };
 use std::path::Path;
 
@@ -35,16 +37,18 @@ pub(crate) fn png(
     encode(&sized).map_err(|e| TexError::Render(e.to_string()))
 }
 
-fn encode(image: &DynamicImage) -> image::ImageResult<Vec<u8>> {
+pub(crate) fn encode(image: &DynamicImage) -> image::ImageResult<Vec<u8>> {
     let mut bytes = Vec::new();
-    let encoder = PngEncoder::new(&mut bytes);
     if let Some(rgb) = image.as_rgb8()
         && rgb.pixels().all(|p| p[0] == p[1] && p[0] == p[2])
     {
         let gray: Vec<_> = rgb.pixels().map(|p| p[0]).collect();
+        // Consecutive text scanlines share most of their white background.
+        let encoder =
+            PngEncoder::new_with_quality(&mut bytes, CompressionType::Fast, PngFilter::Up);
         encoder.write_image(&gray, rgb.width(), rgb.height(), ExtendedColorType::L8)?;
     } else {
-        image.write_with_encoder(encoder)?;
+        image.write_with_encoder(PngEncoder::new(&mut bytes))?;
     }
     Ok(bytes)
 }

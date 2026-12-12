@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { FileTree } from "./files.tsx";
+import { Inspector } from "./inspector.tsx";
 import { Preview } from "./preview.tsx";
 import type { WorkspaceView } from "./store.ts";
 
@@ -14,9 +15,25 @@ function Editor({ workspace }: { workspace: WorkspaceView }) {
 		return () => active.view.dom.remove();
 	}, [active]);
 	return (
-		<section>
-			<h2>{active?.path ?? "源码"}</h2>
+		<section
+			onKeyDownCapture={(e) => {
+				if (
+					e.altKey &&
+					e.key === "Enter" &&
+					!e.repeat &&
+					active?.view.dom.contains(e.target as Node)
+				) {
+					e.preventDefault();
+					e.stopPropagation();
+					workspace.locations.forward();
+				}
+			}}
+		>
+			<div className="pane-title">
+				<h2>{active?.path ?? "源码"}</h2>
+			</div>
 			<div className="editor" ref={parent} />
+			<Inspector workspace={workspace} />
 		</section>
 	);
 }
@@ -56,16 +73,21 @@ function Footer({ workspace }: { workspace: WorkspaceView }) {
 		</footer>
 	);
 }
-export function App({ workspace }: { workspace: WorkspaceView }) {
+function Header({ workspace }: { workspace: WorkspaceView }) {
 	const revision = useStore(workspace.store, (s) => s.frame?.revision);
 	return (
+		<header>
+			<strong>小金 leaf</strong>
+			<span>
+				{revision !== undefined ? `预览 #${revision}` : "正在打开项目"}
+			</span>
+		</header>
+	);
+}
+export function App({ workspace }: { workspace: WorkspaceView }) {
+	return (
 		<main>
-			<header>
-				<strong>小金 leaf</strong>
-				<span>
-					{revision !== undefined ? `预览 #${revision}` : "正在打开项目"}
-				</span>
-			</header>
+			<Header workspace={workspace} />
 			<div className="columns">
 				<FileTree workspace={workspace} />
 				<Editor workspace={workspace} />

@@ -1,12 +1,15 @@
 import type {
+	DocState,
 	DocUpdates,
 	FileEntry,
 	FilePath,
 	PreviewFrame,
 	RpcClient,
+	Selection,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
 import { DocumentSession } from "./document.ts";
+import { Locations } from "./locations.ts";
 
 interface State {
 	files: FileEntry[];
@@ -28,6 +31,17 @@ export class WorkspaceView {
 		FilePath,
 		{ ready: Promise<DocumentSession>; close: () => void }
 	>();
+	readonly locations = new Locations(this);
+	private dirty = new Set<FilePath>();
+	synchronized() {
+		return !this.dirty.size;
+	}
+	private changed(doc: DocumentSession, edit: boolean) {
+		if (edit) this.locations.edited();
+		if (doc.synced) this.dirty.delete(doc.path);
+		else this.dirty.add(doc.path);
+		this.locations.progress();
+	}
 	private focus = 0;
 	visiblePage: () => number | undefined = () => undefined;
 	matches(index: number, hash: string) {
@@ -47,6 +61,17 @@ export class WorkspaceView {
 	}
 	readonly fault = (error: unknown) =>
 		this.store.setState({ error: String(error) });
+	private attach(path: FilePath, state: DocState) {
+		const session: DocumentSession = new DocumentSession(
+			path,
+			state,
+			this.rpc,
+			this.fault,
+			() => this.visiblePage(),
+			(edit) => this.changed(session, edit),
+		);
+		return session;
+	}
 	private load(path: FilePath) {
 		const queue: DocUpdates[] = [];
 		let session: DocumentSession | undefined,
@@ -59,9 +84,7 @@ export class WorkspaceView {
 		const ready = this.rpc
 			.call("doc.open", { path })
 			.then((state) => {
-				session = new DocumentSession(path, state, this.rpc, this.fault, () =>
-					this.visiblePage(),
-				);
+				session = this.attach(path, state);
 				if (closed) {
 					session.view.destroy();
 					throw new Error("文件已移除");
@@ -86,6 +109,7 @@ export class WorkspaceView {
 		return handle;
 	}
 	async open(path: FilePath, line?: number) {
+		this.locations.cancel();
 		const ticket = ++this.focus;
 		try {
 			const active = await (this.sessions.get(path) ?? this.load(path)).ready;
@@ -95,6 +119,30 @@ export class WorkspaceView {
 		} catch (err) {
 			this.fault(err);
 		}
+	}
+	async reveal(
+		loc: Pick<Selection, "path" | "version" | "range">,
+		guard: () => void,
+		cursor = false,
+	) {
+		++this.focus;
+		const active = await (this.sessions.get(loc.path) ?? this.load(loc.path))
+			.ready;
+		guard();
+		const select = () => {
+			guard();
+			if (!active.synced || active.version !== loc.version)
+				throw Error("源码已更新，请重试");
+			active.select(loc.range.from, cursor ? loc.range.from : loc.range.to);
+		};
+		if (!active.synced || active.version !== loc.version)
+			throw Error("源码已更新，请重试");
+		this.store.setState({ active });
+		if (!active.view.dom.isConnected)
+			await new Promise<void>((resolve) =>
+				requestAnimationFrame(() => resolve()),
+			);
+		select();
 	}
 	private show = (frame: PreviewFrame) => {
 		const previous = this.store.getState().frame;
@@ -106,6 +154,8 @@ export class WorkspaceView {
 						(previous.stage === "converged" && frame.stage === "live"))))
 		)
 			return;
+		if (previous && previous.revision !== frame.revision)
+			this.locations.clearSnapshot();
 		const t = frame.timings;
 		const raster =
 			t.rasterMs === undefined ? "" : ` · 光栅 ${t.rasterMs.toFixed(1)}`;
@@ -114,11 +164,14 @@ export class WorkspaceView {
 			frame,
 			log: [entry, ...s.log].slice(0, 80),
 		}));
+		this.locations.progress();
 	};
 	private async refresh(removed: FilePath[]) {
 		for (const path of removed) {
 			this.sessions.get(path)?.close();
 			this.sessions.delete(path);
+			this.dirty.delete(path);
+			this.locations.edited();
 			if (this.store.getState().active?.path === path)
 				this.store.setState({ active: null });
 		}

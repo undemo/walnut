@@ -1,19 +1,24 @@
 import {
 	type Cancellation,
 	NativeBuild,
+	NativeCandidate,
+	type NativeFrozen,
 	NativeLive,
 	type NativePacket,
 	type NativeSource,
 } from "@leaf/native";
 export interface FullResult {
+	prepare?: NativeFrozen["prepare"];
 	frame(): NativePacket;
 	readonly stats: unknown;
 }
 export interface Candidate {
+	freeze?(): NativeFrozen | null;
 	compile(cancel: InstanceType<typeof Cancellation>): Promise<NativePacket>;
 	close(): Promise<void>;
 }
 export interface LiveSession {
+	locationMap?: InstanceType<typeof NativeLive>["locationMap"];
 	submit(
 		revision: number,
 		sources: NativeSource[],
@@ -43,6 +48,26 @@ export interface Engines {
 	): Promise<FullResult>;
 }
 export const nativeEngines: Engines = {
-	open: (root, dpi) => NativeLive.open(root, dpi),
+	open: async (root, dpi) => {
+		const live = await NativeLive.open(root, dpi);
+		return {
+			submit: live.submit.bind(live),
+			next: live.next.bind(live),
+			restart: live.restart.bind(live),
+			stop: live.stop.bind(live),
+			locationMap: live.locationMap.bind(live),
+			candidate: (rev, density, build) =>
+				live.candidate(
+					rev,
+					density,
+					build instanceof NativeBuild ? build : undefined,
+				),
+			promote: (candidate) => {
+				if (!(candidate instanceof NativeCandidate))
+					throw Error("候选引擎类型不匹配");
+				live.promote(candidate);
+			},
+		};
+	},
 	build: (...args) => NativeBuild.run(...args),
 };

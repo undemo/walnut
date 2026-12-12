@@ -1,4 +1,8 @@
-import { Cancellation, type NativePacket } from "@leaf/native";
+import {
+	Cancellation,
+	type NativeFrozen,
+	type NativePacket,
+} from "@leaf/native";
 import type { PreviewFrame } from "@leaf/protocol";
 import type { Logger } from "pino";
 import type { Candidate, Engines, FullResult, LiveSession } from "./engines.ts";
@@ -9,7 +13,9 @@ export class Revision {
 	readonly cancel = new Cancellation();
 	readonly finished = Promise.withResolvers<void>();
 	readonly id: number;
-	constructor(id: number) {
+	readonly edited: boolean;
+	constructor(id: number, edited = false) {
+		this.edited = edited;
 		this.id = id;
 	}
 	retire() {
@@ -19,6 +25,8 @@ export class Revision {
 }
 
 export interface Context {
+	replaced(live: boolean): void;
+	prepare(source: Pick<NativeFrozen, "prepare"> | null, job: Revision): void;
 	active(job: Revision): boolean;
 	scale(): number;
 	flush(): void;
@@ -39,17 +47,28 @@ export interface Context {
 /** Each full attempt owns its token, including a fallback that supersedes a run of the same revision. */
 export class Convergence {
 	private token: InstanceType<typeof Cancellation> | undefined;
+	private discardFrozen: (() => void) | undefined;
 	private readonly ctx: Context;
+	private readonly delay: number;
 	private readonly engines: Engines;
 	private readonly root: string;
 	private readonly log: Logger;
-	constructor(ctx: Context, engines: Engines, root: string, log: Logger) {
+	constructor(
+		ctx: Context,
+		engines: Engines,
+		root: string,
+		log: Logger,
+		delay: number,
+	) {
+		this.delay = delay;
 		this.ctx = ctx;
 		this.engines = engines;
 		this.root = root;
 		this.log = log;
 	}
 	cancel() {
+		this.discardFrozen?.();
+		this.discardFrozen = undefined;
 		this.token?.cancel();
 		this.token = undefined;
 	}
@@ -109,7 +128,10 @@ export class Convergence {
 			(data.kind === "frame" &&
 				data.frame.diagnostics.some((d) => d.severity === "error"))
 		) {
+			if (fallback) this.ctx.replaced(false);
 			this.ctx.emit(job, start, "converged", packet, fallback);
+			if (fallback && !this.ctx.sealed() && build.prepare)
+				this.ctx.prepare({ prepare: build.prepare.bind(build) }, job);
 		} else {
 			discard(packet);
 			try {
@@ -127,6 +149,29 @@ export class Convergence {
 				if (current()) this.ctx.fault(job, err);
 			}
 		}
+	}
+	private freeze(next: Candidate, stage: PreviewFrame["stage"]) {
+		if (stage !== "converged") return null;
+		try {
+			return next.freeze?.() ?? null;
+		} catch (err) {
+			this.log.warn({ err }, "sync.freeze");
+			return null;
+		}
+	}
+	private prepare(source: NativeFrozen | null, job: Revision) {
+		if (!job.edited || !source) {
+			this.ctx.prepare(source, job);
+			return;
+		}
+		const timer = setTimeout(() => {
+			this.discardFrozen = undefined;
+			this.ctx.prepare(source, job);
+		}, this.delay);
+		this.discardFrozen = () => {
+			clearTimeout(timer);
+			source?.close();
+		};
 	}
 	async candidate(
 		session: LiveSession,
@@ -148,8 +193,11 @@ export class Convergence {
 				discard(packet);
 				return;
 			}
+			const frozen = this.freeze(next, stage);
 			if (promote(session, next, packet, notes)) this.ctx.promoted(scale);
 			this.ctx.emit(job, start, stage, packet);
+			if (stage === "converged" && next.freeze && !this.ctx.sealed())
+				this.prepare(frozen, job);
 			this.log.info(
 				{
 					revision: job.id,

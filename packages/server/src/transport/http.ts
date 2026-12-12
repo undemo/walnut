@@ -72,6 +72,12 @@ export function httpHandler(
 				return;
 			}
 			if (await serveStatic(url, res, asset, cookie)) return;
+			const id = /^\/snapshots\/([a-f0-9-]+)\.png$/.exec(url.pathname)?.[1];
+			if (id) {
+				res.setHeader("Cache-Control", "no-store");
+				reply(res, 200, await preview.locations.render(id), "image/png");
+				return;
+			}
 			await pageImage(url, res, preview, log);
 		} catch (err) {
 			log.error({ err }, "HTTP request failed");

@@ -6,10 +6,10 @@ case "$profile" in
     normal|lowend) ;;
     *) echo "Use normal or lowend" >&2; exit 2 ;;
 esac
-export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-leaf-p2-latency}
-base="$PWD/docker/compose.yaml"
+export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-leaf-p3}
+base=${COMPOSE_FILE:-"$PWD/docker/compose.yaml"}
 export COMPOSE_FILE="$base"
-dir="out/p2/latency/$profile"
+dir="out/p3/p2/latency/$profile"
 mkdir -p "$dir"
 docker ps --format '{{.Names}} {{.Status}}' >"$dir/preflight"
 if grep -qi '^leaf' "$dir/preflight"; then
@@ -67,5 +67,6 @@ scripts/dev sh -ec '
         done
     done
     node scripts/latency/summary.mjs "$2"
+    node scripts/e2e/p3/timings.mjs "$2"
     cat /proc/loadavg /sys/fs/cgroup/memory.events
 ' sh "$dir" "$profile" >"$dir/service.log" 2>&1

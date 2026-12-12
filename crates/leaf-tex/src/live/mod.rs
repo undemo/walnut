@@ -2,10 +2,13 @@
 mod batch;
 mod events;
 mod files;
+mod location;
+pub use location::{FrozenLocation, LocationRequest};
 mod page;
 mod process;
 mod promotion;
 mod publication;
+mod replies;
 mod updates;
 
 use crate::{
@@ -54,6 +57,7 @@ struct Run {
     ended: bool,
     trace: Vec<Value>,
     rasterized: Vec<usize>,
+    reused: BTreeSet<usize>,
     before: BTreeMap<usize, String>,
     raw: Vec<LivePage>,
 }
@@ -167,19 +171,22 @@ impl Live {
             }
         }
     }
-    /// Wait for one deliverable event, yielding the session as soon as the caller cancels.
+    /// Poll one cancellation interval while the caller retains the session.
     /// # Errors
     /// Returns a persistent typesetting or process error.
-    pub fn next_until(&mut self, cancel: &CancelToken) -> Result<Option<LiveEvent>, TexError> {
-        while cancel.check().is_ok() {
-            if self.process.is_none() && self.run.ended && self.out.is_empty() {
-                return Ok(None);
-            }
-            if let Some(event) = self.poll(Duration::from_millis(1))? {
-                return Ok(Some(event));
-            }
+    pub fn poll_until(
+        &mut self,
+        cancel: &CancelToken,
+    ) -> Result<std::task::Poll<Option<LiveEvent>>, TexError> {
+        use std::task::Poll;
+        if cancel.check().is_err()
+            || (self.process.is_none() && self.run.ended && self.out.is_empty())
+        {
+            return Ok(Poll::Ready(None));
         }
-        Ok(None)
+        Ok(self
+            .poll(Duration::from_millis(1))?
+            .map_or(Poll::Pending, |event| Poll::Ready(Some(event))))
     }
     fn next_event(&mut self) -> Option<LiveEvent> {
         let event = self.out.pop_front()?;

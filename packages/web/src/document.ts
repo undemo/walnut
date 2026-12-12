@@ -27,8 +27,15 @@ export class DocumentSession {
 		private rpc: RpcClient,
 		private fault: (message: string) => void,
 		private visiblePage: () => number | undefined,
+		private changed: (edit: boolean) => void,
 	) {
 		this.view = new EditorView({
+			dispatchTransactions: (transactions, view) => {
+				const last = transactions.at(-1);
+				if (last && transactions.some((t) => t.docChanged))
+					void this.push(last.state);
+				view.update(transactions);
+			},
 			state: EditorState.create({
 				doc: state.text,
 				extensions: [
@@ -41,7 +48,7 @@ export class DocumentSession {
 						clientID: crypto.randomUUID(),
 					}),
 					EditorView.updateListener.of((change) => {
-						if (change.docChanged) queueMicrotask(() => this.push());
+						if (change.docChanged) this.changed(true);
 					}),
 				],
 			}),
@@ -58,11 +65,17 @@ export class DocumentSession {
 					.map((u) => ({ ...u, changes: ChangeSet.fromJSON(u.changes) })),
 			),
 		);
+		this.changed(false);
 		queueMicrotask(() => this.push());
 	}
-	private async push() {
+	get version() {
+		return getSyncedVersion(this.view.state);
+	}
+	get synced() {
+		return !sendableUpdates(this.view.state).length;
+	}
+	private async push(state = this.view.state) {
 		if (this.sending) return;
-		const state = this.view.state;
 		const updates = sendableUpdates(state).map((u) =>
 			update.parse({ clientID: u.clientID, changes: u.changes.toJSON() }),
 		);
@@ -87,9 +100,12 @@ export class DocumentSession {
 		const line = this.view.state.doc.line(
 			Math.min(this.view.state.doc.lines, number),
 		);
+		this.select(line.from, line.from);
+	}
+	select(from: number, to: number) {
 		this.view.dispatch({
-			selection: { anchor: line.from },
-			effects: EditorView.scrollIntoView(line.from, { y: "center" }),
+			selection: { anchor: from, head: to },
+			effects: EditorView.scrollIntoView(from, { y: "center" }),
 		});
 		this.view.focus();
 	}

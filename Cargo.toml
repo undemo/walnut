@@ -1,3 +1,3 @@
 [workspace]
-members = ["crates/leaf-bench", "spikes/live2/driver", "crates/leaf-core", "crates/leaf-tex", "crates/leaf-node"]
+members = ["crates/leaf-bench", "spikes/live2/driver", "crates/leaf-core", "crates/leaf-tex", "crates/leaf-node", "crates/leaf-synctex", "crates/leaf-blocks"]
 resolver = "3"

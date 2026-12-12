@@ -5,6 +5,7 @@ mod diagnostics;
 pub mod engine;
 mod format;
 pub mod live;
+pub mod location;
 mod pages;
 mod raster;
 

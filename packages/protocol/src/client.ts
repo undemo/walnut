@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { snapshotPath } from "./location.ts";
 import {
 	errorCode,
 	LeafError,
@@ -78,7 +79,7 @@ export class RpcClient {
 		params: Params<K>,
 		signal?: AbortSignal,
 	): Promise<Result<K>> {
-		await this.ready;
+		if (this.socket.readyState !== WebSocket.OPEN) await this.ready;
 		signal?.throwIfAborted();
 		const id = ++this.sequence;
 		const abort = () => {
@@ -112,6 +113,11 @@ export class RpcClient {
 		return () => {
 			handlers.delete(handler);
 		};
+	}
+	snapshotUrl(path: string) {
+		const url = new URL(snapshotPath.parse(path), this.address);
+		url.search = this.address.search;
+		return url.href;
 	}
 	pageUrl(hash: string, scale = 1) {
 		const url = new URL(`/pages/${hash}.png`, this.address);

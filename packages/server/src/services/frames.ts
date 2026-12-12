@@ -79,7 +79,11 @@ export class Frames {
 	private pages = new Map<number, PreviewPage>();
 	private assets = new Map<string, Asset>();
 	private published = new Set<number>();
+	private prepared:
+		| { hash: string; scale: number; png: Promise<Buffer> }
+		| undefined;
 	begin(revision: number) {
+		this.prepared = undefined;
 		this.revision = revision;
 		this.seq = 0;
 		this.sealed = false;
@@ -101,6 +105,7 @@ export class Frames {
 		timings: PreviewFrame["timings"],
 		fallback = false,
 		density = 1,
+		visible = 0,
 	) {
 		const data = delivery.parse(packet.data);
 		const revision =
@@ -116,8 +121,7 @@ export class Frames {
 		}
 		let diagnostics: PreviewFrame["diagnostics"] = [];
 		if (data.kind === "page") {
-			this.install([data.page], packet, density);
-			this.published.add(data.page.index);
+			this.progress(data.page, packet, density, visible);
 		} else {
 			diagnostics = this.finish(data.frame, packet, density);
 			if (data.rasterMs !== undefined) timings.rasterMs = data.rasterMs;
@@ -126,11 +130,33 @@ export class Frames {
 		this.current = {
 			revision,
 			seq: this.seq++,
+			syncState: this.sealed ? "unavailable" : "pending",
 			stage,
 			timings,
 			diagnostics,
 			pages: [...this.pages.values()].sort((a, b) => a.index - b.index),
 		};
+		return this.current;
+	}
+	private progress(
+		page: PreviewPage,
+		packet: NativePacket,
+		density: number,
+		visible: number,
+	) {
+		this.install([page], packet, density);
+		if (
+			page.index === visible &&
+			this.current?.stage === "converged" &&
+			this.current.pages.find((p) => p.index === visible)?.hash !== page.hash
+		)
+			this.prepare(page.hash, density);
+		this.published.add(page.index);
+	}
+	state(syncState: PreviewFrame["syncState"]) {
+		const frame = this.current;
+		if (!frame || frame.revision !== this.revision || this.sealed) return null;
+		this.current = { ...frame, seq: this.seq++, syncState };
 		return this.current;
 	}
 	private finish(
@@ -169,12 +195,27 @@ export class Frames {
 				this.assets.delete(hash);
 			}
 	}
+	private prepare(hash: string, scale: number) {
+		const asset = this.assets.get(hash);
+		if (!asset) return;
+		const png = asset.render(scale);
+		this.prepared = { hash, scale, png };
+		void png.catch(() => {
+			if (this.prepared?.png === png) this.prepared = undefined;
+		});
+	}
 	render(hash: string, scale: number) {
 		const asset = this.assets.get(hash);
 		if (!asset) throw new Error("页面已失效");
+		const prepared = this.prepared;
+		if (prepared?.hash === hash && prepared.scale === scale) {
+			this.prepared = undefined;
+			return prepared.png;
+		}
 		return asset.render(scale);
 	}
 	close() {
+		this.prepared = undefined;
 		this.pages.clear();
 		this.prune();
 	}

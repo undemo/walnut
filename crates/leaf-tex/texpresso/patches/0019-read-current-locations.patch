@@ -1,0 +1,68 @@
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -1190,6 +1190,7 @@
+ 
+ #include "leaf_tiles.h"
+ #include "leaf_hash.h"
++#include "leaf_location.h"
+ 
+ static void write_raw_rgb(fz_context *ctx, const fz_pixmap *pix, const char *path)
+ {
+@@ -1395,6 +1396,8 @@
+   bool progressive = getenv("LEAF_PROGRESSIVE") != NULL;
+   int next_export = 0;
+   int first_dirty = 0;
++  int retained_prefix = 0;
++  leaf_read *reads = NULL;
+   bool export_pending = true;
+ 
+   while (!quit)
+@@ -1429,6 +1432,7 @@
+           for (int i = 0; i < n_cmds; i++)
+           {
+             val cmd = val_array_get(ps->ctx, cmd_stack, cmds, i);
++            if (export_root && leaf_location(ps->ctx, cmd_stack, cmd, &reads)) continue;
+             long long handed_off = export_dir ? monotonic_ns() : 0;
+             interpret_command(ps, ui, cmd_stack, cmd, &visible);
+             if (export_dir)
+@@ -1460,11 +1464,14 @@
+       {
+         int restored = send(page_count, ui->eng);
+         first_dirty = interrupted ? fz_mini(first_dirty, restored) : restored;
++        retained_prefix = first_dirty;
+         next_export = first_dirty;
+       }
+       rerun_count = 0;
+     }
+ 
++    if (reads) leaf_reply(ps->ctx, ui, &reads, export_root, revision, next_export, retained_prefix, !export_pending);
++
+     // Process document
+     {
+       set_viewport(ps->ctx, visible);
+@@ -1513,6 +1520,8 @@
+         export_pending = false;
+       }
+       fflush(stdout);
++
++      if (reads) leaf_reply(ps->ctx, ui, &reads, export_root, revision, next_export, retained_prefix, !export_pending);
+ 
+       if (ui->page >= before_page_count && ui->page < after_page_count)
+         schedule_event(RELOAD_EVENT);
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -1833,6 +1833,14 @@
+ {
+   SELF;
+   return incdvi_tex_scale_factor(self->dvi);
++}
++
++void leaf_save_xdv(fz_context *ctx, txp_engine *_self, const char *path)
++{
++  SELF;
++  if (!self->st.document.entry || !self->st.document.entry->saved.data)
++    fz_throw(ctx, FZ_ERROR_GENERIC, "no complete XDV");
++  fz_save_buffer(ctx, self->st.document.entry->saved.data, path);
+ }
+ 
+ static synctex_t *engine_synctex(txp_engine *_self, fz_buffer **buf)

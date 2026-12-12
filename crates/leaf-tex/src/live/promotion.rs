@@ -10,8 +10,8 @@ use std::{
 
 /// A private, cancellable convergence build for one exact project revision.
 pub struct Candidate {
-    session: Live,
-    ready: bool,
+    pub(super) session: Live,
+    pub(super) ready: bool,
 }
 
 impl Live {
