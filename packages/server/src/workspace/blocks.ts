@@ -1,6 +1,15 @@
 import { ChangeSet } from "@codemirror/state";
-import { NativeBlocks } from "@leaf/native";
-import { type FilePath, LeafError, type Update } from "@leaf/protocol";
+import {
+	NativeBlocks,
+	type NativeCatalog,
+	type NativeFileWrite,
+} from "@leaf/native";
+import {
+	type FilePath,
+	filePath,
+	LeafError,
+	type Update,
+} from "@leaf/protocol";
 import type { Workspace } from "./workspace.ts";
 
 function isTex(path: string) {
@@ -13,7 +22,7 @@ export function texPaths(workspace: Pick<Workspace, "list">) {
 		.filter(isTex);
 }
 
-type PendingSource = { text: string; updates?: Update[] };
+type PendingSource = { text: string; entries?: string; updates?: Update[] };
 function splices(updates: Update[]) {
 	const change = updates
 		.map((u) => ChangeSet.fromJSON(u.changes))
@@ -30,7 +39,9 @@ export class Blocks {
 	private readonly ws: Workspace;
 	private readonly index: ReturnType<typeof NativeBlocks.open>;
 	private tail: Promise<void> | undefined;
-	private queue: Parameters<InstanceType<typeof NativeBlocks>["update"]>[] = [];
+	private queue: Array<
+		(index: InstanceType<typeof NativeBlocks>) => Promise<void>
+	> = [];
 	private versions = new Map<FilePath, number>();
 	private dirty = new Map<FilePath, PendingSource>();
 	private removed = new Set<FilePath>();
@@ -46,7 +57,7 @@ export class Blocks {
 		ws.on("saved", (p) => {
 			if (isTex(p)) this.flush([p]);
 		});
-		ws.on("files", (e) => {
+		ws.on("files", (e, source) => {
 			const paths = [...e.added, ...e.modified].filter((p) => isTex(p));
 			for (const p of e.removed.filter((p) => isTex(p))) {
 				this.versions.delete(p);
@@ -54,7 +65,7 @@ export class Blocks {
 				this.removed.add(p);
 			}
 			for (const p of paths) this.touch(p);
-			if (this.removed.size || paths.length)
+			if (source !== "history" && (this.removed.size || paths.length))
 				this.flush(paths.filter((p) => ws.onDisk(p)));
 		});
 	}
@@ -80,26 +91,59 @@ export class Blocks {
 			const sources = Array.from(this.dirty, ([path, s]) => ({
 					path,
 					text: s.text,
-					...(s.updates ? { edits: splices(s.updates) } : {}),
+					...(s.entries
+						? { entries: s.entries }
+						: s.updates
+							? { edits: splices(s.updates) }
+							: {}),
 				})),
 				removed = [...this.removed];
 			this.dirty.clear();
 			this.removed.clear();
-			this.queue.push([sources, removed, save]);
+			this.queue.push((index) => index.update(sources, removed, save));
 		}
+		this.start();
+	}
+	private start() {
 		if (!this.tail && this.queue.length) {
 			this.tail = this.drain().finally(() => {
 				this.tail = undefined;
 			});
 			void this.tail.catch((e) => this.ws.emit("fault", e));
 		}
+		return this.tail;
 	}
 	private async drain() {
 		const index = await this.index;
 		for (let batch = this.queue[0]; batch; batch = this.queue[0]) {
-			await index.update(...batch);
+			await batch(index);
 			this.queue.shift();
 		}
+	}
+	async freeze() {
+		this.flush();
+		let frozen: NativeCatalog | undefined;
+		this.queue.push(async (index) => {
+			frozen = await index.freeze();
+		});
+		await this.start();
+		if (!frozen) throw new Error("未获取块清单");
+		return frozen;
+	}
+	/** Commit the whole batch once, including identities from the target revision. */
+	restore(writes: NativeFileWrite[]) {
+		const save: FilePath[] = [];
+		for (const w of writes) {
+			if (!w.bytes || !isTex(w.path) || w.path.startsWith(".")) continue;
+			const path = filePath.parse(w.path);
+			save.push(path);
+			if (w.entries)
+				this.dirty.set(path, {
+					text: this.ws.read(path).text,
+					entries: w.entries,
+				});
+		}
+		if (save.length || this.removed.size || this.dirty.size) this.flush(save);
 	}
 	async current() {
 		this.flush();

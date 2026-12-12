@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { changed, fileEntry, filePath, frame, push, state } from "./domain.ts";
 import {
+	historyEntry,
+	historyMethods,
+	type incomplete,
+	repository,
+} from "./history.ts";
+import {
 	anchor,
 	block,
 	doc,
@@ -21,8 +27,10 @@ export function method<P extends z.ZodType, R extends z.ZodType>(
 ) {
 	return { params, result };
 }
+const documentPath = z.object({ path: filePath });
 const empty = z.strictObject({});
 export const methods = {
+	...historyMethods,
 	"doc.blocks": method(
 		doc,
 		z.object({ version: doc.shape.version, blocks: z.array(block) }),
@@ -47,10 +55,11 @@ export const methods = {
 	"sync.resolveAnchor": method(z.object({ anchor }), resolution),
 	"project.open": method(
 		z.object({ root: z.string() }),
-		z.object({ mainFile: filePath, files: z.array(fileEntry) }),
+		z.object({ mainFile: filePath, files: z.array(fileEntry), repository }),
 	),
 	"fs.list": method(empty, z.array(fileEntry)),
-	"doc.open": method(z.object({ path: filePath }), state),
+	"doc.open": method(documentPath, state),
+	"doc.save": method(documentPath, empty),
 	"doc.push": method(push, z.object({ accepted: z.boolean() })),
 	"preview.current": method(empty, frame.nullable()),
 	"preview.setEngine": method(
@@ -62,7 +71,32 @@ export const methods = {
 		empty,
 	),
 };
+export const errorCode = z.enum([
+	"path_outside_project",
+	"file_unavailable",
+	"version_conflict",
+	"sync_pending",
+	"sync_unavailable",
+	"invalid_params",
+	"method_not_found",
+	"internal_error",
+	"history_disabled",
+	"history_unavailable",
+	"history_busy",
+	"history_not_found",
+	"history_too_large",
+	"history_incomplete",
+	"history_unchanged",
+	"history_undo_expired",
+	"anchor_lost",
+]);
 export const notifications = {
+	"history.changed": z.union([
+		z.object({ entry: historyEntry }),
+		z.object({ restored: z.literal(true) }),
+		z.object({ repository }),
+		z.object({ error: z.object({ code: errorCode, message: z.string() }) }),
+	]),
 	"doc.updates": changed,
 	"preview.frame": frame,
 	"fs.changed": z.object({
@@ -86,20 +120,16 @@ export function defineHandlers(handlers: Handlers) {
 		return methods[name].result.parse(await handlers[name](params));
 	};
 }
-export const errorCode = z.enum([
-	"path_outside_project",
-	"file_unavailable",
-	"version_conflict",
-	"sync_pending",
-	"sync_unavailable",
-	"invalid_params",
-	"method_not_found",
-	"internal_error",
-]);
 export class LeafError extends Error {
+	readonly recovery: z.infer<typeof incomplete> | undefined;
 	readonly code: z.infer<typeof errorCode>;
-	constructor(code: z.infer<typeof errorCode>, message: string) {
+	constructor(
+		code: z.infer<typeof errorCode>,
+		message: string,
+		recovery?: z.infer<typeof incomplete>,
+	) {
 		super(message);
 		this.code = code;
+		this.recovery = recovery;
 	}
 }

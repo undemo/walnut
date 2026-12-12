@@ -94,6 +94,9 @@ importers:
       '@codemirror/legacy-modes':
         specifier: 6.5.2
         version: 6.5.2
+      '@codemirror/merge':
+        specifier: 6.11.1
+        version: 6.11.1
       '@codemirror/state':
         specifier: 6.7.6
         version: 6.7.6

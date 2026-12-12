@@ -1,3 +1,4 @@
+import type { BigIntStats } from "node:fs";
 import { lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { type FilePath, filePath, LeafError } from "@leaf/protocol";
@@ -29,10 +30,12 @@ export function inventory(root: string) {
 			if (!item.isFile()) continue;
 			const name = filePath.safeParse(relative(root, full));
 			const stat = statSync(full, { bigint: true, throwIfNoEntry: false });
-			if (name.success && stat)
-				files.set(name.data, `${stat.ino}/${stat.mtimeNs}/${stat.size}`);
+			if (name.success && stat) files.set(name.data, fingerprint(stat));
 		}
 	}
 	walk(root);
 	return files;
+}
+export function fingerprint(stat: BigIntStats) {
+	return `${stat.ino}/${stat.mtimeNs}/${stat.size}`;
 }

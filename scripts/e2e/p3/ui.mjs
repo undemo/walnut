@@ -97,8 +97,11 @@ export async function ready(page, min = 0) {
 	);
 }
 export async function shot(page, name) {
-	await mkdir("out/p3/browser", { recursive: true });
-	await page.screenshot({ path: `out/p3/browser/${name}.png`, scale: "css" });
+	await mkdir("out/p4/p3/browser", { recursive: true });
+	await page.screenshot({
+		path: `out/p4/p3/browser/${name}.png`,
+		scale: "css",
+	});
 }
 export async function geometry(page, r) {
 	return page.evaluate(({ page: n, rect }) => {

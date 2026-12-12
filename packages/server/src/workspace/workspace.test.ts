@@ -92,3 +92,32 @@ it("preserves CRLF boundaries through edits", () => {
 	w.flush();
 	expect(readFileSync(join(w.root, path), "utf8")).toBe("中\r\n新🙂");
 });
+it("saves only the requested document before the debounce expires", () => {
+	const w = project();
+	const other = filePath.parse("other.tex");
+	writeFileSync(join(w.root, other), "文🙂章");
+	const saved: string[] = [],
+		edits: string[] = [];
+	w.on("saved", (p) => saved.push(p));
+	w.on("change", (e) => edits.push(e.path));
+	for (const p of [path, other])
+		w.apply("user", {
+			path: p,
+			version: 0,
+			updates: [change("a", ChangeSet.of({ from: 0, insert: "新" }, 4))],
+		});
+	expect(readFileSync(join(w.root, path), "utf8")).toBe("文🙂章");
+	w.save(path);
+	expect(readFileSync(join(w.root, path), "utf8")).toBe("新文🙂章");
+	expect(readFileSync(join(w.root, other), "utf8")).toBe("文🙂章");
+	expect(saved).toEqual([path]);
+	expect(edits).toEqual([path, other]);
+	w.flush();
+	expect(saved).toEqual([path, other]);
+});
+it("reports a missing document instead of acknowledging a save", () => {
+	const w = project();
+	w.open(path);
+	rmSync(join(w.root, path));
+	expect(() => w.save(path)).toThrow("文件不可用");
+});

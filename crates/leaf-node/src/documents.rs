@@ -20,9 +20,19 @@ pub struct NativeWrite {
     pub path: String,
     pub text: String,
     pub edits: Option<Vec<NativeSplice>>,
+    pub entries: Option<String>,
 }
 impl NativeWrite {
     fn apply(self, docs: &mut Library) -> Result<()> {
+        if let Some(entries) = self.entries {
+            return docs
+                .restore(
+                    &self.path,
+                    &self.text,
+                    serde_json::from_str(&entries).map_err(failure)?,
+                )
+                .map_err(failure);
+        }
         let Some(edits) = self.edits else {
             return docs.update(&self.path, &self.text).map_err(failure);
         };
@@ -53,11 +63,24 @@ impl NativeWrite {
     }
 }
 #[napi]
+pub struct NativeCatalog(pub(crate) Arc<leaf_blocks::Catalog>);
+
+#[napi]
 pub struct NativeBlocks {
     pub(crate) library: Arc<Mutex<Library>>,
 }
 #[napi]
 impl NativeBlocks {
+    #[napi]
+    pub async fn freeze(&self) -> Result<NativeCatalog> {
+        let library = self.library.clone();
+        blocking(move || {
+            Ok(NativeCatalog(Arc::new(
+                library.lock().map_err(failure)?.catalog(),
+            )))
+        })
+        .await
+    }
     #[napi(factory)]
     pub async fn open(root: String, paths: Vec<String>) -> Result<Self> {
         blocking(move || {
@@ -152,7 +175,7 @@ impl NativeBlocks {
             .ok_or_else(|| failure("unknown document"))
     }
 }
-fn units(index: &Utf16Index, r: TextRange) -> Result<TextRange> {
+pub(crate) fn units(index: &Utf16Index, r: TextRange) -> Result<TextRange> {
     Ok(TextRange {
         from: index.units(r.from).map_err(failure)?,
         to: index.units(r.to).map_err(failure)?,

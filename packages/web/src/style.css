@@ -239,3 +239,23 @@ nav button {
 .saved button {
 	flex: none;
 }
+.save-success,
+.save-error {
+	margin-left: 12px;
+	font-size: 12px;
+	font-weight: 400;
+	color: #ac321f;
+}
+.save-success {
+	color: #246c4a;
+	white-space: nowrap;
+	animation: saved-fade 2.2s forwards;
+}
+@keyframes saved-fade {
+	85% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}

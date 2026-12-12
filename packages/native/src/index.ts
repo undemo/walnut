@@ -9,6 +9,8 @@ export const {
 	NativeLive,
 	NativeBuild,
 	NativeBlocks,
+	NativeHistory,
+	ignoreUpdate,
 	cropSnapshot,
 	ProjectWatcher,
 	byteOffset,
@@ -17,9 +19,13 @@ export const {
 
 export type {
 	MapOptions,
+	NativeCatalog,
+	NativeFileWrite,
 	NativeFrozen,
 	NativeImage,
 	NativeLocator,
 	NativePacket,
+	NativePlan,
 	NativeSource,
+	NativeView,
 } from "./binding.d.ts";

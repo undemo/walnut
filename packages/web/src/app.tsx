@@ -1,9 +1,64 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { FileTree } from "./files.tsx";
+import type { DocumentSession } from "./document.ts";
+import { RestoreNotice } from "./history.tsx";
 import { Inspector } from "./inspector.tsx";
 import { Preview } from "./preview.tsx";
+import { Sidebar } from "./sidebar.tsx";
 import type { WorkspaceView } from "./store.ts";
+
+function useSave(active: DocumentSession | null) {
+	const [status, show] = useState<{ id: number; error?: string }>();
+	useLayoutEffect(() => {
+		let latest = 0;
+		const save = async (e: KeyboardEvent) => {
+			if (
+				!(e.metaKey || e.ctrlKey) ||
+				e.altKey ||
+				e.shiftKey ||
+				e.key.toLowerCase() !== "s"
+			)
+				return;
+			e.preventDefault();
+			e.stopPropagation();
+			if (!active || e.repeat) return;
+			const id = ++latest;
+			try {
+				await active.save();
+				if (id === latest) show({ id });
+			} catch (error) {
+				if (id === latest)
+					show({
+						id,
+						error: error instanceof Error ? error.message : String(error),
+					});
+			}
+		};
+		window.addEventListener("keydown", save, true);
+		return () => window.removeEventListener("keydown", save, true);
+	}, [active]);
+	return { status, show };
+}
+
+function SaveStatus({ active }: { active: DocumentSession | null }) {
+	const { status, show } = useSave(active);
+	if (!status) return null;
+	if (status.error)
+		return (
+			<span className="save-error" role="alert">
+				保存失败 · {status.error}
+			</span>
+		);
+	return (
+		<output
+			key={status.id}
+			className="save-success"
+			onAnimationEnd={() => show(undefined)}
+		>
+			已保存
+		</output>
+	);
+}
 
 function Editor({ workspace }: { workspace: WorkspaceView }) {
 	const active = useStore(workspace.store, (s) => s.active);
@@ -30,7 +85,10 @@ function Editor({ workspace }: { workspace: WorkspaceView }) {
 			}}
 		>
 			<div className="pane-title">
-				<h2>{active?.path ?? "源码"}</h2>
+				<h2>
+					{active?.path ?? "源码"}
+					<SaveStatus key={active?.path} active={active} />
+				</h2>
 			</div>
 			<div className="editor" ref={parent} />
 			<Inspector workspace={workspace} />
@@ -78,6 +136,7 @@ function Header({ workspace }: { workspace: WorkspaceView }) {
 	return (
 		<header>
 			<strong>小金 leaf</strong>
+			<RestoreNotice history={workspace.history} />
 			<span>
 				{revision !== undefined ? `预览 #${revision}` : "正在打开项目"}
 			</span>
@@ -89,7 +148,7 @@ export function App({ workspace }: { workspace: WorkspaceView }) {
 		<main>
 			<Header workspace={workspace} />
 			<div className="columns">
-				<FileTree workspace={workspace} />
+				<Sidebar workspace={workspace} />
 				<Editor workspace={workspace} />
 				<Preview workspace={workspace} />
 			</div>

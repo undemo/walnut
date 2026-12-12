@@ -85,6 +85,31 @@ impl Library {
         file.snapshot = snapshot(&file.document);
         Ok(())
     }
+    /// Freeze identities from the current source revisions, including unsaved edits.
+    #[must_use]
+    pub fn catalog(&self) -> Catalog {
+        let mut catalog = Catalog::default();
+        catalog.files = self
+            .files
+            .iter()
+            .map(|(p, f)| (p.clone(), f.document.entries().to_vec()))
+            .collect();
+        catalog
+    }
+
+    /// Restore identities only for the file whose source is being replaced.
+    /// # Errors
+    /// Fails if the source cannot be parsed.
+    pub fn restore(
+        &mut self,
+        path: &str,
+        text: &str,
+        entries: Vec<super::Entry>,
+    ) -> Result<(), Error> {
+        self.files.remove(path);
+        self.catalog.files.insert(path.into(), entries);
+        self.update(path, text)
+    }
     pub fn retain(&mut self, paths: &std::collections::BTreeSet<String>) {
         self.catalog.files.retain(|p, _| paths.contains(p));
     }

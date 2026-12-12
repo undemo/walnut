@@ -52,10 +52,5 @@ function Branch({
 }
 export function FileTree({ workspace }: { workspace: WorkspaceView }) {
 	const files = useStore(workspace.store, (s) => s.files);
-	return (
-		<nav>
-			<h2>项目文件</h2>
-			<Branch folder={tree(files)} workspace={workspace} />
-		</nav>
-	);
+	return <Branch folder={tree(files)} workspace={workspace} />;
 }

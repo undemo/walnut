@@ -12,8 +12,9 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { RpcClient } from "../../packages/protocol/src/index.ts";
-import { chapter, startServer } from "../e2e/session.mjs";
+import { startServer } from "../e2e/session.mjs";
 import { terminalFrames } from "./frames.mjs";
+import { typeKeys } from "./keys.mjs";
 import { sample } from "./sample.mjs";
 
 const [profile, mode, project] = process.argv.slice(2),
@@ -31,23 +32,7 @@ async function until(predicate) {
 	throw Error(`等待修订超时 ${JSON.stringify(history.at(-1)?.diagnostics)}`);
 }
 async function typing(rpc, first) {
-	const doc = await rpc.call("doc.open", { path: chapter });
-	const marks = ["H22aA", "H22bA", "H22cA"];
-	for (let i = 0; i < 300; i++) {
-		const sent = performance.now(),
-			at = doc.text.indexOf("} ", doc.text.indexOf(marks[i % 3])) + 2;
-		assert.ok(at > 1);
-		const changes = [at, [0, "仍"], doc.text.length - at];
-		const response = await rpc.call("doc.push", {
-			path: chapter,
-			version: doc.version++,
-			visiblePage: 10,
-			updates: [{ clientID: "stress", changes }],
-		});
-		assert.ok(response.accepted);
-		doc.text = `${doc.text.slice(0, at)}仍${doc.text.slice(at)}`;
-		await pause(Math.max(0, 80 + sent - performance.now()));
-	}
+	const { marks } = await typeKeys(rpc);
 	const end = await until(
 		(f) => f.revision === first.revision + 300 && f.stage === "converged",
 	);

@@ -10,6 +10,7 @@ test = false
 doctest = false
 
 [dependencies]
+leaf-vcs = { path = "../leaf-vcs" }
 leaf-blocks = { path = "../leaf-blocks" }
 leaf-synctex = { path = "../leaf-synctex" }
 leaf-core = { path = "../leaf-core" }

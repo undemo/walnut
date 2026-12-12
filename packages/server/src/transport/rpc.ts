@@ -20,11 +20,12 @@ function failure(
 	message: string,
 	category: string,
 	traceId?: string,
+	recovery?: LeafError["recovery"],
 ) {
 	return {
 		jsonrpc: "2.0",
 		id,
-		error: { code, message, data: { code: category, traceId } },
+		error: { code, message, data: { code: category, traceId, recovery } },
 	};
 }
 export function dispatcher(
@@ -62,7 +63,7 @@ function failedRequest(id: string | number | null, err: unknown, log: Logger) {
 	if (err instanceof ZodError)
 		return failure(id, -32602, "参数无效", "invalid_params");
 	if (err instanceof LeafError)
-		return failure(id, -32000, err.message, err.code);
+		return failure(id, -32000, err.message, err.code, undefined, err.recovery);
 	const traceId = randomUUID();
 	log.error({ traceId, err }, "RPC failed");
 	return failure(

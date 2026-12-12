@@ -81,7 +81,10 @@ export async function acceptance(browser) {
 			steps[1].en.push(await density(browser, en, scale));
 		result.passed = Object.keys(steps).length === 8;
 	} finally {
-		await writeFile("out/p3/acceptance.json", JSON.stringify(result, null, 2));
+		await writeFile(
+			"out/p4/p3/acceptance.json",
+			JSON.stringify(result, null, 2),
+		);
 		await rm(dir, { recursive: true, force: true });
 	}
 }

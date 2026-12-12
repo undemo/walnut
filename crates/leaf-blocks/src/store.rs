@@ -6,7 +6,7 @@ use std::{
     io::{BufReader, BufWriter, Write},
     path::Path,
 };
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Catalog {
     version: u32,
     pub files: BTreeMap<String, Vec<Entry>>,

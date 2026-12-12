@@ -7,7 +7,9 @@ export interface NativeWrite {
 	path: string;
 	text: string;
 	edits?: Array<NativeSplice>;
+	entries?: string;
 }
+export declare function ignoreUpdate(text: string): string | null;
 export interface NativeSource {
 	path: string;
 	text: string;
@@ -33,6 +35,18 @@ export interface NativePacket {
 	data: unknown;
 	images: Array<NativeImage>;
 }
+export interface NativeFileWrite {
+	path: string;
+	bytes?: Buffer;
+	executable: boolean;
+	expected?: string;
+	entries?: string;
+}
+export interface NativePlan {
+	tree: string;
+	files: unknown;
+	writes: Array<NativeFileWrite>;
+}
 export declare function byteOffset(text: string, units: number): number;
 export declare function utf16Offset(text: string, byte: number): number;
 export declare class NativeBuild {
@@ -50,7 +64,9 @@ export declare class NativeBuild {
 	): Promise<NativeLocator | null>;
 	get stats(): unknown;
 }
+export declare class NativeCatalog {}
 export declare class NativeBlocks {
+	freeze(): Promise<NativeCatalog>;
 	static open(root: string, paths: Array<string>): Promise<NativeBlocks>;
 	update(
 		sources: Array<NativeWrite>,
@@ -61,6 +77,44 @@ export declare class NativeBlocks {
 	resolve(input: unknown): Promise<unknown>;
 	line(path: string, line: number): Promise<unknown>;
 }
+export declare class NativeHistory {
+	static open(root: string, init: boolean): Promise<NativeHistory>;
+	scan(): Promise<NativeScan>;
+	capture(
+		scan: NativeScan,
+		unsaved: Record<string, string>,
+		blocks: NativeCatalog,
+	): Promise<NativeView>;
+	list(
+		path?: string | undefined | null,
+		cursor?: string | undefined | null,
+		limit?: number | undefined | null,
+	): Promise<unknown>;
+	diff(
+		from: string,
+		to: string,
+		path?: string | undefined | null,
+		current?: NativeView | undefined | null,
+	): Promise<unknown>;
+	snapshot(view: NativeView, source: string): Promise<unknown>;
+	milestone(view: NativeView, name: string): Promise<unknown>;
+	plan(
+		view: NativeView,
+		currentTree: string,
+		entry: string,
+		path?: string | undefined | null,
+		blockId?: string | undefined | null,
+	): Promise<NativePlan>;
+	afterTree(
+		view: NativeView,
+		tree: string,
+		blocks: NativeCatalog,
+	): Promise<string>;
+}
+export declare class NativeScan {
+	get oversized(): Array<string>;
+}
+export declare class NativeView {}
 /** Blocking workers deliver ordered page events and release the session when an edit is cancelled. */
 export declare class NativeLive {
 	static open(root: string, dpi: number): Promise<NativeLive>;

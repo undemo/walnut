@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { incomplete } from "./history.ts";
 import { snapshotPath } from "./location.ts";
 import {
 	errorCode,
@@ -17,7 +18,10 @@ const reply = z.object({
 	id: z.number(),
 	result: z.unknown(),
 	error: z
-		.object({ message: z.string(), data: z.object({ code: errorCode }) })
+		.object({
+			message: z.string(),
+			data: z.object({ code: errorCode, recovery: incomplete.optional() }),
+		})
 		.optional(),
 });
 const notice = z.object({
@@ -71,7 +75,10 @@ export class RpcClient {
 		const { id, result, error } = reply.parse(message);
 		const job = this.pending.get(id);
 		this.pending.delete(id);
-		if (error) job?.reject(new LeafError(error.data.code, error.message));
+		if (error)
+			job?.reject(
+				new LeafError(error.data.code, error.message, error.data.recovery),
+			);
 		else job?.resolve(result);
 	}
 	async call<K extends Method>(

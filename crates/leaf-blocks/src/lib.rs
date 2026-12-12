@@ -1,5 +1,6 @@
 //! Per-file syntax trees and durable semantic identities.
 #![forbid(unsafe_code)]
+pub mod history;
 pub mod library;
 mod parse;
 mod reconcile;

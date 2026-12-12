@@ -12,6 +12,7 @@ import {
 	type DocState,
 	type DocUpdates,
 	type FilePath,
+	type Result,
 	type RpcClient,
 	update,
 } from "@leaf/protocol";
@@ -20,7 +21,7 @@ import { mathPreview } from "./math.ts";
 /** Keep pending changes alive when the user switches source files. */
 export class DocumentSession {
 	readonly view: EditorView;
-	private sending = false;
+	private sending: Promise<Result<"doc.push">> | undefined;
 	constructor(
 		readonly path: FilePath,
 		state: DocState,
@@ -74,25 +75,32 @@ export class DocumentSession {
 	get synced() {
 		return !sendableUpdates(this.view.state).length;
 	}
+	async save() {
+		while (!this.synced) {
+			if (!this.sending) void this.push();
+			await this.sending;
+		}
+		await this.rpc.call("doc.save", { path: this.path });
+	}
 	private async push(state = this.view.state) {
 		if (this.sending) return;
 		const updates = sendableUpdates(state).map((u) =>
 			update.parse({ clientID: u.clientID, changes: u.changes.toJSON() }),
 		);
 		if (!updates.length) return;
-		this.sending = true;
 		try {
-			await this.rpc.call("doc.push", {
+			this.sending = this.rpc.call("doc.push", {
 				path: this.path,
 				version: getSyncedVersion(state),
 				visiblePage: this.visiblePage(),
 				updates,
 			});
-			this.sending = false;
+			await this.sending;
+			this.sending = undefined;
 			if (sendableUpdates(this.view.state).length)
 				queueMicrotask(() => this.push());
 		} catch (error) {
-			this.sending = false;
+			this.sending = undefined;
 			this.fault(String(error));
 		}
 	}

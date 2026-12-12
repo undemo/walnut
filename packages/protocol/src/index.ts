@@ -1,4 +1,12 @@
 export * from "./client.ts";
 export * from "./domain.ts";
+export {
+	type HistoryEntry,
+	historyEntry,
+	historyId,
+	historyPath,
+	type Repository,
+	type RestoreRequest,
+} from "./history.ts";
 export * from "./location.ts";
 export * from "./methods.ts";

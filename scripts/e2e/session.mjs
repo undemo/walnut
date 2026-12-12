@@ -6,21 +6,22 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { frame } from "../../packages/protocol/src/index.ts";
 
-export const output = "out/p3/p2";
+export const output = "out/p4/p2";
 export const chapter = "sections/study4.tex";
 export const desktop = { width: 1500, height: 960 };
 
 /** Read the launch URL from the same executable that just dev runs. */
-export function startServer(project, cache, onLog) {
+export function startServer(
+	project,
+	cache,
+	onLog,
+	entry = "packages/server/src/main.ts",
+) {
 	const started = performance.now();
-	const child = spawn(
-		process.execPath,
-		["packages/server/src/main.ts", project],
-		{
-			env: { ...process.env, XDG_CACHE_HOME: cache },
-			stdio: ["ignore", "pipe", "inherit"],
-		},
-	);
+	const child = spawn(process.execPath, [entry, project], {
+		env: { ...process.env, XDG_CACHE_HOME: cache },
+		stdio: ["ignore", "pipe", "inherit"],
+	});
 	const exit = once(child, "exit");
 	const lines = createInterface({ input: child.stdout });
 	const address = new Promise((resolve) =>

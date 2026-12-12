@@ -244,39 +244,88 @@ type Resolution = ({ status: 'resolved' } & Located) | { status: 'lost' };
 
 ## P4 历史
 
-**目标**：任何修改都可以查看和回滚，为后续 AI 修改提供安全网。
+**目标**　写作时自动保存历史，需要时能按段落查看改动，回滚一段、一个文件或整个项目，再从顶部提示撤销本次回滚。
 
-**范围**
-- 做：自动快照；里程碑；时间线；按块差异；项目、文件、块三种粒度回滚。
-- 不做：PDF 视觉对比（列入待办）。
+**范围**　支持项目根的本地 Git 仓库、停笔两分钟快照、命名里程碑、分页时间线、块差异与三种向前回滚。历史仅做可操作的侧栏，视觉设计留给 R。P5 接入接受补丁后的快照。PDF 视觉对比留待后续。
 
 **交付**
 
 | 模块 | 内容 |
 |---|---|
-| `leaf-vcs` | 初始化仓库；写快照到隐藏 ref（不动 HEAD 和索引）；创建里程碑提交；读取历史版本；列出时间线 |
-| `leaf-blocks` | 两个版本之间的块级差异 |
-| `@leaf/server` | `HistoryService`：快照策略、回滚经由 `Workspace.apply(origin: 'history')`，回滚前后各一个快照 |
-| `@leaf/web` | 侧栏“历史”标签：时间线（快照与里程碑区分显示，标注来源）；选中一项显示块级差异；回滚按钮带确认 |
+| leaf-vcs | gix 初始化、隐藏 ref 快照、分支里程碑、时间线、读取版本、文件比较和恢复计划。 |
+| leaf-blocks | 复用 P3 的分块、清单和 reconcile，配对历史版本的块，定位可恢复范围。 |
+| leaf-node、native、protocol | 异步绑定、错误和 UTF-16 转换，类型化 RPC 契约。 |
+| server | HistoryService 管理触发、去重和通知。Workspace.apply 统一处理历史文本、文件增删和二进制。 |
+| web、scripts/e2e.mjs | 初始化提示、历史侧栏、命名、按段查看、确认回滚及浏览器验收。 |
 
 **协议增量**
-- → `history.list { path? }` → `HistoryEntry[]`
-- → `history.diff { from, to, path? }` → `BlockDiff[]`
-- → `history.createMilestone { name }` → `HistoryEntry`
-- → `history.restore { entry, scope: 'project' | { path } | { blockId } }`
-- ← `history.changed { entry }`
 
-**人工验收**
-1. 打开一个非 git 目录的项目，提示初始化；确认后生成仓库。
-2. 编辑后停止 2 分钟，时间线出现一个新快照；用 `git log` 查看当前分支，不包含快照。
-3. 创建里程碑“初稿”，`git log` 中出现该提交。
-4. 选中较早的快照，差异视图按段落显示新增、删除、修改。
-5. 只回滚某一个段落，其他段落保持当前内容；时间线出现“回滚”来源的新快照。
-6. 撤销上一步：选中回滚前的快照再回滚一次，内容恢复。
+沿用 P1 的 FileEntry 和 P3 的 Block、BlockId、TextRange。HistoryId 是完整提交 OID。HistoryPath 允许 FilePath、根 .gitignore 及 .leaf 下受管的规范相对路径，禁止 .git 和缓存。普通文档路径校验保持不变。时间用 Unix 毫秒，范围用 UTF-16 半开区间。可恢复范围由服务端给出。
+
+```ts
+type Repository = { state: 'missing' | 'ready' | 'unavailable'; needsIgnore: boolean; oversized: HistoryPath[] };
+type Version = HistoryId | 'current';
+type Scope = 'project' | { path: HistoryPath } | { path: FilePath; blockId: BlockId };
+type Summary = { added: number; deleted: number; modified: number };
+type HistoryEntry = { id: HistoryId; time: number; files: Summary } & (
+  | { kind: 'snapshot'; source: 'idle' | 'agent'; head: HistoryId | null; parent: HistoryId | null }
+  | { kind: 'milestone'; source: 'user' | 'external'; name: string }
+);
+type Side = { block: Block; text: string };
+type Change = keyof Summary;
+type BlockDiff = { change: Change; before: Side | null; after: Side | null;
+  moved: boolean; restore: Scope | null };
+type FileDiff = { path: HistoryPath; change: Change; binary: boolean;
+  blocks: BlockDiff[]; restore: Scope | null };
+type Comparison = { files: FileDiff[]; currentTree: string | null };
+type HistoryPage = { entries: HistoryEntry[]; next: string | null };
+type Restored = { undo: string | null; files: Summary };
+type HistoryChange = { restored: true } | { entry: HistoryEntry } | { repository: Repository }
+  | { error: { code: ErrorCode; message: string } };
+```
+
+| 方法或通知 | 参数 | 结果 |
+|---|---|---|
+| → project.open | `{root:string}` | `{mainFile:FilePath,files:FileEntry[],repository:Repository}`，缺仓库或不可用不阻断项目打开。 |
+| → doc.save | `{path:FilePath}` | `{}`。立即保存当前打开文件，跳过 120 ms 防抖。文件未打开、不可用或写盘失败返回 `file_unavailable` 及原因。 |
+| → history.init | `{}` | `Repository`，只在确认后建仓或补忽略规则。 |
+| → history.list | `{path?:HistoryPath,cursor?:string,limit?:number}` | `HistoryPage`，默认 30，范围 1–100。next 为空表示结束，续页沿用原过滤条件。 |
+| → history.diff | `{from:Version,to:Version,path?:HistoryPath}` | `Comparison`，path 只比较该文件。两端任一为 current 时返回整个当前树指纹，否则为 null。 |
+| → history.createMilestone | `{name:string}` | `HistoryEntry`，含新分支提交 ID 和名称。 |
+| → history.restore | `{entry:HistoryId,scope:Scope,currentTree:string}` 或 `{undo:string}` | `Restored`，正常回滚返回一次性 UUID，撤销或签发前已发生新编辑时为 null。撤销范围由服务端绑定。 |
+| ← history.changed | `HistoryChange` | 回滚或撤销成功、初始化状态变化、每条可见新记录或后台故障分别通知所有客户端，复用快照不重复发。 |
+
+默认选中最近一条可见记录，相邻自动版本折叠，内部恢复点及旧辅助记录不计入列表、摘要和分页。文件清单标题标明比较对象，空差异显示「与所选版本相同」。选中版本请求 `from:所选提交,to:'current'`。只在此方向返回可用的 restore 参数，其他方向或无法安全定位时为 null。新增块的 before 和删除块的 after 为 null，修改块两侧都有原文。已删除块保留历史原文，尝试恢复提示改用文件回滚。项目恢复使用同次差异的 currentTree。预览、文档和文件树沿用已有通知。
+
+错误走 LeafError 和 JSON-RPC 的 data.code。ErrorCode 为协议错误枚举。无操作权限或失败时保留现有编辑能力。
+
+| 适用范围 | 错误 |
+|---|---|
+| 所有方法 | 非法路径或参数、空或多行名称、无效游标、越界分页为 invalid_params，越过项目边界为 path_outside_project。意外故障为 internal_error。 |
+| history.init、其他历史请求 | 不支持或损坏的仓库、忽略冲突和不安全文件为 history_unavailable。未初始化时除 init 外返回 history_disabled。超限文件列表随仓库状态变化持续显示在侧栏。 |
+| list、diff、restore | 页间链头改变、当前视图过期或并发改写为 version_conflict。提交不存在或不属于当前时间线为 history_not_found。 |
+| createMilestone | 已有暂存、分离 HEAD、合并、变基或锁冲突为 history_busy。发布前分支或索引变化为 version_conflict。 |
+| restore | 仅单文件恢复超限文件为 history_too_large。路径不存在、缺主文件或禁止单独恢复的清单为 file_unavailable。块已丢失或歧义为 anchor_lost。内容相同为 history_unchanged。撤销凭据过期、已使用或写后内容变化为 history_undo_expired。撤销记录建立失败或文件恢复不完整为 history_incomplete，附 `data.recovery: {before: HistoryId 或 null, written: HistoryPath[]}`，依次为前快照 ID（初始化时为空）和已写入路径。 |
+
+**人工验收**　用独立的 zh-thesis 副本，预先在副本根放入 old.txt。所有 Git 核对均在副本根进行。浏览器自动验收仅在测试启动时缩短等待，生产按两分钟验收。
+
+1. 打开没有 .git 的副本，在初始化提示中选“暂不”。在编辑器输入文字后立即按 Cmd/Ctrl+S，核对当前文件落盘、标题旁「已保存」约两秒后消失、无下载和弹窗。焦点在侧栏时也能保存，保存本身不触发快照。编辑、预览正常，等待空闲间隔后仍无 .git，侧栏保留启用入口。确认启用后核对副本自己的 .git、.gitignore 和空时间线，外层仓库不变。
+2. 打开 sections/study4.tex，修改 H22cA 后继续输入，停笔不足两分钟不出现记录。停满两分钟出现“另有 1 个自动保存版本”，展开看到“自动保存 · 时间”，记为 A。检查 refs/leaf/snapshots 指向 A，当前分支仍无提交。再等一个周期不重复记录。
+3. 修改 H22bA，创建里程碑“初稿”。里程碑单列，之前和之后的连续自动版本各自折叠。`git log --oneline` 只有“初稿”，`git status --short` 为空。再次编辑停笔后核对当前分支仍只有“初稿”。
+4. 在同一文件修改 H22cA、删除 H23bA、末尾插入独立新段，再编辑另一个子文件。选 A，标题标明所选记录。展开文件看到新增、删除和修改，修改段有前后原文和字词高亮。已删段提示原块丢失，可查看原文或恢复文件，不能覆盖邻段。
+5. 在 H22bA 放置光标，选择 H22cA 回滚。先取消确认，核对内容没变。再确认，仅 H22cA 恢复。打开的编辑器立即更新，光标仍在原段原字旁，另一标签页和预览跟随更新，其他修改保留。页面顶部显示“已回滚段落 · 撤销”，等一个自动保存周期提示仍在。时间线没有“回滚前”“回滚后”“里程碑前”记录。
+6. 点击顶部“撤销”，仅该段恢复，两个文件均与步骤 4 一致。提示改为“已撤销”，无二次撤销，点击关闭。再次查看 `git log`，分支无快照。
+7. 选 A，确认只回滚 study4.tex，已删段恢复、新段消失，另一个子文件不变。核对打开文档无需重开，顶部出现“已回滚文件 · 撤销”。在其他文件输入后提示消失，旧撤销请求失效。
+8. 在副本增加 new.txt，替换 figures/profile.png，删除 old.txt。选 A，确认项目回滚。核对新增文件消失、已删文件重现、原图字节一致，缓存和被忽略文件不动。点击“已回滚项目”旁的“撤销”，验证项目逐文件复原。
 
 **完成定义**
-- `leaf-vcs` 集成测试：快照不影响 HEAD、索引和工作区中未跟踪文件。
-- 回滚的三种粒度有服务端集成测试。
+
+- leaf-vcs 临时仓库集成测试核对快照前后 HEAD、当前分支、索引原始字节、已暂存内容、工作树和未跟踪文件不变。覆盖空仓、嵌套项目、忽略规则、二进制、超限文件跳过和单文件错误、链接、嵌套仓库、FIFO、gitfile、过滤器、树去重、分离 HEAD、操作中仓库、外部提交与切分支、分页和路径过滤、里程碑后状态。
+- 块差异测试覆盖不变、修改、新增、删除、移动、拆分、合并，以及重复内容、无清单、中文和 emoji 偏移。服务单测覆盖计时、去重、来源、未落盘修改、快照期间继续输入和过期恢复计划。
+- 真实 leaf-server 打开 zh-thesis 副本，验证块、文件、项目回滚及再次撤销，内部恢复点隐藏、自动版本折叠、撤销过期、文件增删、二进制、并发编辑变基、分支日志、中途失败停止并报告已写路径、前快照可恢复。回滚绝不重写历史。
+- 阶段 1 测 Rust 快照、列表、差异。阶段 2 测真实服务上述操作、里程碑和三种回滚。常规档各至少 20 次，取最近秩 p50/p95。计时包含队列和工作区视图，回滚至撤销凭据返回，空闲快照不计等待。每次有实际改动，列表首屏 30 条，差异选相邻版本。保存逐次耗时和负载，复用情况单列。
+- 沿用 P2 引擎 CI 20% 回退线和低配预览总 PSS ≤1.5 GB。真实两分钟空闲快照前后常规档各一轮 300 键，记录延迟和交付数，检查仓库工作未进入打字路径。测速前核对 docker ps 并独占 Leaf 容器窗口。
+- 独立 leaf-p4 项目在干净环境经 scripts/dev 通过 just setup、just lint、just test、just e2e，P2、P3 用例继续通过。out/p4/ 保存各阶段证据、截图、acceptance.json 和 report.md，报告含逐项结果、耗时、交付规模、限制和人工复跑命令及端口。
 
 ---
 

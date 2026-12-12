@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { openClient } from "./e2e/browser.mjs";
 import { citations, formulas, syntaxError } from "./e2e/content.mjs";
 import { acceptance } from "./e2e/p3/accept.mjs";
+import { historyAcceptance } from "./e2e/p4/accept.mjs";
 import { checkNarrowPreview } from "./e2e/preview.mjs";
 import { crash, external } from "./e2e/recovery.mjs";
 import {
@@ -70,7 +71,7 @@ const marker = join(output, "host-save-path");
 await rm(marker, { force: true });
 const project = await mkdtemp(join(output, "paper-")),
 	cache = await mkdtemp(join(tmpdir(), "leaf-cache-"));
-const results = {};
+const results = { load: loadavg() };
 try {
 	await cp("fixtures/zh-thesis", project, { recursive: true });
 	await writeFile(join(project, "formulas.tex"), "");
@@ -82,6 +83,7 @@ try {
 		await verify(browser, project, cache, results);
 		results.passed = true;
 		await acceptance(browser);
+		await historyAcceptance(browser);
 	} finally {
 		await browser.close();
 	}

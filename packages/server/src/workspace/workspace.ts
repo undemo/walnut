@@ -14,6 +14,7 @@ import {
 	update,
 } from "@leaf/protocol";
 import writeAtomic from "write-file-atomic";
+import { type Batch, publish } from "./batch.ts";
 import { Blocks } from "./blocks.ts";
 import {
 	advance,
@@ -28,11 +29,16 @@ import { editable, inventory, sourcePath } from "./files.ts";
 export class Workspace extends EventEmitter<{
 	change: [DocUpdates];
 	saved: [FilePath];
-	files: [Payload<"fs.changed">, "notify" | "poll"];
+	files: [Payload<"fs.changed">, "notify" | "poll" | "history"];
 	fault: [unknown];
 }> {
 	readonly root: string;
 	readonly mainFile = filePath.parse("main.tex");
+	revision = 0;
+	private docs = new Map<FilePath, Document>();
+	private snapshot: Map<FilePath, string>;
+	private timers = new Map<FilePath, ReturnType<typeof setTimeout>>();
+	private interval: ReturnType<typeof setInterval>;
 	private blockIndex: Blocks | undefined;
 	get blocks() {
 		this.blockIndex ??= new Blocks(this);
@@ -70,13 +76,11 @@ export class Workspace extends EventEmitter<{
 			? { ...loc, version, status: "resolved" as const }
 			: { status: "lost" as const };
 	}
-	private docs = new Map<FilePath, Document>();
-	private snapshot: Map<FilePath, string>;
-	private timers = new Map<FilePath, ReturnType<typeof setTimeout>>();
-	private interval: ReturnType<typeof setInterval>;
 	constructor(root: string, watcher = new ProjectWatcher(root)) {
 		super();
 		this.root = realpathSync(root);
+		this.on("change", () => this.revision++);
+		this.on("files", () => this.revision++);
 		this.snapshot = inventory(this.root);
 		sourcePath(this.root, this.mainFile);
 		let last = Date.now();
@@ -91,6 +95,14 @@ export class Workspace extends EventEmitter<{
 				this.emit("fault", error);
 			}
 		}, 100);
+	}
+	historyInput() {
+		this.scan("poll");
+		const unsaved: Record<string, string> = {};
+		for (const [p, d] of this.docs)
+			if (!this.onDisk(p))
+				unsaved[p] = d.text.toString().replaceAll("\n", d.newline);
+		return { revision: this.revision, unsaved, blocks: this.blocks.freeze() };
 	}
 	list() {
 		return [...this.snapshot.keys()]
@@ -108,7 +120,20 @@ export class Workspace extends EventEmitter<{
 		}
 		return { text: doc.text.toString(), version: doc.version };
 	}
-	apply(origin: DocUpdates["origin"], params: Params<"doc.push">) {
+	/** Batch callers await publication. Editor updates remain synchronous. */
+	apply(origin: "history", params: Batch): Promise<void>;
+	apply(
+		origin: DocUpdates["origin"],
+		params: Params<"doc.push">,
+	): { accepted: boolean };
+	apply(origin: DocUpdates["origin"], params: Params<"doc.push"> | Batch) {
+		if ("writes" in params)
+			return publish(
+				this.root,
+				params,
+				() => this.revision,
+				(writes) => this.published(writes),
+			);
 		this.open(params.path);
 		const doc = this.docs.get(params.path);
 		if (!doc || params.version !== doc.version) return { accepted: false };
@@ -117,13 +142,40 @@ export class Workspace extends EventEmitter<{
 		this.emit("change", { ...params, origin, version: doc.version });
 		return { accepted: true };
 	}
+	private published(writes: Batch["writes"]) {
+		for (const w of writes) {
+			const path = filePath.safeParse(w.path);
+			if (!path.success || !w.bytes) continue;
+			const doc = this.docs.get(path.data);
+			if (!doc) continue;
+			const { text, newline } = diskText(w.bytes.toString("utf8"));
+			const changes = difference(doc.text.toString(), text);
+			clearTimeout(this.timers.get(path.data));
+			this.timers.delete(path.data);
+			doc.disk = text;
+			doc.newline = newline;
+			if (changes.empty) continue;
+			this.apply("history", {
+				path: path.data,
+				version: doc.version,
+				updates: [
+					update.parse({
+						clientID: `history-${randomUUID()}`,
+						changes: changes.toJSON(),
+					}),
+				],
+			});
+		}
+		this.scan("history");
+		this.blockIndex?.restore(writes);
+	}
 	private schedule(path: FilePath) {
 		clearTimeout(this.timers.get(path));
 		this.timers.set(
 			path,
 			setTimeout(() => {
 				try {
-					this.persist(path);
+					this.save(path);
 				} catch (error) {
 					this.emit("fault", error);
 				}
@@ -150,24 +202,44 @@ export class Workspace extends EventEmitter<{
 			],
 		});
 	}
-	private persist(path: FilePath) {
+	/** Persist one open document immediately, reconciling external edits first. */
+	save(path: FilePath) {
 		clearTimeout(this.timers.get(path));
 		this.timers.delete(path);
 		const doc = this.docs.get(path);
-		if (!doc) return;
+		if (!doc) throw new LeafError("file_unavailable", "该文件尚未打开或已移除");
 		const full = sourcePath(this.root, path);
-		this.reconcile(path, doc, readFileSync(full, "utf8"));
-		const text = doc.text.toString();
-		if (doc.disk !== text) {
-			writeAtomic.sync(full, text.replaceAll("\n", doc.newline));
-			doc.disk = text;
+		try {
+			this.reconcile(path, doc, readFileSync(full, "utf8"));
+			const text = doc.text.toString();
+			if (doc.disk !== text) {
+				writeAtomic.sync(full, text.replaceAll("\n", doc.newline));
+				doc.disk = text;
+			}
+		} catch (error) {
+			if (
+				!(error instanceof Error) ||
+				!("code" in error) ||
+				error instanceof LeafError
+			)
+				throw error;
+			const reason =
+				error.code === "ENOSPC"
+					? "磁盘空间不足"
+					: error.code === "EACCES" || error.code === "EPERM"
+						? "没有写入权限"
+						: error.code === "EROFS"
+							? "文件系统只读"
+							: String(error.code);
+			throw new LeafError("file_unavailable", reason);
 		}
 		this.emit("saved", path);
+		return {};
 	}
 	flush() {
-		for (const path of [...this.timers.keys()]) this.persist(path);
+		for (const path of [...this.timers.keys()]) this.save(path);
 	}
-	private scan(source: "notify" | "poll") {
+	private scan(source: "notify" | "poll" | "history") {
 		const next = inventory(this.root);
 		const added = [...next.keys()].filter((p) => !this.snapshot.has(p));
 		const removed = [...this.snapshot.keys()].filter((p) => !next.has(p));

@@ -9,6 +9,7 @@ import type {
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
 import { DocumentSession } from "./document.ts";
+import { HistoryView } from "./history-view.ts";
 import { Locations } from "./locations.ts";
 
 interface State {
@@ -37,7 +38,10 @@ export class WorkspaceView {
 		return !this.dirty.size;
 	}
 	private changed(doc: DocumentSession, edit: boolean) {
-		if (edit) this.locations.edited();
+		if (edit) {
+			this.locations.edited();
+			this.history.dismiss();
+		}
 		if (doc.synced) this.dirty.delete(doc.path);
 		else this.dirty.add(doc.path);
 		this.locations.progress();
@@ -55,7 +59,10 @@ export class WorkspaceView {
 			`PNG #${f?.revision}.${f?.seq} · 第 ${index} 页 · ${scale}× · ${hash.slice(0, 8)}`,
 		);
 	}
-	constructor(readonly rpc: RpcClient) {}
+	readonly history: HistoryView;
+	constructor(readonly rpc: RpcClient) {
+		this.history = new HistoryView(rpc);
+	}
 	note(message: string) {
 		this.store.setState((s) => ({ log: [message, ...s.log].slice(0, 80) }));
 	}
@@ -189,6 +196,7 @@ export class WorkspaceView {
 		this.rpc.on("fs.changed", (e) => void this.refresh(e.removed));
 		try {
 			const info = await this.rpc.call("project.open", { root: "." });
+			this.history.state.setState({ repository: info.repository });
 			this.store.setState({ files: info.files });
 			void this.open(info.mainFile);
 			const frame = await this.rpc.call("preview.current", {});

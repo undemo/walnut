@@ -2,9 +2,12 @@
 #![allow(clippy::missing_errors_doc, clippy::needless_pass_by_value)]
 mod build;
 mod documents;
+mod history;
 mod live;
 mod location;
 mod packet;
+mod versions;
+pub use history::ignore_update;
 use leaf_core::text::Utf16Index;
 use leaf_tex::{CancelToken, TexError};
 pub use location::crop_snapshot;
