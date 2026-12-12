@@ -9,6 +9,7 @@ export class PendingInputs {
 	private visible = 0;
 	constructor(workspace: Inputs, schedule: () => void) {
 		workspace.on("change", (e) => {
+			if (e.path.startsWith(".")) return;
 			this.edits.set(e.path, workspace.open(e.path).text);
 			this.external.delete(e.path);
 			if (e.visiblePage) this.visible = e.visiblePage;
@@ -16,11 +17,13 @@ export class PendingInputs {
 		});
 		workspace.on("files", (e) => {
 			for (const path of e.removed) {
+				if (path.startsWith(".")) continue;
 				this.edits.delete(path);
 				this.external.add(path);
 			}
 			for (const path of [...e.added, ...e.modified])
-				if (!this.edits.has(path)) this.external.add(path);
+				if (!path.startsWith(".") && !this.edits.has(path))
+					this.external.add(path);
 			if (this.external.size) schedule();
 		});
 	}

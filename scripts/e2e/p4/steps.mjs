@@ -18,7 +18,7 @@ export const other = "sections/study5.tex";
 export const button = (page, name) =>
 	page.getByRole("button", { name, exact: true });
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p5/p4/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/p6/p4/${name}.png`, scale: "css" });
 export const git = (root, ...args) =>
 	execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 export const text = (root, path = chapter) =>
@@ -196,7 +196,7 @@ async function inspectFiles(page) {
 		.waitFor();
 	await page
 		.locator("nav")
-		.screenshot({ path: "out/p5/p4/review/list.png", scale: "css" });
+		.screenshot({ path: "out/p6/p4/review/list.png", scale: "css" });
 	await expand(page);
 }
 export async function compare({ page, root, source, second }, id) {
@@ -229,7 +229,7 @@ export async function compare({ page, root, source, second }, id) {
 	await modified.evaluate((el) => el.scrollIntoView({ block: "start" }));
 	await page
 		.locator("nav")
-		.screenshot({ path: "out/p5/p4/review/diff.png", scale: "css" });
+		.screenshot({ path: "out/p6/p4/review/diff.png", scale: "css" });
 	await shot(page, "04-compare");
 	return {
 		paths: await page

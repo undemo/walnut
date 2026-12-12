@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { filePath, version } from "./domain.ts";
+import { documentPath, filePath, version } from "./domain.ts";
 import { block, blockId } from "./location.ts";
 
 const objectId = z.string().regex(/^[0-9a-f]{40}$/);
@@ -36,7 +36,7 @@ const base = z.object({
 export const historyEntry = z.discriminatedUnion("kind", [
 	base.extend({
 		kind: z.literal("snapshot"),
-		source: z.enum(["idle", "agent"]),
+		source: z.enum(["idle", "agent", "translator"]),
 		head: historyId.nullable(),
 		parent: historyId.nullable(),
 	}),
@@ -48,7 +48,7 @@ export const historyEntry = z.discriminatedUnion("kind", [
 ]);
 export type HistoryEntry = z.infer<typeof historyEntry>;
 const fileScope = z.strictObject({ path: historyPath });
-const blockScope = z.strictObject({ path: filePath, blockId });
+const blockScope = z.strictObject({ path: documentPath, blockId });
 const scope = z.union([z.literal("project"), blockScope, fileScope]);
 const restore = z.strictObject({
 	entry: historyId,

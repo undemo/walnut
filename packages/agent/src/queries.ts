@@ -40,10 +40,13 @@ function page<T>(
 	return { ...meta, items: result };
 }
 
+type Include = (id: BlockId) => boolean;
 export function outline(
 	blocks: SourceBlock[],
 	parent: BlockId | undefined,
 	offset: number,
+	include?: Include,
+	zh?: boolean,
 ) {
 	if (parent && !blocks.some((b) => b.id === parent && b.kind === "heading"))
 		throw new ToolHint("父标题不存在，请先调用 outline 获取标题 ID。");
@@ -51,7 +54,7 @@ export function outline(
 	for (const { parent } of blocks)
 		if (parent) counts.set(parent, (counts.get(parent) ?? 0) + 1);
 	function* children() {
-		for (const { id, kind, path, text, parent: owner } of blocks) {
+		for (const { id, kind, path, text, paired, parent: owner } of blocks) {
 			if (parent !== owner) continue;
 			const title = clip(text.trimStart(), 24).split(/[。！？\n]/, 1)[0];
 			yield {
@@ -59,11 +62,15 @@ export function outline(
 				id,
 				kind,
 				title,
+				zh:
+					paired && include?.(id)
+						? clip(paired.text.trimStart(), 24)
+						: undefined,
 				n: kind === "heading" ? (counts.get(id) ?? 0) : undefined,
 			};
 		}
 	}
-	return page(children(), offset, 40, 3600, { parent });
+	return page(children(), offset, 40, 3600, { parent, zh });
 }
 
 export function search(blocks: SourceBlock[], query: string, offset: number) {
@@ -99,7 +106,13 @@ export function diagnostics(
 	return page(items, offset, 8, 1800, {}, { revision, stage });
 }
 
-type Chunk = { id: BlockId; start: number; text: string };
+type Chunk = {
+	lang?: "zh";
+	paired?: boolean;
+	id: BlockId;
+	start: number;
+	text: string;
+};
 
 function expand(blocks: SourceBlock[], ids: BlockId[]) {
 	const byId = new Map(blocks.map((b) => [b.id, b]));
@@ -119,10 +132,15 @@ function expand(blocks: SourceBlock[], ids: BlockId[]) {
 	}
 	return [...targets];
 }
-type Cursor = { ids: BlockId[]; offset: number; start: number };
+type Cursor = {
+	zh?: boolean | undefined;
+	ids: BlockId[];
+	offset: number;
+	start: number;
+};
 function chunk(
 	items: Chunk[],
-	{ id, text: source }: SourceBlock,
+	{ id, text: source, paired, chinese }: SourceBlock & { chinese?: boolean },
 	cursor: Cursor,
 	more: boolean,
 ) {
@@ -138,11 +156,13 @@ function chunk(
 		const end = start + text.length;
 		const next =
 			end < source.length
-				? { ids, offset, start: end }
+				? { ids, offset, start: end, zh: cursor.zh }
 				: more
-					? { ids, offset: offset + 1, start: 0 }
+					? { ids, offset: offset + 1, start: 0, zh: cursor.zh }
 					: undefined;
-		const item = { id, start, text };
+		const item: Chunk = { id, start, text };
+		if (chinese) item.lang = "zh";
+		else if (paired) item.paired = true;
 		const excess =
 			JSON.stringify({ items: [...items, item], next }).length - 2400;
 		if (excess <= 0 && text) return { item, next };
@@ -154,20 +174,36 @@ function chunk(
 /** An edit may only cite text returned to this turn, including paged reads. */
 export class ReadSet {
 	private shown = new Map<BlockId, { block: SourceBlock; end: number }>();
-	read(blocks: SourceBlock[], ids: BlockId[], start: number, offset = 0) {
+	read(
+		blocks: SourceBlock[],
+		ids: BlockId[],
+		start: number,
+		offset = 0,
+		include?: Include,
+		zh?: boolean,
+	) {
 		const items: Chunk[] = [];
-		const targets = expand(blocks, ids);
+		const targets = Array.from(expand(blocks, ids)).flatMap<
+			SourceBlock & { chinese?: boolean }
+		>((b) =>
+			b.paired && include?.(b.id)
+				? [b, { ...b, text: b.paired.text, chinese: true }]
+				: [b],
+		);
 		if (offset >= targets.length)
 			throw new ToolHint("offset 无效，请从 0 开始或使用上次返回的 next。");
 		for (const block of targets.slice(offset)) {
 			const { id } = block;
-			const cursor = { ids, offset, start };
+			const cursor = { ids, offset, start, zh };
 			const part = chunk(items, block, cursor, ++offset < targets.length);
 			if (!part) return { items, next: cursor };
 			const { item, next } = part;
 			items.push(item);
 			const prior = this.shown.get(id);
-			if (!start || (prior?.block.text === block.text && prior.end >= start)) {
+			if (
+				!block.chinese &&
+				(!start || (prior?.block.text === block.text && prior.end >= start))
+			) {
 				this.shown.set(id, { block, end: start + item.text.length });
 			}
 			if (next?.start) return { items, next };

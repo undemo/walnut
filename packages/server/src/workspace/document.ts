@@ -1,6 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { diff } from "@codemirror/merge";
 import { ChangeSet, Text } from "@codemirror/state";
-import { LeafError, type Update } from "@leaf/protocol";
+import {
+	type DocUpdates,
+	LeafError,
+	type Update,
+	update,
+} from "@leaf/protocol";
 export interface Document {
 	text: Text;
 	version: number;
@@ -31,12 +37,37 @@ export function diskText(source: string) {
 	};
 }
 export function difference(old: string, next: string) {
-	return ChangeSet.of(
-		diff(old, next).map((change) => ({
-			from: change.fromA,
-			to: change.toA,
-			insert: next.slice(change.fromB, change.toB),
-		})),
-		old.length,
-	);
+	return ChangeSet.of(edits(old, next, 0), old.length);
+}
+export function edits(old: string, next: string, offset: number) {
+	return diff(old, next).map((c) => ({
+		from: offset + c.fromA,
+		to: offset + c.toA,
+		insert: next.slice(c.fromB, c.toB),
+	}));
+}
+export function publishedChanges(
+	doc: Document,
+	path: DocUpdates["path"],
+	bytes: Buffer,
+	paired: boolean,
+): DocUpdates | undefined {
+	const { text, newline } = diskText(bytes.toString("utf8"));
+	const changes = difference(doc.text.toString(), text);
+	doc.disk = text;
+	doc.newline = newline;
+	if (changes.empty) return;
+	const origin = paired
+		? path.startsWith(".leaf/zh/")
+			? "translator"
+			: "agent"
+		: "history";
+	const updates = [
+		update.parse({
+			clientID: `${origin}-${randomUUID()}`,
+			changes: changes.toJSON(),
+		}),
+	];
+	advance(doc, updates);
+	return { path, version: doc.version, updates, origin };
 }

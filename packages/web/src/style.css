@@ -117,7 +117,12 @@ footer {
 	overflow: auto;
 	border-top: 1px solid #c3cec6;
 }
-footer button {
+footer .warnings,
+footer button.warning,
+footer button.info {
+	color: #5a665f;
+}
+footer button.error {
 	color: #962618;
 }
 details {

@@ -9,6 +9,7 @@ import type {
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
 import { AgentView } from "./agent-view.ts";
+import { BilingualView } from "./bilingual-view.ts";
 import { DocumentSession } from "./document.ts";
 import { HistoryView } from "./history-view.ts";
 import { Locations } from "./locations.ts";
@@ -62,6 +63,7 @@ export class WorkspaceView {
 	}
 	readonly history: HistoryView;
 	readonly agent: AgentView;
+	readonly bilingual: BilingualView;
 	async settle() {
 		for (const path of this.dirty) {
 			const doc = await this.sessions.get(path)?.ready;
@@ -71,6 +73,7 @@ export class WorkspaceView {
 	constructor(readonly rpc: RpcClient) {
 		this.history = new HistoryView(rpc);
 		this.agent = new AgentView(this);
+		this.bilingual = new BilingualView(this);
 	}
 	note(message: string) {
 		this.store.setState((s) => ({ log: [message, ...s.log].slice(0, 80) }));
@@ -124,11 +127,14 @@ export class WorkspaceView {
 		this.sessions.set(path, handle);
 		return handle;
 	}
+	session(path: FilePath) {
+		return (this.sessions.get(path) ?? this.load(path)).ready;
+	}
 	async open(path: FilePath, line?: number) {
 		this.locations.cancel();
 		const ticket = ++this.focus;
 		try {
-			const active = await (this.sessions.get(path) ?? this.load(path)).ready;
+			const active = await this.session(path);
 			if (ticket !== this.focus) return;
 			this.store.setState({ active });
 			if (line !== undefined) requestAnimationFrame(() => active.jump(line));
@@ -142,8 +148,7 @@ export class WorkspaceView {
 		cursor = false,
 	) {
 		++this.focus;
-		const active = await (this.sessions.get(loc.path) ?? this.load(loc.path))
-			.ready;
+		const active = await this.session(loc.path);
 		guard();
 		const select = () => {
 			guard();

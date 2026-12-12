@@ -5,6 +5,7 @@ import { defineHandlers, type Notice, type Payload } from "@leaf/protocol";
 import { type Logger, pino } from "pino";
 import { WebSocket, WebSocketServer } from "ws";
 import { agentHandlers } from "./handlers/agent.ts";
+import { bilingualHandlers } from "./handlers/bilingual.ts";
 import { docHandlers } from "./handlers/doc.ts";
 import { fsHandlers } from "./handlers/fs.ts";
 import { historyHandlers } from "./handlers/history.ts";
@@ -12,6 +13,7 @@ import { previewHandlers } from "./handlers/preview.ts";
 import { projectHandlers } from "./handlers/project.ts";
 import { syncHandlers } from "./handlers/sync.ts";
 import { AgentService, type Catalog } from "./services/agent.ts";
+import { BilingualService } from "./services/bilingual/service.ts";
 import { nativeEngines } from "./services/engines.ts";
 import { HistoryService } from "./services/history.ts";
 import { PreviewService } from "./services/preview.ts";
@@ -35,10 +37,10 @@ export async function serve(
 	void workspace.blocks;
 	const options = { previewDelay, idleDelay, models };
 	const services = attachWorkspace(workspace, ws, log, options);
-	const { preview, history, agent } = services;
+	const { preview, history, agent, bilingual } = services;
 	const access = { token: randomBytes(32).toString("hex"), origin: "" };
 	const server = createServer(httpHandler(access, preview, log, workspace));
-	const connect = connection(workspace, preview, history, agent, log);
+	const connect = connection(workspace, services, log);
 	attachRpc(server, ws, access, connect, log);
 	server.listen(port, host);
 	await once(server, "listening");
@@ -51,6 +53,7 @@ export async function serve(
 		close: async () => {
 			for (const client of ws.clients) client.terminate();
 			ws.close();
+			bilingual.close();
 			await agent.close();
 			await history.close();
 			await workspace.close();
@@ -62,9 +65,7 @@ export async function serve(
 
 function connection(
 	workspace: Workspace,
-	preview: PreviewService,
-	history: HistoryService,
-	agent: AgentService,
+	{ preview, history, agent, bilingual }: ReturnType<typeof attachWorkspace>,
 	log: Logger,
 ) {
 	const sync = new SyncService(workspace, preview, log);
@@ -76,7 +77,8 @@ function connection(
 				...projectHandlers(workspace, history),
 				...agentHandlers(agent, workspace),
 				...historyHandlers(history),
-				...docHandlers(workspace),
+				...docHandlers(workspace, bilingual),
+				...bilingualHandlers(bilingual),
 				...syncHandlers(sync, workspace),
 				...fsHandlers(workspace),
 				...previewHandlers(preview, key),
@@ -115,7 +117,14 @@ function attachWorkspace(
 		broadcast,
 		models,
 	);
-	return { preview, history, agent };
+	const bilingual = new BilingualService({
+		ws: workspace,
+		agent,
+		history,
+		broadcast,
+		log,
+	});
+	return { preview, history, agent, bilingual };
 }
 function broadcaster(ws: WebSocketServer) {
 	return <K extends Notice>(method: K, params: Payload<K>) => {
@@ -136,7 +145,12 @@ function wireWorkspace(
 	});
 	workspace.on("files", (v, source) => {
 		log.info({ source, ...v }, "fs.changed");
-		broadcast("fs.changed", v);
+		const visible = (p: string) => !p.startsWith(".");
+		const added = v.added.filter(visible),
+			removed = v.removed.filter(visible),
+			modified = v.modified.filter(visible);
+		if (added.length || removed.length || modified.length)
+			broadcast("fs.changed", { added, removed, modified });
 	});
 	workspace.on("fault", (err) =>
 		log.error({ traceId: randomUUID(), err }, "workspace"),

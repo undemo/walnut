@@ -65,6 +65,23 @@ function retained(frames, base, name) {
 	if (name === "fraction") assert.equal(held.at(-1), base.at(-1));
 	return { held, first, published: [...published] };
 }
+async function recover(page, { held, name, source, base, rev }) {
+	await page.waitForFunction(
+		(h) => [...document.images].every((img, i) => img.dataset.hash === h[i]),
+		held,
+	);
+	await screenshot(page, `06-${name}`);
+	await setText(page, source);
+	await page
+		.locator("footer button.error")
+		.first()
+		.waitFor({ state: "detached" });
+	await settle(page, rev + 2);
+	await page.waitForFunction(
+		(h) => [...document.images].every((img, i) => img.dataset.hash === h[i]),
+		base,
+	);
+}
 export async function syntaxError(page, source, fragment, name) {
 	await selectFile(page, chapter);
 	await visible(page, 10);
@@ -76,25 +93,18 @@ export async function syntaxError(page, source, fragment, name) {
 	);
 	assert.notEqual(replacement, source);
 	await setText(page, `${replacement}\n${fragment}`);
-	await page.locator("footer button").first().waitFor();
+	await page.locator("footer button.error").first().waitFor();
 	await settle(page, rev + 1);
 	const frames = await page.evaluate(
 		(id) => trace.frames.filter((f) => f.revision === id),
 		rev + 1,
 	);
 	const { held, first, published } = retained(frames, base, name);
-	await page.waitForFunction(
-		(h) => [...document.images].every((img, i) => img.dataset.hash === h[i]),
-		held,
+	assert.equal(
+		Number(await page.locator("footer h2 small").innerText()),
+		await page.locator("footer button.error").count(),
 	);
-	await screenshot(page, `06-${name}`);
-	await setText(page, source);
-	await page.locator("footer button").first().waitFor({ state: "detached" });
-	await settle(page, rev + 2);
-	await page.waitForFunction(
-		(h) => [...document.images].every((img, i) => img.dataset.hash === h[i]),
-		base,
-	);
+	await recover(page, { held, name, source, base, rev });
 	return {
 		fragment,
 		diagnostics: frames[first].diagnostics,

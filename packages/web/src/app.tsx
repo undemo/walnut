@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { SelectionMenu } from "./agent-menu.tsx";
+import { linkScroll } from "./bilingual-editor.ts";
 import type { DocumentSession } from "./document.ts";
 import { RestoreNotice } from "./history.tsx";
 import { Inspector } from "./inspector.tsx";
@@ -9,7 +10,7 @@ import { Preview } from "./preview.tsx";
 import { Sidebar } from "./sidebar.tsx";
 import type { WorkspaceView } from "./store.ts";
 
-function useSave(active: DocumentSession | null) {
+function useSave(active: DocumentSession | null, shadow?: DocumentSession) {
 	const [status, show] = useState<{ id: number; error?: string }>();
 	useLayoutEffect(() => {
 		let latest = 0;
@@ -26,7 +27,7 @@ function useSave(active: DocumentSession | null) {
 			if (!active || e.repeat) return;
 			const id = ++latest;
 			try {
-				await active.save();
+				await (shadow?.view.hasFocus ? shadow : active).save();
 				if (id === latest) show({ id });
 			} catch (error) {
 				if (id === latest)
@@ -38,12 +39,19 @@ function useSave(active: DocumentSession | null) {
 		};
 		window.addEventListener("keydown", save, true);
 		return () => window.removeEventListener("keydown", save, true);
-	}, [active]);
+	}, [active, shadow]);
 	return { status, show };
 }
 
-function SaveStatus({ active }: { active: DocumentSession | null }) {
-	const { status, show } = useSave(active);
+function SaveStatus({
+	active,
+	workspace,
+}: {
+	active: DocumentSession | null;
+	workspace: WorkspaceView;
+}) {
+	const shadow = useStore(workspace.bilingual.state, (s) => s.shadow);
+	const { status, show } = useSave(active, shadow);
 	if (!status) return null;
 	if (status.error)
 		return (
@@ -63,15 +71,54 @@ function SaveStatus({ active }: { active: DocumentSession | null }) {
 }
 
 function EditorTitle({ workspace }: { workspace: WorkspaceView }) {
+	const split = useStore(workspace.bilingual.state, (s) => !!s.shadow);
 	const active = useStore(workspace.store, (s) => s.active);
 	return (
 		<div className="pane-title">
 			<h2>
+				{split && <span className="lang">英文</span>}
 				{active?.path ?? "源码"}
-				<SaveStatus key={active?.path} active={active} />
+				<SaveStatus key={active?.path} active={active} workspace={workspace} />
 			</h2>
 		</div>
 	);
+}
+function Shadow({ workspace }: { workspace: WorkspaceView }) {
+	const { bilingual } = workspace;
+	const en = useStore(workspace.store, (s) => s.active);
+	const zh = useStore(bilingual.state, (s) => s.shadow);
+	const host = useRef<HTMLDivElement>(null);
+	const items = useStore(workspace.agent.state, (s) =>
+		s.active ? s.items : null,
+	);
+	useLayoutEffect(() => {
+		if (zh) highlight(zh, items ?? []);
+	}, [zh, items]);
+	useLayoutEffect(() => {
+		if (!zh || !en || !host.current) return;
+		host.current.replaceChildren(zh.view.dom);
+		zh.view.requestMeasure();
+		const off = linkScroll(
+			zh,
+			en,
+			() => bilingual.state.getState().data,
+			bilingual.select,
+		);
+		return () => {
+			off();
+			zh.view.dom.remove();
+		};
+	}, [zh, en, bilingual]);
+	return zh ? (
+		<section className="shadow" aria-label="中文影子文档">
+			<div className="pane-title">
+				<h2>
+					<span className="lang">中文</span>联动编辑
+				</h2>
+			</div>
+			<div className="editor" ref={host} />
+		</section>
+	) : null;
 }
 function Editor({ workspace }: { workspace: WorkspaceView }) {
 	const active = useStore(workspace.store, (s) => s.active);
@@ -90,6 +137,7 @@ function Editor({ workspace }: { workspace: WorkspaceView }) {
 	}, [active]);
 	return (
 		<section
+			className="original"
 			onKeyDownCapture={(e) => {
 				if (
 					e.altKey &&
@@ -120,25 +168,43 @@ function DebugLog({ workspace }: { workspace: WorkspaceView }) {
 		</ol>
 	);
 }
+function Diagnostics({ workspace }: { workspace: WorkspaceView }) {
+	const data = useStore(workspace.store, (s) => s.frame?.diagnostics) ?? [];
+	const errors = data.filter((d) => d.severity === "error"),
+		warnings = data.filter((d) => d.severity === "warning");
+	const entry = (d: (typeof data)[number], i: number) => (
+		<button
+			type="button"
+			key={`${d.raw}-${i}`}
+			className={d.severity}
+			onClick={() => workspace.open(d.path, d.line)}
+		>
+			{d.path}:{d.line} · {d.message}
+		</button>
+	);
+	return (
+		<>
+			<h2>
+				诊断 <small>{errors.length}</small>
+			</h2>
+			{errors.map(entry)}
+			{warnings.length > 0 && (
+				<details className="warnings">
+					<summary>排版提示 {warnings.length} 条</summary>
+					{warnings.map(entry)}
+				</details>
+			)}
+			{data.filter((d) => d.severity === "info").map(entry)}
+		</>
+	);
+}
 function Footer({ workspace }: { workspace: WorkspaceView }) {
 	const error = useStore(workspace.store, (s) => s.error);
-	const diagnostics = useStore(workspace.store, (s) => s.frame?.diagnostics);
 	const [debug, setDebug] = useState(false);
 	return (
 		<footer>
-			<h2>
-				诊断 <small>{diagnostics?.length ?? 0}</small>
-			</h2>
+			<Diagnostics workspace={workspace} />
 			{error && <p role="alert">{error}</p>}
-			{diagnostics?.map((d, i) => (
-				<button
-					type="button"
-					key={`${d.raw}-${i}`}
-					onClick={() => workspace.open(d.path, d.line)}
-				>
-					{d.path}:{d.line} · {d.message}
-				</button>
-			))}
 			<details onToggle={(e) => setDebug(e.currentTarget.open)}>
 				<summary>调试记录</summary>
 				{debug && <DebugLog workspace={workspace} />}
@@ -147,10 +213,20 @@ function Footer({ workspace }: { workspace: WorkspaceView }) {
 	);
 }
 function Header({ workspace }: { workspace: WorkspaceView }) {
+	const { bilingual } = workspace;
+	const shown = useStore(bilingual.state, (s) => s.shown);
 	const revision = useStore(workspace.store, (s) => s.frame?.revision);
 	return (
 		<header>
 			<strong>小金 leaf</strong>
+			<button
+				type="button"
+				className="dual-switch"
+				aria-pressed={shown}
+				onClick={bilingual.toggle}
+			>
+				双语
+			</button>
 			<RestoreNotice history={workspace.history} />
 			<span>
 				{revision !== undefined ? `预览 #${revision}` : "正在打开项目"}
@@ -159,11 +235,28 @@ function Header({ workspace }: { workspace: WorkspaceView }) {
 	);
 }
 export function App({ workspace }: { workspace: WorkspaceView }) {
+	const split = useStore(workspace.bilingual.state, (s) => !!s.shadow);
+	const [compact, collapse] = useState(false);
 	return (
 		<main>
 			<Header workspace={workspace} />
-			<div className="columns">
+			<div
+				className={
+					split ? `columns split${compact ? " compact" : ""}` : "columns"
+				}
+			>
+				{split && (
+					<button
+						type="button"
+						className="collapse"
+						aria-label={compact ? "展开侧栏" : "折叠侧栏"}
+						onClick={() => collapse(!compact)}
+					>
+						{compact ? "›" : "‹"}
+					</button>
+				)}
 				<Sidebar workspace={workspace} />
+				<Shadow workspace={workspace} />
 				<Editor workspace={workspace} />
 				<Preview workspace={workspace} />
 			</div>

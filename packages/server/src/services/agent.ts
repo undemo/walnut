@@ -1,4 +1,9 @@
-import { AgentSession, environmentModels, listModels } from "@leaf/agent";
+import {
+	AgentSession,
+	completeTranslation,
+	environmentModels,
+	listModels,
+} from "@leaf/agent";
 import {
 	LeafError,
 	type Notice,
@@ -6,6 +11,7 @@ import {
 	type Payload,
 	type Session,
 } from "@leaf/protocol";
+import type { Logger } from "pino";
 import type { Workspace } from "../workspace/workspace.ts";
 import { attachments, sourceBlocks } from "./agentSource.ts";
 import type { HistoryService } from "./history.ts";
@@ -64,6 +70,30 @@ export class AgentService {
 		if (!session) throw new LeafError("session_not_found", "会话不存在");
 		return session;
 	}
+	async translate(
+		system: string,
+		user: string,
+		signal: AbortSignal,
+		log: Logger,
+	) {
+		const start = performance.now();
+		const { text, usage } = await completeTranslation(
+			(await this.ready()).models,
+			system,
+			user,
+			signal,
+		);
+		log.info(
+			{
+				inputLength: system.length + user.length,
+				outputLength: text.length,
+				usage,
+				ms: performance.now() - start,
+			},
+			"translator.request",
+		);
+		return text;
+	}
 	async models() {
 		return { models: await listModels((await this.ready()).models) };
 	}
@@ -86,9 +116,9 @@ export class AgentService {
 	}
 	async prompt({ sessionId, text, anchors }: Params<"agent.prompt">) {
 		const session = this.get(sessionId);
-		const targets = await attachments(this.ws, anchors);
+		const targets = await attachments(this.ws, anchors, this.patches.bilingual);
 		const runId = await session.prompt(text, targets, {
-			blocks: (signal) => sourceBlocks(this.ws, signal),
+			blocks: (signal) => sourceBlocks(this.ws, signal, this.patches.bilingual),
 			current: () => this.preview.current,
 			propose: this.patches.propose(sessionId),
 		});

@@ -221,3 +221,24 @@ test("heading pages include nested bodies in source order and grant only returne
 		expect(read.target(b.id, undefined).block).toEqual(b);
 	}
 });
+test("Chinese reads are opt-in, paginated, and never count as English evidence", () => {
+	const block = {
+		...first,
+		paired: { id: first.id, text: "中文译文".repeat(900) },
+	};
+	const read = new ReadSet();
+	expect(JSON.stringify(read.read([block], [first.id], 0))).not.toContain(
+		"中文译文",
+	);
+	const result = read.read([block], [first.id], 0, 0, () => true, true);
+	expect(JSON.stringify(result)).toContain("中文译文");
+	expect(JSON.stringify(result).length).toBeLessThanOrEqual(2400);
+	expect(result.next).toMatchObject({ zh: true, offset: 1 });
+	expect(() => read.target(first.id, "中文译文")).toThrow();
+	expect(JSON.stringify(outline([block], undefined, 0))).not.toContain(
+		"中文译文",
+	);
+	expect(JSON.stringify(outline([block], undefined, 0, () => true))).toContain(
+		"中文译文",
+	);
+});

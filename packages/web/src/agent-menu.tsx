@@ -6,7 +6,10 @@ import type { WorkspaceView } from "./store.ts";
 type Menu = { x: number; y: number; pin: () => void };
 function menuAt(e: MouseEvent, workspace: WorkspaceView) {
 	if (!(e.target instanceof Element)) return;
-	const active = workspace.store.getState().active;
+	const shadow = workspace.bilingual.state.getState().shadow;
+	const active = shadow?.view.dom.contains(e.target)
+		? shadow
+		: workspace.store.getState().active;
 	const items = workspace.locations.state.getState().items;
 	const selections = workspace.agent.selections;
 	if (
@@ -56,13 +59,14 @@ function useSelection(
 	workspace: WorkspaceView,
 	open: (menu: Menu | null) => void,
 ) {
+	const shadow = useStore(workspace.bilingual.state, (s) => s.shadow);
 	const active = useStore(workspace.store, (s) => s.active);
 
 	useEffect(() => {
 		const abort = new AbortController();
 		const options = { signal: abort.signal };
-		const dom = active?.view.dom;
-		if (active && dom) bindEditor(active, workspace, options);
+		if (active) bindEditor(active, workspace, options);
+		if (shadow) bindEditor(shadow, workspace, options);
 		document.addEventListener(
 			"contextmenu",
 			(e) => {
@@ -78,7 +82,7 @@ function useSelection(
 			options,
 		);
 		return () => abort.abort();
-	}, [workspace, active, open]);
+	}, [workspace, active, shadow, open]);
 }
 
 export function SelectionMenu({ workspace }: { workspace: WorkspaceView }) {

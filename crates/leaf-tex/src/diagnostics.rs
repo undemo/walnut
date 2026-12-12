@@ -120,6 +120,17 @@ pub(crate) fn live(lines: &[String], root: &Path, fallback: &str) -> Vec<Diagnos
 mod tests {
     use super::*;
     #[test]
+    fn classifies_layout_messages_by_severity() {
+        let log = "warning: sections/study8:27: Underfull \\hbox (badness 2302) in paragraph at lines 26--27\nwarning: main.tex:3: Overfull \\hbox\nerror: main.tex:4: Undefined control sequence";
+        let items = parse(log, Path::new("."));
+        assert_eq!(items.len(), 3);
+        assert_eq!(items[0].severity, "warning");
+        assert_eq!(items[0].line, 27);
+        assert_eq!(items[1].severity, "warning");
+        assert_eq!(items[2].severity, "error");
+    }
+
+    #[test]
     fn locates_unique_runaway_excerpt_in_an_include() -> Result<(), std::io::Error> {
         let root = tempfile::tempdir()?;
         fs::write(root.path().join("main.tex"), "\\input{chapter}")?;

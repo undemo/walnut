@@ -29,7 +29,7 @@ function target(root: string, path: string) {
 	return join(root, path);
 }
 
-function expected(root: string, path: string) {
+export function expected(root: string, path: string) {
 	const stat = lstatSync(target(root, path), {
 		bigint: true,
 		throwIfNoEntry: false,

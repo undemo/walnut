@@ -10,7 +10,7 @@ export function agentHandlers(service: AgentService, ws: Workspace) {
 	}
 	return {
 		"agent.locateBlock": ({ id }) => locateBlock(ws, id),
-		"agent.selection": (p) => selection(ws, p),
+		"agent.selection": (p) => selection(ws, p, service.patches.bilingual),
 		"agent.listModels": () => service.models(),
 		"agent.listSessions": async () => (await ready()).list(),
 		"agent.getSession": async (p) =>

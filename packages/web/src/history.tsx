@@ -8,7 +8,7 @@ type Props = { history: HistoryView };
 
 function label(e: HistoryEntry) {
 	return e.kind === "snapshot"
-		? `${e.source === "idle" ? "自动保存" : "智能助手"} · ${time(e)}`
+		? `${e.source === "idle" ? "自动保存" : e.source === "translator" ? "翻译" : "智能助手"} · ${time(e)}`
 		: `里程碑 · ${e.name}${e.source === "external" ? "（外部提交）" : ""}`;
 }
 function time(e: HistoryEntry) {

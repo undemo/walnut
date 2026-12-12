@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { version } from "./domain.ts";
+import { documentPath, version } from "./domain.ts";
 import { anchor, range } from "./location.ts";
 
 export const sessionId = z.uuid().brand<"SessionId">();
@@ -16,9 +16,13 @@ export const session = z.object({
 	running: z.boolean(),
 });
 export const selectionLimit = { count: 8, length: 4096 } as const;
+const agentAnchor = anchor.extend({
+	zh: anchor.omit({ path: true }).optional(),
+});
+export type AgentAnchor = z.infer<typeof agentAnchor>;
 export const question = z.object({
 	text: z.string().trim().min(1).max(4096),
-	anchors: z.array(anchor).max(selectionLimit.count),
+	anchors: z.array(agentAnchor).max(selectionLimit.count),
 });
 export const toolName = z.enum([
 	"outline",
@@ -68,17 +72,40 @@ export const patchStatus = z.enum([
 	"rejected",
 	"conflicted",
 ]);
+export const structure = z.enum(["insert", "delete", "split", "merge"]);
 export const patch = z
 	.object({
 		id: patchId,
-		sessionId,
 		createdAt: version,
-		origin: z.literal("agent"),
-		anchor,
-		before: z.string().min(1).max(4096),
-		after: z.string().max(4096),
 		rationale: z.string().max(160).optional(),
 	})
+	.and(
+		z.discriminatedUnion("origin", [
+			z.object({
+				origin: z.literal("agent"),
+				sessionId,
+				zh: z
+					.object({
+						blockId: anchor.shape.blockId,
+						before: z.string().max(4096),
+						after: z.string().max(4096),
+						enHash: z.string(),
+					})
+					.optional(),
+				anchor,
+				before: z.string().min(1).max(4096),
+				after: z.string().max(4096),
+			}),
+			z.object({
+				origin: z.literal("translator"),
+				sessionId: z.never().optional(),
+				anchor: anchor.extend({ path: documentPath }),
+				before: z.string(),
+				after: z.string(),
+				structure: structure.optional(),
+			}),
+		]),
+	)
 	.and(
 		z.discriminatedUnion("status", [
 			z.object({ status: patchStatus.exclude(["conflicted"]) }),
@@ -88,9 +115,11 @@ export const patch = z
 			}),
 		]),
 	);
+const position = z.object({ version, range });
 export const patchView = z.object({
 	patch,
-	location: z.object({ version, range }).optional(),
+	location: position.optional(),
+	zhLocation: position.optional(),
 });
 export type AgentEvent = z.infer<typeof agentEvent>;
 export type Question = z.infer<typeof question>;

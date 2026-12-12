@@ -60,6 +60,7 @@ export class HistoryService {
 		this.delay = delay;
 		this.log = log;
 		this.tail = this.connect();
+		ws.on("batch", (source) => this.changed(source));
 		ws.on("change", (e) => this.changed(e.origin));
 		ws.on("files", (_, source) => this.changed(source));
 	}
@@ -89,6 +90,11 @@ export class HistoryService {
 	async status() {
 		await this.tail;
 		return this.state;
+	}
+	checkPaths(paths: string[]) {
+		return this.enqueue(async () => {
+			await this.active.scan(paths);
+		});
 	}
 	init() {
 		return this.enqueue(async () => {

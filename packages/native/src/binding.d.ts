@@ -80,7 +80,7 @@ export declare class NativeBlocks {
 }
 export declare class NativeHistory {
 	static open(root: string, init: boolean): Promise<NativeHistory>;
-	scan(): Promise<NativeScan>;
+	scan(required?: Array<string> | undefined | null): Promise<NativeScan>;
 	capture(
 		scan: NativeScan,
 		unsaved: Record<string, string>,

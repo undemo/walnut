@@ -10,6 +10,15 @@ export const filePath = z
 	)
 	.brand<"FilePath">();
 export type FilePath = z.infer<typeof filePath>;
+export const texPath = filePath.refine((path) => /\.tex$/i.test(path));
+export const shadowPath = z
+	.string()
+	.startsWith(".leaf/zh/")
+	.refine((p) => texPath.safeParse(p.slice(9)).success)
+	.brand<"FilePath">()
+	.brand<"ShadowPath">();
+export const documentPath = z.union([filePath, shadowPath]);
+export type ShadowPath = z.infer<typeof shadowPath>;
 export const fileEntry = z.object({ path: filePath, editable: z.boolean() });
 export type FileEntry = z.infer<typeof fileEntry>;
 export const diagnostic = z.object({
@@ -52,7 +61,7 @@ export const update = z.object({
 });
 export type Update = z.infer<typeof update>;
 export const push = z.object({
-	path: filePath,
+	path: documentPath,
 	version,
 	updates: z.array(update).min(1),
 	visiblePage: z.number().int().positive().optional(),

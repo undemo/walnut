@@ -10,12 +10,14 @@ const edit = z.strictObject({
 	blockId: blockId.optional(),
 	quote: z.string().min(1).max(4096).optional(),
 	after: z.string().max(4096),
+	zh: z.string().max(4096).optional(),
 	rationale: z.string().max(160).optional(),
 });
 
 function hint(error: unknown) {
 	if (error instanceof ToolHint) return error.message;
 	if (error instanceof LeafError) {
+		if (error.code === "invalid_structure") return error.message.slice(0, 160);
 		if (error.code === "anchor_lost" || error.code === "version_conflict")
 			return "原文已变化，请重新 read_blocks 定位目标。";
 		if (error.code === "file_unavailable")
@@ -86,9 +88,9 @@ function proposeTool(
 ) {
 	return tool(
 		"propose_edit",
-		"用 selection 编号或已读 blockId 提案。改局部给唯一 quote，改整块省略 quote。after 是替换文本。",
+		"改本轮选区只传 selection 编号和 after 替换英文，不传 blockId、quote。非选区须先 read_blocks，再用 blockId 和 after，局部加唯一 quote。配对时另传 zh 完整中文块，插段需两侧保留原段并空行追加。",
 		edit,
-		async ({ selection, blockId, quote, after, rationale }, signal) => {
+		async ({ selection, blockId, quote, after, zh, rationale }, signal) => {
 			const target =
 				selection && !blockId && !quote
 					? selections[selection - 1]
@@ -97,7 +99,7 @@ function proposeTool(
 						: undefined;
 			if (!target)
 				throw new ToolHint(
-					"指定有效的本轮 selection 编号，或单独使用 blockId 和可选 quote。",
+					"改选区仅用有效 selection 编号，去掉 blockId 和 quote。非选区先 read_blocks。",
 				);
 			const before =
 				"anchor" in target
@@ -108,34 +110,55 @@ function proposeTool(
 			if (before === after)
 				throw new ToolHint("after 与原文相同，请改写或跳过。");
 			return {
-				patchId: await port.propose(target, { after, rationale }, signal),
+				patchId: await port.propose(target, { after, zh, rationale }, signal),
 			};
 		},
+	);
+}
+
+function readTool(
+	port: WorkspacePort,
+	read: ReadSet,
+	include: (
+		zh?: boolean,
+	) => (id: SelectionTarget["anchor"]["blockId"]) => boolean,
+) {
+	return tool(
+		"read_blocks",
+		"按 ID 读块，标题 ID 直接读整章（含子节）。分页用 next 原样续取。",
+		z.strictObject({
+			ids: z.array(blockId).min(1).max(6),
+			offset,
+			start: offset,
+			zh: z.boolean().optional(),
+		}),
+		async ({ ids, offset, zh, start = 0 }, signal) =>
+			read.read(await port.blocks(signal), ids, start, offset, include(zh), zh),
 	);
 }
 
 /** Attachments and read permissions belong to a single user question. */
 export function paperTools(port: WorkspacePort, selections: SelectionTarget[]) {
 	const read = new ReadSet();
+	const chinese = new Set(
+		selections.filter((s) => s.anchor.zh).map((s) => s.anchor.blockId),
+	);
+	const include =
+		(zh?: boolean) => (id: SelectionTarget["anchor"]["blockId"]) =>
+			zh ?? chinese.has(id);
 	return [
 		tool(
 			"outline",
 			"列出顶层或 parent 标题的子项。标题 n 为子项数，第 N 章/节按标题顺序计。",
-			z.strictObject({ parent: blockId.optional(), offset }),
-			async ({ parent, offset = 0 }, signal) =>
-				outline(await port.blocks(signal), parent, offset),
-		),
-		tool(
-			"read_blocks",
-			"按 ID 读块，标题 ID 直接读整章（含子节）。分页用 next 原样续取。",
 			z.strictObject({
-				ids: z.array(blockId).min(1).max(6),
+				parent: blockId.optional(),
+				zh: z.boolean().optional(),
 				offset,
-				start: offset,
 			}),
-			async ({ ids, offset, start = 0 }, signal) =>
-				read.read(await port.blocks(signal), ids, start, offset),
+			async ({ parent, zh, offset = 0 }, signal) =>
+				outline(await port.blocks(signal), parent, offset, include(zh), zh),
 		),
+		readTool(port, read, include),
 		tool(
 			"search",
 			"按字面查找，按 next 续取。",

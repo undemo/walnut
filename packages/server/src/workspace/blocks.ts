@@ -6,8 +6,8 @@ import {
 } from "@leaf/native";
 import {
 	block,
+	documentPath,
 	type FilePath,
-	filePath,
 	LeafError,
 	type Update,
 } from "@leaf/protocol";
@@ -48,7 +48,10 @@ export class Blocks {
 	private removed = new Set<FilePath>();
 	constructor(ws: Workspace) {
 		this.ws = ws;
-		const paths = texPaths(ws);
+		const paths = ws
+			.list(true)
+			.map((f) => f.path)
+			.filter(isTex);
 		this.index = NativeBlocks.open(ws.root, paths);
 		for (const path of paths) this.touch(path);
 		this.flush(paths);
@@ -135,8 +138,9 @@ export class Blocks {
 	restore(writes: NativeFileWrite[]) {
 		const save: FilePath[] = [];
 		for (const w of writes) {
-			if (!w.bytes || !isTex(w.path) || w.path.startsWith(".")) continue;
-			const path = filePath.parse(w.path);
+			if (!w.bytes || !isTex(w.path) || !documentPath.safeParse(w.path).success)
+				continue;
+			const path = documentPath.parse(w.path);
 			save.push(path);
 			if (w.entries)
 				this.dirty.set(path, {

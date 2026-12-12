@@ -424,41 +424,133 @@ type Review =
 
 ## P6 双语
 
-**目标**：左中文右英文，改中文时英文自动做最小修改；直接改英文时中文标记为过期。
+**目标**　任一栏改一个词，停手约 3 秒内另一栏只改相应词语。两栏均可选文交给 Agent，已配对块在一次审阅中同时改两稿。PDF 始终取英文源文件，底栏能区分错误和排版提示。
 
 **范围**
-- 做：影子文档；对齐表；增量翻译；占位符保护；术语表；状态显示；联动滚动；两种初始化方式。
-- 不做：中文版 PDF（列入待办）。
+
+- 双向初始化、按块对齐和滚动、双向自动最小改译、结构保护、术语、冲突审阅、锁定和历史恢复。对齐及调度规则见[架构第 10 节](architecture.md#10-双语同步)。
+- 在 [P5 的五个工具、选区与审阅](architecture.md#9-agent) 上增量支持中文选区、按需读取中文、双语补丁和两栏高亮。底栏错误计数与可展开的排版提示分开显示。
+- 只做验证期双栏。中文 PDF 留在待办，附件、写作质量和视觉重构分别留给 P7、P8 和 R。
 
 **交付**
 
 | 模块 | 内容 |
 |---|---|
-| `@leaf/bilingual` | 对齐表维护；状态机；`protect`/`restore` 占位符；翻译提示构建与结果校验；最新优先的块级翻译队列；初始化（英译中、中译英） |
-| `@leaf/server` | `BilingualService`：订阅写入事件，调用翻译器，以 `origin: 'translator'` 产生补丁并按状态决定是否自动接受 |
-| `@leaf/web` | 双栏视图：左中文影子文档，右英文源文件；块边缘的状态色条（同步、等待、过期、冲突、锁定）；按块联动滚动；块菜单：重新翻译、反向同步、锁定；术语表编辑面板 |
+| `@leaf/bilingual` | 对齐与五态、protect/restore、提示与校验、最新优先队列、批量初始化，模型和写入由外部注入 |
+| `@leaf/protocol` | 以下 zod 契约、类型和 RPC，扩展 P5 选区、Patch 与 PatchView，沿用 Review |
+| `@leaf/agent` | 翻译复用 P5 预设和凭据，直接调用 pi-ai，不建会话。已有 Agent 会话按需读取中文、提双语补丁 |
+| `@leaf/server` 和原生绑定 | 双向调度、中文选区映射、双语补丁验证与配对、影子文档和元数据经 Workspace.apply、复用块索引、PatchService 和 P4 历史，预览只订阅论文输入 |
+| `@leaf/web` | 双栏与 PDF、色条、联动滚动、块菜单、初始化和进度、术语面板、两栏复用 AgentSelections 和 TextDiff、诊断分级 |
+| 验收 | `scripts/e2e.mjs`、`out/p6/` 下的 acceptance.json、截图、请求长度、性能证据和 report.md |
 
 **协议增量**
-- → `bilingual.init { direction: 'en-to-zh' | 'zh-to-en' }`
-- → `bilingual.status { path }` → `AlignmentEntry[]`
-- → `bilingual.retranslate { zhBlockId }` / `bilingual.backSync { enBlockId }` / `bilingual.pin { enBlockId, pinned }`
-- → `bilingual.glossary.get {}` / `bilingual.glossary.set { entries }`
-- ← `bilingual.changed { entries }`
+
+沿用[领域模型](architecture.md#4-领域模型)与 P5 的品牌 ID、非负整数版本和计数。双语命名空间内的 path 指英文 .tex，服务端派生影子路径。`doc.open/push/save`、`doc.updates` 的 path 以及块和译文锚点允许 DocumentPath，影子必须已登记且通过项目路径校验。agent.selection 增加已登记的影子来源，Agent 主锚点、PDF 和普通文件入口仍只接受 FilePath。Patch 公共字段和状态不变，来源为 `{origin:'agent',sessionId:SessionId,zh?:PairedEdit}` 或 `{origin:'translator',structure?:'insert'|'delete'|'split'|'merge'}`，仅 translator 的结构插入允许空 before，删除用空 after，拆合按连续目标范围审阅。自动接受跟随 P4 空闲快照，手动接受译文立即记 source 为 translator 的快照。
+
+```ts
+type AgentAnchor = Anchor & { zh?:Omit<Anchor,'path'> };
+type PairedEdit = { blockId:BlockId; before:string; after:string; enHash:string };
+// Agent 的 Question.anchors 和 agent.selection 结果均采用 AgentAnchor[]。
+// PatchView 增加 zhLocation?:{version:number;range:TextRange}。
+type Direction = 'en-to-zh' | 'zh-to-en';
+type Init =
+  | { direction: 'en-to-zh' }
+  | { direction: 'zh-to-en'; drafts?: {path:FilePath; text:string}[] };
+type Term = { zh:string; en:string; note?:string };
+type Glossary = { version:number; entries:Term[] };
+type Side = { id:BlockId; range:TextRange };
+type Failure = 'model_unavailable' | 'model_error' | 'invalid_translation'
+  | 'block_too_large' | 'invalid_structure' | 'version_conflict'
+  | 'history_disabled' | 'history_unavailable' | 'snapshot_failed' | 'bilingual_io';
+type AlignmentEntry = {
+  zh?:Side; en?:Side; kind:BlockKind;
+  status:'synced' | 'pending' | 'zh-stale' | 'conflict' | 'pinned';
+  pinned:boolean; direction?:Direction;
+  mode:'translate' | 'copy' | 'unpaired';
+  structure?:Extract<Patch,{origin:'translator'}>['structure'];
+  activity:'idle' | 'queued' | 'translating' | 'review' | 'failed';
+  error?:Failure; proposal?:PatchView;
+};
+type Progress = {
+  runId:RunId; direction:Direction; state:'running' | 'completed' | 'cancelled';
+  total:number; accepted:number; failed:number; skipped:number;
+};
+type Status = {
+  path:FilePath; seq:number; available:boolean; direction?:Direction;
+  enVersion:number; shadow?:{path:ShadowPath; version:number};
+  entries:AlignmentEntry[]; progress?:Progress;
+};
+```
+
+| → 请求 | 结果 | 领域错误 |
+|---|---|---|
+| `bilingual.init Init` | `Progress`，登记后立即返回 | model_unavailable、history_disabled、history_unavailable、init_busy、init_conflict、path_outside_project、file_unavailable、version_conflict |
+| `bilingual.cancel {runId:RunId}` | `{}`，非当前或已结束无操作 | 无 |
+| `bilingual.status {path:FilePath}` | `Status`，未初始化无影子且 entries 为空 | path_outside_project、file_unavailable、version_conflict |
+| `bilingual.retranslate {zhBlockId:BlockId} \| {enBlockId:BlockId}` | `{}`，传中文来源 ID 排中译英，传英文来源 ID 排英译中。结构组按变化侧确定方向，删除用存续 ID 定位原组 | 下列翻译错误 |
+| `bilingual.pin {enBlockId:BlockId,pinned:boolean}` | `{}`，重复设置幂等 | anchor_lost、version_conflict |
+| `bilingual.glossary.get {}` | `Glossary`，未建表为空 | invalid_glossary |
+| `bilingual.glossary.set Glossary` | `Glossary`，含新版本 | invalid_glossary、version_conflict |
+| `agent.selection {path:DocumentPath,version:number,range:TextRange}` | `{anchors:AgentAnchor[]}`，英文或 PDF 沿用原锚点，中文选区带 zh | P5 原错误，另加 selection_unpaired、selection_conflict、selection_copy、bilingual_io |
+| `agent.prompt {sessionId:SessionId,text:string,anchors:AgentAnchor[]}` | `{runId:RunId}`，Question 同步扩展，发送时重新解析和核对配对 | P5 原错误及上述选区错误 |
+| `patch.accept {id:PatchId}` / `patch.reject {id:PatchId}` | 沿用 P5 `Review` / `{item:PatchView}` | 沿用 P5 审阅错误，配对读写增加 bilingual_io，译文不访问会话日志 |
+
+- AgentAnchor 顶层保持英文 FilePath。zh 是对应中文选中片段的块 ID、quote 和前后文，路径由服务端推导。按中文块与选区的交集映射各自英文整块，选区总计 ≤8 块，中英合计 ≤4096 码元。英文选区、PDF 框选与旧会话不需要 zh。遇缺配对、冲突、仅复制分别用 selection_unpaired、selection_conflict、selection_copy 返回具体原因，跨块不部分附加。卡片展示中文原文、文件名、中文行号或失败原因。
+- `outline`、`read_blocks` 增加 `zh?:boolean`，默认英文，带中文选区时仅对应块附中文，显式 true 时按需展开。工具 `propose_edit` 增加 `zh?:string`，已配对时必填，指修改后的中文整块。after 沿用英文定位和替换语义。保留原段并用空行追加为插段，整段删除两侧均空。段数、块类型、命令、公式、引用或占位符不符时返回具体工具错误，允许模型在本轮修正。未初始化或未配对只提英文，已启用时由自动同步补可定位的中文块。
+- PairedEdit 存中文块 ID、整块 before 和 after（各 ≤4096 码元），enHash 复用英文原块精确 SHA-256。英文局部替换仍保留 P5 锚点和范围。patch.list、patch.changed、Review 及日志保持同一 ID 和状态，视图增加影子版本与范围。双侧都复核通过才写入，任一侧原文、配对已变或重叠则整体 conflicted，沿用 text_changed、anchor_lost、overlap。acceptAll 逐提案同样处理。双语写后基线或快照失败以 snapshot_failed 明示已写入，不重复应用。
+- 共同错误 invalid_params、internal_error，双语文件读写或对齐表损坏报 bilingual_io，不覆盖坏文件。翻译错误为 model_unavailable、history_disabled、history_unavailable、anchor_lost、version_conflict、invalid_structure（定位不明、仅复制、结构未闭合）、block_too_large。异步失败看条目 error，snapshot_failed 表示已写入。只显示安全文案，凭据和 pi 类型不得进入协议。
+- 首次中译英要求非空 drafts，路径唯一且合法；续做不重传。init_busy 表示已有批次，init_conflict 表示目标非空、方向不符或文件无法纳入历史。术语去空白后中英文非空，中文唯一，note 可省略，空数组清空。版本不符先重读。
+- ← `bilingual.changed Status` 按文件发送完整对齐视图，至少有一侧，单侧结构变化带 structure，服务端按邻居和变更方向决定是否可同步，无法定位或拒删后保留 unpaired。范围仅用于相应文档版本。pinned 独立表示英文锁位，待同步、冲突和正在执行的任务保留原状态，锁定且已同步时 status 为 pinned。direction 标记当前提案或失败重试的方向，review 带 proposal，failed 带 error。available 表示预设凭据就绪。← `bilingual.progress Progress` 项目级逐批和结束通知，total 为本轮候选数，已处理为 accepted + failed + skipped，取消时余项可续做。← `bilingual.glossary.changed Glossary` 通知保存和恢复。重连先订阅再取 status 和术语，按项目递增 seq 去旧、按 runId 区分任务。
+- 复用 `patch.changed`、`doc.updates`、预览和历史通知。译文审阅按 ID 进入同一 PatchService。P5 的 patch.list、acceptAll 仍限所属 Agent 会话。拒绝不改稿，冲突返回具体 reason。结构校验和幅度判定均在服务端。
 
 **人工验收**
-1. 在 en-ieee 上执行英译中初始化，左栏出现中文，每个块一一对应，滚动时两侧对齐。
-2. 修改中文某句的一个词，停止输入约 3 秒内，右侧对应英文只改动相应的词语，其余措辞不变。
-3. 中文中的 `\cite{…}` 和行内公式翻译后原样保留。
-4. 在术语表中加入“注意力机制 → attention mechanism”，改动包含该词的段落，英文使用了指定译法。
-5. 直接修改某段英文，左侧对应中文块显示“过期”；点“反向同步”，中文更新。
-6. 先改英文，再改对应中文，块显示“冲突”，英文不自动改写，出现待审阅补丁。
-7. 锁定一段英文后改中文，英文不变。
-8. 回滚历史后，对齐状态与内容一致。
+
+在完成 setup 的仓库根目录用 macOS zsh 启动真实预设。先备份临时目录路径以便重启。en-ieee 的 study1 已有 `\cite{notes}` 和 `\label{eq:excess}`，无行内公式，仅在副本同段补入公式和引用。初始化会把分块正文发给 OpenRouter，实际用量由提供方计费。
+
+```sh
+(
+  export COMPOSE_PROJECT_NAME=leaf-p6 LEAF_PORT=41760
+  export COMPOSE_FILE="$PWD/docker/compose.yaml:$PWD/out/p6/clean/volumes.yaml:$PWD/out/p6/manual.yaml"
+  export LEAF_PAPER="$(mktemp -d /tmp/leaf-p6-paper.XXXXXX)"
+  cp -R fixtures/en-ieee/. "$LEAF_PAPER"/
+  git -C "$LEAF_PAPER" init -q
+  sed -i '' 's/Field names/For $E=0$, see Eq.~\\ref{eq:excess}. Field names/' "$LEAF_PAPER/sections/study1.tex"
+  echo "$LEAF_PAPER"
+  export OPENROUTER_API_KEY="$(security find-generic-password -s leaf-openrouter -a openrouter -w)"
+  scripts/dev just dev /paper
+)
+```
+
+打开服务输出的完整链接，确认预设为 DeepSeek V4.1 Flash · Pearl Research。重启时 Ctrl+C 停服，用原路径设置 LEAF_PAPER，跳过复制、git init 和 sed。自动验收用 pi-ai 假模型，真实质量、时延与 usage 另记。
+
+1. 点「双语 → 英译中」，看进度。完成数开始增加后取消，确认已译保留、未译可见。重启再点同向初始化，只续剩余块。完成后再点应为零请求。打开 sections/study1.tex，上下滚动两栏，标题和正文逐块对应，图表只译图注，PDF 仍为英文。记下初始化总请求数和用量，建里程碑「初译」。
+2. 找到 `The shaded wall gives a weaker second return.` 所在段，把左侧对应「较弱」改成「较强」（按实际译词替换）。最后一键到右侧可见约 3 秒内，只有 weaker 变为 stronger，下一句和标点不动，PDF 随后刷新。记录耗时和这次请求输入、输出。
+3. 在 notebook 引用所在中文段改一个词，待同步后逐字检查 `\cite{notes}`、`$E=0$`、`\ref{eq:excess}`，三者顺序、内容不变，公式标签保留，PDF 收敛。
+4. 在术语表保存「参考脉冲 → reference pulse」，确认未触发重译。在 study1 首段把相应中文短语改为「短参考脉冲」（若已有「短」则改为「清晰的参考脉冲」），英文含指定译法。
+5. 直接把首段英文 Two recorders 改为 Three recorders。排队或翻译中短暂显示中文过期，停手约 3 秒内中文自动从两台变三台，其他措辞和英文手改保留。无需再点按钮。等 2 秒确认只发起一次翻译，中文落地不触发英文回写或新的 PDF 修订。
+6. 另选同步段，先改英文，在译文返回前立刻改同块左栏（可先复制待粘贴内容）。确认红色冲突、英文没有被覆盖。查看差异并拒绝，确认两稿及冲突保留。重新翻译再接受，确认按差异更新并同步。
+7. 锁定另一段，先手改英文一个词，确认中文自动跟随且英文仍锁定。再改中文。待审期间英文不动，拒绝、解锁也不追写。手动重译后检查锁位和状态。
+8. 回滚整个项目到「初译」，检查中英文、术语和锁位与当时一致，旧请求不能写回。撤销恢复，再单独回滚英文文件，核对待同步或冲突状态，确认没有自动发请求。
+9. 停服后用 `unset OPENROUTER_API_KEY` 替代取密钥一行重启。双栏、编辑和 PDF 可用，手改英文后中文提示过期，明确显示无凭据且无法发起翻译。恢复凭据后断网重译，等调用失败，原文保留、显示错误；联网点重试应恢复。自动用例另注入连续两次丢占位符，确认只重试一次且不改稿。
+10. 用另一份独立 Git 副本新增空白 draft.tex，选择「中译英」导入同名中文草稿（如 `\section{声学}` 后换行写「两个记录仪相对放置。」）。只处理该草稿，右侧生成英文，左侧保留中文。向非空目标导入应提示冲突并保留原文件。
+11. 回到第 1 步的双语副本，在 study1 两个已同步且未锁的段落之间用空行隔开新写「两台录音机同时开始记录。」。停手后右栏对应位置自动出现英文新段，两侧重新对齐，PDF 刷新。删掉刚写的中文段落，确认英文保留并出现待审删除差异。点击接受，英文对应段消失，前后段落不变，PDF 再次刷新。
+
+12. 刷新后打开 study1，在左栏选中一段中的几个字。鼠标松开后切到 Agent，卡片应有中文、文件及行号。回到左栏右键「添加到 Agent」固定，再在英文栏用键盘选文，确认当前选区更新而固定卡片保留。移除英文选区。试选仅复制的公式块，应看到原因，不能误发。英文选区和 PDF 框选保持 P5 行为。
+13. 新建会话，附上第 12 步的中文选区，问「把选中段落换个更简洁的说法，保留事实和引用」。回答用中文，卡片同时显示英文及中文差异，两栏原位置均高亮。接受后两稿同步、英文预览刷新，历史只多一次 agent 快照，服务端没有额外翻译请求。
+14. 重新选中该段，请求「保留原段，在后面插入一段说明两台录音机同时开始记录」。确认提案包含两种文字。接受后各多一段且已配对。再请求改写，在接受前先手改其中一栏，原提案应标冲突，不能写入任一侧。另换一稿重复，核对另一侧保护。
+15. 等待 PDF 收敛。仅有 Underfull 警告时标题诊断数为 0，灰色「排版提示 1 条」默认合起。展开可见原文并可点击跳转。临时输入一条不存在的 TeX 命令，确认红色错误直接显示且计数只含错误。撤销后 PDF 恢复，排版提示仍可查看。
 
 **完成定义**
-- 占位符保护的属性测试：任意 LaTeX 片段经 `protect` 再 `restore` 后与原文一致。
-- 状态机的每个转换有单元测试。
-- 用假翻译器测试队列：连续修改同一块只保留最后一次翻译。
+
+- 属性测试任意 LaTeX 片段 protect 再 restore 恒等，覆盖嵌套、转义、字面占位符、丢失、重复、错序和非法新增。五态每个转换有单测；假翻译器连续编辑同块只提交最后一次，覆盖取消、晚返回、跨块并发和回滚。
+- 真实服务打开独立 Git 的 en-ieee 副本，注入 pi-ai 假模型，验证双向初始化、取消续做、中文修改 → translator 补丁自动接受 → 英文预览刷新 → 历史可回滚，覆盖上述过期、冲突、锁定、失败、重启、无凭据以及外部与 Agent 改写。中文输入本身不增加预览修订。
+- 集成测试覆盖第 11 步插入、删除待审和接受，另测首尾定位、邻居锁定或过期、拒删保留缺配对、拆合整体审阅后重新配对、英文增删拆合对称调度。自动接受不逐次提交，验证 P4 空闲快照可同时恢复两稿及对齐；手动接受立即出现 translator 快照。
+- 用假模型和真实服务验证英文手改及单语 Agent 接受后中文自动跟随、锁定英文手改、两侧抢改、失败重试、external 和历史不外发、translator 不回环。覆盖中文选区多块映射、缺配对、冲突、仅复制、过期和预算，双语工具参数、按需读取、结构校验、单次接受、双侧冲突零写入、插段配对、单次快照、接受后零翻译请求。验证诊断 severity、折叠计数和跳转。
+- P5 拖选测试在目标行进入视口且坐标稳定后再拖，仍断言拖中 0、抬起后 1 次选区请求，不改生产选区时序。单独连续跑 P5 五次，逐次记录。P6 浏览器覆盖第 5、12–15 步。Agent 的 system 加五工具声明 ≤3200 码元，沿用 P5 其他结果与历史预算。
+- 返工 2 真实预设仅在仓库外的独立副本运行，英改一词自动同步 3 次、中文选区让 Agent 改写 2 次、插段 1 次。含工具回合与重试共 ≤40 次模型请求，不做整篇付费初译。报告逐次给出输出、接受方式、请求数、耗时、input、output、cacheRead、cacheWrite。
+- 按 UTF-16 统计实际 system + user 和输出，固定提示 ≤200 码元。第 2 步无重试 1 次，输入 ≤900、输出 ≤256 码元。全篇无重试 ≤65 次、输入合计 ≤80000 码元；断言不传整章、未命中术语或工具声明。报告分列单词和初始化的请求数、输入和输出总长，真实 token 以 pi usage 后补。 报告列出自动验收中待审译文补丁数、译文补丁总数及比例（按 PatchId 去重），单列初译、日常改词和强制审阅，区分幅度超限与锁定、冲突、删除、拆合等原因。
+- 阶段 2 先查 docker ps，其他 Leaf 容器运行则暂停测速，记录负载。常规档仅一轮，沿用 P2 zh-thesis 第 10 页每 80 ms 一键 300 键，同时持续向另一段的中文影子输入 300 键。记录中文确认延迟及原样稿主文档 Live 首帧 p50/p95、交付数和漏帧，对照 P5 同脚本 13.53/18.31 ms 与 300/300，守住 20% 回退线。保留低配 PSS ≤1.5 GB 的既有要求，本轮不另测速。
+- 独立干净 Docker 项目 leaf-p6 经 scripts/dev 完成 just setup、just lint、just test、just e2e。P2–P5 e2e 继续通过，P6 各步截图、数据与报告放 out/p6/，不覆盖前期证据。返工 2 沿用干净卷，执行 just lint、just test 及 P5、P6 浏览器验收。涉及 P2–P4 时再跑对应场景（底栏诊断涉及 P2 错误恢复），不重复测速。报告增列返工 2 结果，41760 换新 Git 副本重启并保留，不发起付费初始化。
 
 ---
 

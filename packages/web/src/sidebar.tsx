@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "zustand";
 import { AgentPanel } from "./agent.tsx";
+import { BilingualPanel } from "./bilingual.tsx";
 import { FileTree } from "./files.tsx";
 import { HistoryPanel } from "./history.tsx";
 import type { HistoryView } from "./history-view.ts";
@@ -41,8 +42,7 @@ function Setup({ history }: { history: HistoryView }) {
 export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
 	const { history, agent } = workspace;
 	const chat = useStore(agent.state, (s) => s.active);
-	const { active, repository: repo } = useStore(history.state);
-	const error = useStore(history.state, (s) => s.backgroundError);
+	const { active, repository: repo, backgroundError } = useStore(history.state);
 	return (
 		<nav
 			className={active ? "show-history" : chat ? "show-agent" : ""}
@@ -65,8 +65,9 @@ export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
 			</div>
 			<Setup history={history} />
 			{!active && chat && <AgentPanel agent={agent} />}
+			{!active && !chat && <BilingualPanel ui={workspace.bilingual} />}
 			{!active && !chat && <FileTree workspace={workspace} />}
-			{active && error && <p role="alert">{error}</p>}
+			{active && backgroundError && <p role="alert">{backgroundError}</p>}
 			{active && !!repo?.oversized.length && (
 				<p className="oversized">
 					超过 50 MiB，未纳入历史

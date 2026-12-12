@@ -73,10 +73,13 @@ impl NativeHistory {
     }
 
     #[napi]
-    pub async fn scan(&self) -> Result<NativeScan> {
-        self.run(|h| {
+    pub async fn scan(&self, required: Option<Vec<String>>) -> Result<NativeScan> {
+        self.run(move |h| {
             Ok(NativeScan {
-                inner: Arc::new(h.scan().map_err(failure)?),
+                inner: Arc::new(
+                    h.scan_including(&required.unwrap_or_default())
+                        .map_err(failure)?,
+                ),
             })
         })
         .await

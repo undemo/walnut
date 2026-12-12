@@ -97,9 +97,9 @@ export async function ready(page, min = 0) {
 	);
 }
 export async function shot(page, name) {
-	await mkdir("out/p5/p3/browser", { recursive: true });
+	await mkdir("out/p6/p3/browser", { recursive: true });
 	await page.screenshot({
-		path: `out/p5/p3/browser/${name}.png`,
+		path: `out/p6/p3/browser/${name}.png`,
 		scale: "css",
 	});
 }

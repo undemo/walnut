@@ -12,6 +12,13 @@ import {
 	sessionId,
 } from "./agent.ts";
 import {
+	bilingualStatus,
+	bySide,
+	glossary,
+	initialization,
+	progress,
+} from "./bilingual.ts";
+import {
 	changed,
 	fileEntry,
 	filePath,
@@ -49,7 +56,7 @@ export function method<P extends z.ZodType, R extends z.ZodType>(
 ) {
 	return { params, result };
 }
-const documentPath = z.object({ path: filePath });
+const documentPath = push.pick({ path: true });
 const empty = z.strictObject({});
 const bySession = z.strictObject({ sessionId });
 const byPatch = z.strictObject({ id: patchId });
@@ -69,6 +76,19 @@ const review = z.discriminatedUnion("outcome", [
 const sessionInfo = z.object({ session });
 export const methods = {
 	...historyMethods,
+	"bilingual.init": method(initialization, progress),
+	"bilingual.cancel": method(z.strictObject({ runId }), empty),
+	"bilingual.status": method(
+		bilingualStatus.pick({ path: true }).strict(),
+		bilingualStatus,
+	),
+	"bilingual.retranslate": method(bySide, empty),
+	"bilingual.pin": method(
+		z.strictObject({ enBlockId: blockId, pinned: z.boolean() }),
+		empty,
+	),
+	"bilingual.glossary.get": method(empty, glossary),
+	"bilingual.glossary.set": method(glossary, glossary),
 	"agent.listModels": method(
 		empty,
 		z.object({ models: z.array(modelRef.extend({ name: z.string() })) }),
@@ -87,11 +107,14 @@ export const methods = {
 		doc.extend({ range }).nullable(),
 	),
 	"agent.selection": method(
-		doc.extend({ range }),
+		doc.extend({ path: push.shape.path, range }),
 		z.object({ anchors: question.shape.anchors }),
 	),
 	"agent.prompt": method(
-		bySession.extend({ text: question.shape.text, anchors: z.array(anchor) }),
+		bySession.extend({
+			text: question.shape.text,
+			anchors: z.array(question.shape.anchors.element),
+		}),
 		z.object({ runId }),
 	),
 	"agent.abort": method(bySession.extend({ runId }), empty),
@@ -174,11 +197,23 @@ export const errorCode = z.enum([
 	"session_busy",
 	"model_unavailable",
 	"selection_too_large",
+	"selection_unpaired",
+	"selection_conflict",
+	"selection_copy",
 	"session_not_found",
 	"patch_not_found",
 	"patch_closed",
+	"init_busy",
+	"init_conflict",
+	"invalid_glossary",
+	"invalid_structure",
+	"block_too_large",
+	"bilingual_io",
 ]);
 export const notifications = {
+	"bilingual.changed": bilingualStatus,
+	"bilingual.progress": progress,
+	"bilingual.glossary.changed": glossary,
 	"agent.sessionChanged": sessionInfo,
 	"agent.event": bySession.extend({ runId, seq: version, event: agentEvent }),
 	"patch.changed": z.object({ item: patchView }),

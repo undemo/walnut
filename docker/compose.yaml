@@ -17,6 +17,7 @@ services:
       - target:/build
       - modules:/workspace/node_modules
       - agent_modules:/workspace/packages/agent/node_modules
+      - bilingual_modules:/workspace/packages/bilingual/node_modules
       - port_modules:/workspace/packages/workspace-port/node_modules
       - protocol_modules:/workspace/packages/protocol/node_modules
       - native_modules:/workspace/packages/native/node_modules
@@ -32,6 +33,7 @@ volumes:
   cargo: {}
   modules: {}
   agent_modules: {}
+  bilingual_modules: {}
   port_modules: {}
   server_modules: {}
   web_modules: {}

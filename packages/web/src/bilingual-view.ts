@@ -1,0 +1,147 @@
+import {
+	type AlignmentEntry,
+	type BlockId,
+	type Params,
+	type Result,
+	texPath,
+} from "@leaf/protocol";
+import { createStore } from "zustand/vanilla";
+import { paint } from "./bilingual-editor.ts";
+import type { DocumentSession } from "./document.ts";
+import type { WorkspaceView } from "./store.ts";
+
+type State = {
+	shown: boolean;
+	data: Result<"bilingual.status"> | undefined;
+	progress: Result<"bilingual.init"> | undefined;
+	shadow: DocumentSession | undefined;
+	current: BlockId | undefined;
+	error: string;
+};
+export class BilingualView {
+	readonly state = createStore<State>(() => ({
+		shown: false,
+		data: undefined,
+		progress: undefined,
+		shadow: undefined,
+		current: undefined,
+		error: "",
+	}));
+	private workspace: WorkspaceView;
+	constructor(workspace: WorkspaceView) {
+		this.workspace = workspace;
+		workspace.store.subscribe((s, old) => {
+			if (s.active !== old.active && this.state.getState().shown) {
+				if (old.active) paint(old.active, "en");
+				this.refresh();
+			}
+		});
+		workspace.rpc.on("bilingual.changed", (data) => this.receive(data));
+		workspace.rpc.on("bilingual.progress", (progress) =>
+			this.state.setState({ progress }),
+		);
+	}
+	get rpc() {
+		return this.workspace.rpc;
+	}
+	toggle = () => {
+		const shown = !this.state.getState().shown;
+		this.state.setState({ shown });
+		if (shown) {
+			this.workspace.agent.show(false);
+			this.workspace.history.show(false);
+		}
+		this.refresh();
+	};
+	private get active() {
+		return this.workspace.store.getState().active;
+	}
+	private refresh() {
+		this.state.setState({
+			shadow: undefined,
+			data: undefined,
+			current: undefined,
+			error: "",
+		});
+		const active = this.active;
+		if (!active || !texPath.safeParse(active.path).success) return;
+		if (!this.state.getState().shown) return paint(active, "en");
+		void this.rpc
+			.call("bilingual.status", { path: active.path })
+			.then((data) => this.receive(data))
+			.catch(this.fail);
+	}
+	private async attach(path: DocumentSession["path"]) {
+		const shadow = await this.workspace.session(path);
+		const { data } = this.state.getState();
+		if (data?.shadow?.path !== path) return;
+		this.state.setState({ shadow });
+		paint(shadow, "zh", data);
+	}
+	private receive(data: Result<"bilingual.status">) {
+		const { shown, data: old, shadow } = this.state.getState();
+		const active = this.active;
+		if (!shown || data.path !== active?.path || data.seq <= (old?.seq ?? -1))
+			return;
+		this.state.setState({ data, progress: data.progress });
+		paint(active, "en", data);
+		if (!data.shadow) this.state.setState({ shadow: undefined });
+		else if (shadow) paint(shadow, "zh", data);
+		else if (!old?.shadow) void this.attach(data.shadow.path).catch(this.fail);
+		if (shadow?.view.hasFocus) this.select("zh");
+		else if (active.view.hasFocus || !old) this.select("en");
+	}
+	select = (side: "zh" | "en") => {
+		const { data, shadow } = this.state.getState();
+		const doc = side === "zh" ? shadow : this.active;
+		if (!data || !doc || !doc.synced) return;
+		const pos = doc.view.state.selection.main.head;
+		let current: BlockId | undefined,
+			distance = Infinity;
+		for (const entry of data.entries) {
+			const part = entry[side];
+			if (!part) continue;
+			const gap = Math.max(0, part.range.from - pos, pos - part.range.to);
+			if (gap <= distance) {
+				current = part.id;
+				distance = gap;
+			}
+		}
+		if (current) this.state.setState({ current });
+	};
+	focus(entry: AlignmentEntry) {
+		const { shadow } = this.state.getState();
+		const part = entry.zh ?? entry.en,
+			doc = entry.zh ? shadow : this.active;
+		if (part && doc?.synced) {
+			this.state.setState({ current: part.id });
+			doc.select(part.range.from, part.range.from);
+		}
+	}
+	fail = (e: unknown) =>
+		this.state.setState({ error: e instanceof Error ? e.message : String(e) });
+	async run(job: () => Promise<unknown>) {
+		this.state.setState({ error: "" });
+		try {
+			await this.workspace.settle();
+			await job();
+		} catch (error) {
+			this.fail(error);
+		}
+	}
+	init(input: Params<"bilingual.init">) {
+		return this.run(async () => {
+			await this.rpc.call("bilingual.init", input);
+			if ("drafts" in input && input.drafts?.[0])
+				await this.workspace.open(input.drafts[0].path);
+		});
+	}
+	review(id: Params<"patch.accept">["id"], accept: boolean) {
+		return this.run(async () => {
+			if (!accept) return this.rpc.call("patch.reject", { id });
+			const result = await this.rpc.call("patch.accept", { id });
+			if (result.outcome === "snapshot_failed") this.fail(result.snapshotError);
+			if (result.outcome === "conflicted") this.fail("原文有变，请重新翻译");
+		});
+	}
+}

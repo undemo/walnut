@@ -1,5 +1,5 @@
 import {
-	type Anchor,
+	type AgentAnchor,
 	type RpcClient,
 	type Selection,
 	selectionLimit,
@@ -10,7 +10,7 @@ import type { DocumentSession } from "./document.ts";
 interface Card {
 	sourceKey?: string;
 	key: string;
-	anchors: Anchor[];
+	anchors: AgentAnchor[];
 	label: string;
 	summary: string;
 	size: number;
@@ -123,9 +123,12 @@ export class AgentSelections {
 				anchors,
 				fixed,
 				sourceKey,
-				label: `${doc.path} · ${lines(source.lineAt(from).number, source.lineAt(to - 1).number)}`,
+				label: `${doc.path.replace(/^\.leaf\/zh\//, "中文 · ")} · ${lines(source.lineAt(from).number, source.lineAt(to - 1).number)}`,
 				summary: source.sliceString(from, Math.min(to, from + 140)),
-				size: anchors.reduce((n, a) => n + a.quote.length, 0),
+				size: anchors.reduce(
+					(n, a) => n + a.quote.length + (a.zh?.quote.length ?? 0),
+					0,
+				),
 			});
 		} catch (e) {
 			if (ticket === this.ticket)

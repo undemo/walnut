@@ -1,7 +1,8 @@
 import {
-	type Anchor,
+	type AgentAnchor,
 	anchor,
 	type BlockId,
+	documentPath,
 	LeafError,
 	type Params,
 	selectionLimit,
@@ -13,6 +14,13 @@ import type {
 } from "@leaf/workspace-port";
 import { texPaths } from "../workspace/blocks.ts";
 import type { Workspace } from "../workspace/workspace.ts";
+import {
+	aligned,
+	mapSelection,
+	paired,
+	verifyChinese,
+} from "./bilingual/selection.ts";
+import type { BilingualService } from "./bilingual/service.ts";
 
 function limit(count: number, length: number) {
 	if (count > selectionLimit.count || length > selectionLimit.length)
@@ -29,30 +37,38 @@ function lost(): never {
 export async function selection(
 	ws: Workspace,
 	{ path, version, range }: Params<"agent.selection">,
+	service?: BilingualService,
 ) {
+	const zh = path.startsWith(".leaf/zh/");
+	if (zh) await service?.registered(path);
 	const { from, to } = range;
 	ws.blocks.check(path, version);
 	if (from === to) throw new LeafError("invalid_params", "请先选择一段源码");
 	if (to > ws.open(path).text.length)
 		throw new LeafError("invalid_params", "选区超出源码范围");
 	const index = await ws.blocks.current();
-	const anchors = anchor
+	const local = anchor
+		.extend({ path: documentPath })
 		.array()
 		.nullable()
 		.parse(await index.selection(path, from, to));
 	ws.blocks.check(path, version);
-	if (!anchors) throw new LeafError("invalid_params", "选区超出源码范围");
-	if (!anchors.length) lost();
+	if (!local) throw new LeafError("invalid_params", "选区超出源码范围");
+	if (!local.length) lost();
+	const anchors: AgentAnchor[] = zh
+		? await mapSelection(ws, service, path, local)
+		: local;
 	limit(
 		anchors.length,
-		anchors.reduce((n, a) => n + a.quote.length, 0),
+		anchors.reduce((n, a) => n + a.quote.length + (a.zh?.quote.length ?? 0), 0),
 	);
 	return { anchors };
 }
 
 export async function attachments(
 	ws: Workspace,
-	anchors: Anchor[],
+	anchors: AgentAnchor[],
+	service?: BilingualService,
 ): Promise<SelectionTarget[]> {
 	limit(anchors.length, 0);
 	const items: SelectionTarget[] = [];
@@ -62,25 +78,38 @@ export async function attachments(
 		if (loc.status === "lost") lost();
 		const before = ws.open(loc.path).text.slice(loc.range.from, loc.range.to);
 		if (a.quote && a.quote !== before) lost();
-		size += before.length;
+		const file = await aligned(ws, service, a.path);
+		await verifyChinese(ws, file, a);
+		size += before.length + (a.zh?.quote.length ?? 0);
 		limit(anchors.length, size);
 		const captured = await selection(ws, loc);
 		const [item] = captured.anchors;
 		if (!item || captured.anchors.length !== 1 || item.quote !== before) lost();
-		items.push({ anchor: item, before });
+		items.push({
+			anchor: a.zh ? { ...item, zh: a.zh } : item,
+			before,
+			paired: paired(file, item.blockId),
+		});
 	}
 	return items;
 }
 
 /** Only the workspace inventory can supply file paths to the five tools. */
-export async function sourceBlocks(ws: Workspace, signal?: AbortSignal) {
+export async function sourceBlocks(
+	ws: Workspace,
+	signal?: AbortSignal,
+	service?: BilingualService,
+) {
 	const items: SourceBlock[] = [];
 	for (const path of texPaths(ws)) {
 		signal?.throwIfAborted();
+		const file = await aligned(ws, service, path);
 		const { text, version } = ws.open(path);
 		const { blocks } = await ws.blocks.list(path, version);
 		for (const { id, kind, parent, range } of blocks) {
+			const match = paired(file, id);
 			items.push({
+				...(match ? { paired: match } : {}),
 				path,
 				id,
 				kind,
@@ -116,7 +145,11 @@ export async function targetSpan(
 	});
 	const a = anchors.find((a) => a.blockId === id && a.quote === before);
 	if (!a) lost();
-	return { anchor: quote ? a : { ...a, quote: "" }, before };
+	return {
+		anchor: quote ? a : { ...a, quote: "" },
+		before,
+		paired: block.paired,
+	};
 }
 
 export async function locateBlock(ws: Workspace, id: BlockId) {

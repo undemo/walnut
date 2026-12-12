@@ -1,4 +1,5 @@
 export * from "./agent.ts";
+export * from "./bilingual.ts";
 export * from "./client.ts";
 export * from "./domain.ts";
 export {

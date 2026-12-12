@@ -80,7 +80,7 @@ async function propose(rpc: RpcClient, observer: RpcClient) {
 	const {
 		items: [item],
 	} = await observer.call("patch.list", { sessionId });
-	if (!item) throw Error("missing proposal");
+	if (item?.patch.origin !== "agent") throw Error("missing agent proposal");
 	expect(changed[0]?.item).toEqual(item);
 	expect(item.location).toEqual({ version, range });
 	expect(item.patch).toMatchObject({ before, after, status: "proposed" });

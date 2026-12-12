@@ -7,10 +7,12 @@
 		"@codemirror/merge": "6.11.1",
 		"@codemirror/state": "6.7.6",
 		"@leaf/agent": "workspace:*",
+		"@leaf/bilingual": "workspace:*",
 		"@leaf/native": "workspace:*",
 		"@leaf/protocol": "workspace:*",
 		"@leaf/workspace-port": "workspace:*",
 		"pino": "10.1.0",
+		"smol-toml": "1.9.1",
 		"write-file-atomic": "7.0.0",
 		"ws": "8.18.3",
 		"zod": "4.1.13"

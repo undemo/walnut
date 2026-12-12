@@ -12,7 +12,7 @@ import { button, checkFiles, expand, paragraph, text } from "../p4/steps.mjs";
 import { chapter } from "../session.mjs";
 
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p5/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/p6/p5/${name}.png`, scale: "css" });
 export const cards = (page, status) =>
 	page.locator(`.agent-patch[data-status="${status}"]`);
 export const tab = (page) => button(page, "Agent").click();
@@ -66,11 +66,13 @@ export async function manual(ctx, quote, after) {
 }
 async function dragSource(page, events) {
 	const before = events.selections;
-	const pos = await page
+	const row = page
 		.locator(".cm-content .cm-line")
 		.filter({ hasText: "H22cA" })
-		.first()
-		.boundingBox();
+		.first();
+	await row.scrollIntoViewIfNeeded();
+	await row.hover({ trial: true });
+	const pos = await row.boundingBox();
 	assert.ok(pos);
 	await page.mouse.move(pos.x + 10, pos.y + 9);
 	await page.mouse.down();

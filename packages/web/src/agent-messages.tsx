@@ -67,6 +67,13 @@ function PatchCard({ agent, id }: Props & { id: Patch["id"] }) {
 				before={patch.before}
 				after={patch.after}
 			/>
+			{patch.origin === "agent" && patch.zh && (
+				<TextDiff
+					labels={["中文原文", "中文建议"]}
+					before={patch.zh.before}
+					after={patch.zh.after}
+				/>
+			)}
 			{patch.rationale && <small>{patch.rationale}</small>}
 			{patch.status === "conflicted" && (
 				<small>{reasons[patch.reason]}，未写入。请重新选择后提问。</small>
@@ -121,7 +128,7 @@ function Message({
 				<div className="question">
 					{e.question.anchors.map((a, i) => (
 						<blockquote key={`${a.blockId}-${i}`}>
-							{a.quote || a.path}
+							{a.zh?.quote || a.quote || a.path}
 						</blockquote>
 					))}
 					{e.question.text}

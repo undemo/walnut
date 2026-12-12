@@ -1,0 +1,10 @@
+{
+	"name": "@leaf/bilingual",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"dependencies": {
+		"@leaf/protocol": "workspace:*",
+		"@leaf/workspace-port": "workspace:*"
+	}
+}

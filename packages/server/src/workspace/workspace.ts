@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { ProjectWatcher } from "@leaf/native";
 import {
 	type Anchor,
 	type DocUpdates,
+	documentPath,
 	type FilePath,
 	filePath,
 	LeafError,
@@ -14,7 +16,7 @@ import {
 	update,
 } from "@leaf/protocol";
 import writeAtomic from "write-file-atomic";
-import { type Batch, publish } from "./batch.ts";
+import { type Batch, expected, publish } from "./batch.ts";
 import { Blocks } from "./blocks.ts";
 import {
 	advance,
@@ -22,15 +24,22 @@ import {
 	difference,
 	diskText,
 	openDocument,
+	publishedChanges,
 } from "./document.ts";
 import { editable, inventory, sourcePath } from "./files.ts";
 
+type Metadata = {
+	metadata: ".leaf/align.json" | ".leaf/glossary.toml";
+	text: string;
+};
+const location = sourceLocation.extend({ path: documentPath }).nullable();
 /** Serialize edits and disk reconciliation on the Node event loop. */
 export class Workspace extends EventEmitter<{
-	change: [DocUpdates];
+	change: [DocUpdates, paired?: boolean];
 	saved: [FilePath];
 	files: [Payload<"fs.changed">, "notify" | "poll" | "history"];
 	fault: [unknown];
+	batch: ["history" | "translator" | "user"];
 }> {
 	readonly root: string;
 	readonly mainFile = filePath.parse("main.tex");
@@ -68,7 +77,7 @@ export class Workspace extends EventEmitter<{
 		if (!this.blocks.has(anchor.path)) return { status: "lost" as const };
 		const version = this.version(anchor.path),
 			index = await this.blocks.current();
-		const loc = sourceLocation.nullable().parse(await index.resolve(anchor));
+		const loc = location.parse(await index.resolve(anchor));
 		if (!this.blocks.has(anchor.path)) return { status: "lost" as const };
 		if (this.version(anchor.path) !== version)
 			throw new LeafError("version_conflict", "源码已更新");
@@ -104,8 +113,9 @@ export class Workspace extends EventEmitter<{
 				unsaved[p] = d.text.toString().replaceAll("\n", d.newline);
 		return { revision: this.revision, unsaved, blocks: this.blocks.freeze() };
 	}
-	list() {
+	list(shadows = false) {
 		return [...this.snapshot.keys()]
+			.filter((p) => shadows || !p.startsWith("."))
 			.sort()
 			.map((path) => ({ path, editable: editable(path) }));
 	}
@@ -121,18 +131,36 @@ export class Workspace extends EventEmitter<{
 		return { text: doc.text.toString(), version: doc.version };
 	}
 	/** Batch callers await publication. Editor updates remain synchronous. */
-	apply(origin: "history", params: Batch): Promise<void>;
+	apply(origin: "translator" | "user", params: Metadata): void;
+	apply(
+		origin: "history" | "translator" | "agent",
+		params: Batch,
+	): Promise<void>;
 	apply(
 		origin: DocUpdates["origin"],
 		params: Params<"doc.push">,
 	): { accepted: boolean };
-	apply(origin: DocUpdates["origin"], params: Params<"doc.push"> | Batch) {
+	apply(
+		origin: DocUpdates["origin"],
+		params: Params<"doc.push"> | Batch | Metadata,
+	) {
+		if ("metadata" in params) {
+			expected(this.root, params.metadata);
+			writeAtomic.sync(join(this.root, params.metadata), params.text);
+			this.revision++;
+			this.emit("batch", origin === "user" ? "user" : "translator");
+			return;
+		}
 		if ("writes" in params)
 			return publish(
 				this.root,
 				params,
 				() => this.revision,
-				(writes) => this.published(writes),
+				(writes) => {
+					this.published(writes, origin === "agent");
+					if (writes.length)
+						this.emit("batch", origin === "history" ? "history" : "translator");
+				},
 			);
 		this.open(params.path);
 		const doc = this.docs.get(params.path);
@@ -142,30 +170,19 @@ export class Workspace extends EventEmitter<{
 		this.emit("change", { ...params, origin, version: doc.version });
 		return { accepted: true };
 	}
-	private published(writes: Batch["writes"]) {
+	private published(writes: Batch["writes"], paired: boolean) {
+		const pending: DocUpdates[] = [];
 		for (const w of writes) {
-			const path = filePath.safeParse(w.path);
+			const path = documentPath.safeParse(w.path);
 			if (!path.success || !w.bytes) continue;
 			const doc = this.docs.get(path.data);
 			if (!doc) continue;
-			const { text, newline } = diskText(w.bytes.toString("utf8"));
-			const changes = difference(doc.text.toString(), text);
 			clearTimeout(this.timers.get(path.data));
 			this.timers.delete(path.data);
-			doc.disk = text;
-			doc.newline = newline;
-			if (changes.empty) continue;
-			this.apply("history", {
-				path: path.data,
-				version: doc.version,
-				updates: [
-					update.parse({
-						clientID: `history-${randomUUID()}`,
-						changes: changes.toJSON(),
-					}),
-				],
-			});
+			const event = publishedChanges(doc, path.data, w.bytes, paired);
+			if (event) pending.push(event);
 		}
+		for (const event of pending) this.emit("change", event, paired);
 		this.scan("history");
 		this.blockIndex?.restore(writes);
 	}

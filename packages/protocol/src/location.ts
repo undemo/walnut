@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { filePath, previewPage, version } from "./domain.ts";
+import { documentPath, filePath, previewPage, version } from "./domain.ts";
 export const range = z
 	.object({ from: version, to: version })
 	.refine((r) => r.from <= r.to);
@@ -27,7 +27,7 @@ export const blockKind = z.enum([
 export type BlockKind = z.infer<typeof blockKind>;
 export const block = z.object({
 	id: blockId,
-	path: filePath,
+	path: documentPath,
 	kind: blockKind,
 	range,
 	hash: z.string(),

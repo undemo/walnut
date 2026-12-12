@@ -16,6 +16,7 @@ pub enum Source {
     #[serde(alias = "restore-after", alias = "milestone-before")]
     RestoreBefore,
     Agent,
+    Translator,
 }
 
 #[derive(Serialize, Deserialize)]

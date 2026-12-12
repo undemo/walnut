@@ -17,6 +17,7 @@ import {
 	update,
 } from "@leaf/protocol";
 import { basicSetup } from "codemirror";
+import { flash, flashes, stripes } from "./bilingual-editor.ts";
 import { mathPreview } from "./math.ts";
 import { patchMarks } from "./patch-marks.ts";
 /** Keep pending changes alive when the user switches source files. */
@@ -42,7 +43,9 @@ export class DocumentSession {
 				doc: state.text,
 				extensions: [
 					basicSetup,
-					patchMarks,
+					patchMarks.field,
+					stripes.field,
+					flashes.field,
 					mathPreview,
 					EditorView.lineWrapping,
 					StreamLanguage.define(stex),
@@ -60,14 +63,15 @@ export class DocumentSession {
 	receive(event: DocUpdates) {
 		const version = getSyncedVersion(this.view.state);
 		if (event.version <= version) return;
-		this.view.dispatch(
-			receiveUpdates(
-				this.view.state,
-				event.updates
-					.slice(Math.max(0, version - (event.version - event.updates.length)))
-					.map((u) => ({ ...u, changes: ChangeSet.fromJSON(u.changes) })),
-			),
+		const transaction = receiveUpdates(
+			this.view.state,
+			event.updates
+				.slice(Math.max(0, version - (event.version - event.updates.length)))
+				.map((u) => ({ ...u, changes: ChangeSet.fromJSON(u.changes) })),
 		);
+		this.view.dispatch(transaction);
+		if (event.origin === "translator" && transaction.docChanged)
+			flash(this.view, transaction);
 		this.changed(false);
 		queueMicrotask(() => this.push());
 	}

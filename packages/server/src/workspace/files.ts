@@ -1,7 +1,7 @@
 import type { BigIntStats } from "node:fs";
 import { lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { type FilePath, filePath, LeafError } from "@leaf/protocol";
+import { documentPath, type FilePath, LeafError } from "@leaf/protocol";
 export function sourcePath(root: string, path: FilePath) {
 	const full = resolve(root, path);
 	if (relative(root, full) !== path)
@@ -21,6 +21,11 @@ export function inventory(root: string) {
 	const files = new Map<FilePath, string>();
 	function walk(dir: string) {
 		for (const item of readdirSync(dir, { withFileTypes: true })) {
+			if (dir === root && item.name === ".leaf" && item.isDirectory()) {
+				walk(join(root, item.name));
+				continue;
+			}
+			if (dir === join(root, ".leaf") && item.name !== "zh") continue;
 			if (item.name.startsWith(".") || item.name === "node_modules") continue;
 			const full = join(dir, item.name);
 			if (item.isDirectory()) {
@@ -28,7 +33,7 @@ export function inventory(root: string) {
 				continue;
 			}
 			if (!item.isFile()) continue;
-			const name = filePath.safeParse(relative(root, full));
+			const name = documentPath.safeParse(relative(root, full));
 			const stat = statSync(full, { bigint: true, throwIfNoEntry: false });
 			if (name.success && stat) files.set(name.data, fingerprint(stat));
 		}

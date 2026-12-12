@@ -8,6 +8,7 @@ const allowed = {
 	protocol: [],
 	"workspace-port": ["@leaf/protocol"],
 	agent: ["@leaf/protocol", "@leaf/workspace-port"],
+	bilingual: ["@leaf/protocol", "@leaf/workspace-port"],
 };
 function checkImport(id, file) {
 	const from = relative(resolve("packages"), file).split("/")[0];

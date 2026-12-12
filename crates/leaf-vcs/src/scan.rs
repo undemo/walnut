@@ -106,6 +106,12 @@ impl History {
     /// # Errors
     /// Reports unsafe filesystem entries or inaccessible project metadata.
     pub fn scan(&self) -> Result<Scan> {
+        self.scan_including(&[])
+    }
+    /// Validate paths required by an upcoming workspace write against the same ignore rules.
+    /// # Errors
+    /// Rejects unmanaged, ignored or oversized destinations.
+    pub fn scan_including(&self, required: &[String]) -> Result<Scan> {
         let head = self.head()?;
         let tracked = self.commit_files(head)?;
         let mut scan = Scan {
@@ -123,6 +129,14 @@ impl History {
             None,
         )?;
         scan.visit(self.root(), "", &tracked, &mut rules)?;
+        for path in required {
+            if !managed(path)
+                || scan.oversized.contains(path)
+                || (!tracked.contains_key(path) && rules.at_path(path, None)?.is_excluded())
+            {
+                return Err(Error::Unavailable(path.clone()));
+            }
+        }
         Ok(scan)
     }
     pub(crate) fn root(&self) -> &Path {

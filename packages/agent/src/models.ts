@@ -45,6 +45,31 @@ export async function environmentModels() {
 	return models;
 }
 
+/** Single translation request, with the same credential and routing catalog as the agent. */
+export async function completeTranslation(
+	models: Models,
+	system: string,
+	user: string,
+	signal: AbortSignal,
+) {
+	const [model] = await models.getAvailable();
+	if (!model) throw new LeafError("model_unavailable", "未配置翻译模型凭据");
+	const result = await models.completeSimple(
+		model,
+		{
+			systemPrompt: system,
+			messages: [{ role: "user", content: user, timestamp: Date.now() }],
+		},
+		{ signal, cacheRetention: "short" },
+	);
+	if (result.stopReason !== "stop") throw new Error("翻译请求未完成");
+	const text = result.content
+		.map((c) => (c.type === "text" ? c.text : ""))
+		.join("");
+	const { input, output, cacheRead, cacheWrite } = result.usage;
+	return { text, usage: { input, output, cacheRead, cacheWrite } };
+}
+
 export async function listModels(models: Models) {
 	return (await models.getAvailable()).map(({ provider, id, name }) => ({
 		provider,
