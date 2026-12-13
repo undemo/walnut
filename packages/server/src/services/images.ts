@@ -1,0 +1,241 @@
+import { isUtf8 } from "node:buffer";
+import { execFile } from "node:child_process";
+import { constants } from "node:fs";
+import { mkdtemp, open, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
+import { LeafError } from "@leaf/protocol";
+import type { ImageInfo } from "@leaf/workspace-port";
+import { editable } from "../workspace/files.ts";
+
+const run = promisify(execFile);
+export const assetLimit = 50 * 1024 * 1024;
+export function checkSize(size: number) {
+	if (size > assetLimit)
+		throw new LeafError("asset_too_large", "附件或产物超过 50 MiB");
+}
+const extensions = new Map([
+	["image/heic", ["heic", "heif"]],
+	["image/heif", ["heif", "heic"]],
+	["image/jpeg", ["jpg", "jpeg"]],
+	["image/png", ["png"]],
+	["image/gif", ["gif"]],
+	["image/webp", ["webp"]],
+	["image/svg+xml", ["svg"]],
+	["application/pdf", ["pdf"]],
+	["image/tiff", ["tiff", "tif"]],
+	["image/bmp", ["bmp"]],
+	["application/zip", ["zip", "odt", "ods", "odp", "epub"]],
+	["application/gzip", ["gz", "tgz"]],
+	[
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		["docx"],
+	],
+	[
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+		["xlsx"],
+	],
+	[
+		"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+		["pptx"],
+	],
+]);
+function validate(name: string, mime: string, bytes: Buffer) {
+	const ext = extname(name).slice(1).toLowerCase();
+	const match = extensions.get(mime);
+	if (
+		/executable|sharedlib|mach-binary|msdos-program|dosexec|pie-executable|x-object/.test(
+			mime,
+		)
+	)
+		throw new LeafError("type_mismatch", "不能上传可执行文件");
+	if (
+		match
+			? !match.includes(ext)
+			: [...extensions.values()].some((list) => list.includes(ext))
+	)
+		throw new LeafError("type_mismatch", `文件扩展名与内容不符（${mime}）`);
+	if (editable(name) && (!isUtf8(bytes) || bytes.includes(0)))
+		throw new LeafError("type_mismatch", "源码必须为 UTF-8 文本");
+	return ext;
+}
+function invalid() {
+	return new LeafError(
+		"conversion_failed",
+		"无法解析或转换图片，请检查文件是否完整、尺寸是否过大",
+	);
+}
+async function command(
+	dir: string,
+	tool: string,
+	args: string[],
+	input?: Buffer,
+	signal?: AbortSignal,
+) {
+	const job = run(
+		"prlimit",
+		["--as=2147483648", `--fsize=${assetLimit + 1}`, "--", tool, ...args],
+		{
+			cwd: dir,
+			signal,
+			timeout: 15000,
+			killSignal: "SIGKILL",
+			env: { PATH: process.env.PATH, VIPS_CONCURRENCY: "2", LANG: "C.UTF-8" },
+		},
+	);
+	try {
+		const [{ stdout }] = await Promise.all([
+			job,
+			input && job.child.stdin ? pipeline([input], job.child.stdin) : undefined,
+		]);
+		return stdout.trim();
+	} catch {
+		signal?.throwIfAborted();
+		throw invalid();
+	}
+}
+async function dimensions(dir: string, path: string, signal?: AbortSignal) {
+	const header = await command(dir, "vipsheader", [path], undefined, signal);
+	const m = /: (\d+)x(\d+) /.exec(header);
+	if (!m) throw invalid();
+	return { width: Number(m[1]), height: Number(m[2]) };
+}
+async function converted(dir: string, ext: string, bytes: Buffer) {
+	const format = ["heic", "heif", "webp"].includes(ext) ? "png" : ext;
+	const output = `output.${format}`;
+	if (ext === "svg") {
+		await command(
+			dir,
+			"rsvg-convert",
+			["--format=pdf", "-o", "output.pdf"],
+			bytes,
+		);
+		return "output.pdf";
+	}
+	const { width, height } = await dimensions(dir, "input");
+	const max = Math.max(width, height);
+	if (format === ext && max <= 3000) return;
+	await command(dir, "vips", [
+		"thumbnail",
+		"input",
+		output,
+		"3000",
+		"--size",
+		"down",
+		"--fail-on",
+		"error",
+	]);
+	const size = await dimensions(dir, output);
+	if (Math.max(size.width, size.height) !== Math.min(3000, max))
+		throw invalid();
+	return output;
+}
+async function result(dir: string, path: string) {
+	const full = join(dir, path);
+	checkSize((await stat(full)).size);
+	return readFile(full);
+}
+async function temporary<T>(
+	name: string,
+	bytes: Buffer,
+	fn: (dir: string, ext: string, mime: string) => Promise<T>,
+	signal?: AbortSignal,
+) {
+	checkSize(bytes.length);
+	const dir = await mkdtemp(join(tmpdir(), "leaf-asset-"));
+	try {
+		await writeFile(join(dir, "input"), bytes, { signal });
+		const mime = await command(
+			dir,
+			"file",
+			["--brief", "--mime-type", "input"],
+			undefined,
+			signal,
+		);
+		return await fn(dir, validate(name, mime, bytes), mime);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+}
+/** Inspect input before choosing a decoder. Only final output leaves the temporary directory. */
+export function prepare(name: string, bytes: Buffer) {
+	return temporary(name, bytes, async (dir, ext) => {
+		const figure = [
+			"heic",
+			"heif",
+			"webp",
+			"png",
+			"jpg",
+			"jpeg",
+			"svg",
+		].includes(ext);
+		if (!figure) return { name, bytes, figure };
+		const output = await converted(dir, ext, bytes);
+		const stem = name.slice(0, -ext.length - 1).replace(/[#$%&{}~^]/g, "-");
+		return {
+			name: stem + (output ? extname(output) : extname(name)),
+			bytes: output ? await result(dir, output) : bytes,
+			figure,
+		};
+	});
+}
+/** Read the checked file descriptor for both local previews and metadata queries. */
+export async function readImage(full: string, signal?: AbortSignal) {
+	const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
+	try {
+		checkSize((await file.stat()).size);
+		return await file.readFile({ signal });
+	} finally {
+		await file.close();
+	}
+}
+/** vipsheader reports PDF page one at 72 dpi, so its dimensions are in points. */
+export async function imageInfo(
+	name: string,
+	full: string,
+	signal?: AbortSignal,
+): Promise<ImageInfo> {
+	const bytes = await readImage(full, signal);
+	return temporary<ImageInfo>(
+		name,
+		bytes,
+		async (dir, ext, mime) => {
+			if (!mime.startsWith("image/") && ext !== "pdf")
+				throw new LeafError("type_mismatch", "请选择图片或 PDF");
+			const size = await dimensions(dir, "input", signal);
+			return {
+				...size,
+				format: mime.split("/")[1] ?? ext,
+				unit: ext === "pdf" ? "pt" : "px",
+				bytes: bytes.length,
+			};
+		},
+		signal,
+	);
+}
+export function preview(name: string, bytes: Buffer) {
+	return temporary(name, bytes, async (dir, ext, mime) => {
+		if (ext === "pdf") {
+			await command(dir, "mutool", [
+				"draw",
+				"-F",
+				"png",
+				"-w",
+				"1600",
+				"-h",
+				"1600",
+				"-o",
+				"page.png",
+				"input",
+				"1",
+			]);
+			return { mime: "image/png", bytes: await result(dir, "page.png") };
+		}
+		if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext))
+			throw new LeafError("type_mismatch", "不支持预览该文件");
+		await dimensions(dir, "input");
+		return { mime, bytes };
+	});
+}

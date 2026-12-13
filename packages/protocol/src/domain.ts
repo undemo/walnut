@@ -6,7 +6,15 @@ export const filePath = z
 	.refine(
 		(s) =>
 			!/[\\:\0]/.test(s) &&
-			s.split("/").every((part) => part !== "" && !part.startsWith(".")),
+			s
+				.split("/")
+				.every(
+					(part) =>
+						part !== "" &&
+						part !== "node_modules" &&
+						!part.startsWith(".") &&
+						!/\p{Cc}/u.test(part),
+				),
 	)
 	.brand<"FilePath">();
 export type FilePath = z.infer<typeof filePath>;
@@ -19,7 +27,16 @@ export const shadowPath = z
 	.brand<"ShadowPath">();
 export const documentPath = z.union([filePath, shadowPath]);
 export type ShadowPath = z.infer<typeof shadowPath>;
-export const fileEntry = z.object({ path: filePath, editable: z.boolean() });
+export const fileEntry = z.object({
+	path: filePath,
+	editable: z.boolean(),
+	directory: z.literal(true).optional(),
+	preview: z.enum(["image", "pdf"]).optional(),
+});
+export const upload = z.object({
+	path: filePath,
+	snippet: z.string().nullable(),
+});
 export type FileEntry = z.infer<typeof fileEntry>;
 export const diagnostic = z.object({
 	severity: z.enum(["error", "warning", "info"]),

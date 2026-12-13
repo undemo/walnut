@@ -8,6 +8,7 @@ export interface NativeWrite {
 	text: string;
 	edits?: Array<NativeSplice>;
 	entries?: string;
+	previous?: string;
 }
 export declare function ignoreUpdate(text: string): string | null;
 export interface NativeSource {

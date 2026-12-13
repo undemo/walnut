@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
@@ -7,13 +6,13 @@ import {
 	type Anchor,
 	type DocUpdates,
 	documentPath,
+	type FileEntry,
 	type FilePath,
 	filePath,
 	LeafError,
 	type Params,
 	type Payload,
 	sourceLocation,
-	update,
 } from "@leaf/protocol";
 import writeAtomic from "write-file-atomic";
 import { type Batch, expected, publish } from "./batch.ts";
@@ -21,12 +20,18 @@ import { Blocks } from "./blocks.ts";
 import {
 	advance,
 	type Document,
-	difference,
 	diskText,
+	externalUpdate,
 	openDocument,
 	publishedChanges,
 } from "./document.ts";
-import { editable, inventory, sourcePath } from "./files.ts";
+import {
+	editable,
+	entry,
+	inventory,
+	saveFailure,
+	sourcePath,
+} from "./files.ts";
 
 type Metadata = {
 	metadata: ".leaf/align.json" | ".leaf/glossary.toml";
@@ -39,12 +44,13 @@ export class Workspace extends EventEmitter<{
 	saved: [FilePath];
 	files: [Payload<"fs.changed">, "notify" | "poll" | "history"];
 	fault: [unknown];
-	batch: ["history" | "translator" | "user"];
+	batch: ["history" | "translator" | "user", Batch["writes"]?];
 }> {
 	readonly root: string;
 	readonly mainFile = filePath.parse("main.tex");
 	revision = 0;
 	private docs = new Map<FilePath, Document>();
+	private dirs = new Set<FilePath>();
 	private snapshot: Map<FilePath, string>;
 	private timers = new Map<FilePath, ReturnType<typeof setTimeout>>();
 	private interval: ReturnType<typeof setInterval>;
@@ -90,7 +96,7 @@ export class Workspace extends EventEmitter<{
 		this.root = realpathSync(root);
 		this.on("change", () => this.revision++);
 		this.on("files", () => this.revision++);
-		this.snapshot = inventory(this.root);
+		this.snapshot = inventory(this.root, this.dirs);
 		sourcePath(this.root, this.mainFile);
 		let last = Date.now();
 		this.interval = setInterval(() => {
@@ -113,11 +119,19 @@ export class Workspace extends EventEmitter<{
 				unsaved[p] = d.text.toString().replaceAll("\n", d.newline);
 		return { revision: this.revision, unsaved, blocks: this.blocks.freeze() };
 	}
+	tree(): FileEntry[] {
+		return [
+			...this.list(),
+			...[...this.dirs]
+				.sort()
+				.map((path) => ({ path, directory: true as const, editable: false })),
+		];
+	}
 	list(shadows = false) {
 		return [...this.snapshot.keys()]
 			.filter((p) => shadows || !p.startsWith("."))
 			.sort()
-			.map((path) => ({ path, editable: editable(path) }));
+			.map(entry);
 	}
 	open(path: FilePath) {
 		const full = sourcePath(this.root, path);
@@ -133,7 +147,7 @@ export class Workspace extends EventEmitter<{
 	/** Batch callers await publication. Editor updates remain synchronous. */
 	apply(origin: "translator" | "user", params: Metadata): void;
 	apply(
-		origin: "history" | "translator" | "agent",
+		origin: "history" | "translator" | "agent" | "user",
 		params: Batch,
 	): Promise<void>;
 	apply(
@@ -157,9 +171,11 @@ export class Workspace extends EventEmitter<{
 				params,
 				() => this.revision,
 				(writes) => {
-					this.published(writes, origin === "agent");
-					if (writes.length)
-						this.emit("batch", origin === "history" ? "history" : "translator");
+					this.published(writes, origin === "agent", params.folders);
+					const source =
+						origin === "history" || origin === "user" ? origin : "translator";
+					if (writes.length || params.folders)
+						this.emit("batch", source, writes);
 				},
 			);
 		this.open(params.path);
@@ -170,7 +186,11 @@ export class Workspace extends EventEmitter<{
 		this.emit("change", { ...params, origin, version: doc.version });
 		return { accepted: true };
 	}
-	private published(writes: Batch["writes"], paired: boolean) {
+	private published(
+		writes: Batch["writes"],
+		paired: boolean,
+		folders?: Batch["folders"],
+	) {
 		const pending: DocUpdates[] = [];
 		for (const w of writes) {
 			const path = documentPath.safeParse(w.path);
@@ -183,7 +203,12 @@ export class Workspace extends EventEmitter<{
 			if (event) pending.push(event);
 		}
 		for (const event of pending) this.emit("change", event, paired);
-		this.scan("history");
+		const moved = writes.flatMap((w) =>
+			w.to ? [{ from: documentPath.parse(w.path), to: w.to }] : [],
+		);
+		for (const { from, to } of folders?.create ?? [])
+			if (from) moved.push({ from, to });
+		this.scan("history", moved);
 		this.blockIndex?.restore(writes);
 	}
 	private schedule(path: FilePath) {
@@ -200,24 +225,9 @@ export class Workspace extends EventEmitter<{
 		);
 	}
 	private reconcile(path: FilePath, doc: Document, disk: string) {
-		const decoded = diskText(disk);
-		doc.newline = decoded.newline;
-		disk = decoded.text;
-		if (disk === doc.disk) return;
-		const edits = difference(doc.disk, disk).map(
-			difference(doc.disk, doc.text.toString()),
-		);
-		doc.disk = disk;
-		this.apply("external", {
-			path,
-			version: doc.version,
-			updates: [
-				update.parse({
-					clientID: `external-${randomUUID()}`,
-					changes: edits.toJSON(),
-				}),
-			],
-		});
+		const change = externalUpdate(doc, disk);
+		if (change)
+			this.apply("external", { path, version: doc.version, updates: [change] });
 	}
 	/** Persist one open document immediately, reconciling external edits first. */
 	save(path: FilePath) {
@@ -234,21 +244,7 @@ export class Workspace extends EventEmitter<{
 				doc.disk = text;
 			}
 		} catch (error) {
-			if (
-				!(error instanceof Error) ||
-				!("code" in error) ||
-				error instanceof LeafError
-			)
-				throw error;
-			const reason =
-				error.code === "ENOSPC"
-					? "磁盘空间不足"
-					: error.code === "EACCES" || error.code === "EPERM"
-						? "没有写入权限"
-						: error.code === "EROFS"
-							? "文件系统只读"
-							: String(error.code);
-			throw new LeafError("file_unavailable", reason);
+			saveFailure(error);
 		}
 		this.emit("saved", path);
 		return {};
@@ -256,8 +252,15 @@ export class Workspace extends EventEmitter<{
 	flush() {
 		for (const path of [...this.timers.keys()]) this.save(path);
 	}
-	scan(source: "notify" | "poll" | "history") {
-		const next = inventory(this.root);
+	scan(
+		source: "notify" | "poll" | "history",
+		moved: Payload<"fs.changed">["moved"] = [],
+	) {
+		const dirs = new Set<FilePath>();
+		const next = inventory(this.root, dirs);
+		const changed =
+			this.dirs.size !== dirs.size || [...this.dirs].some((p) => !dirs.has(p));
+		this.dirs = dirs;
 		const added = [...next.keys()].filter((p) => !this.snapshot.has(p));
 		const removed = [...this.snapshot.keys()].filter((p) => !next.has(p));
 		const modified = [...next.keys()].filter(
@@ -280,8 +283,14 @@ export class Workspace extends EventEmitter<{
 			this.reconcile(path, doc, disk);
 			return true;
 		});
-		if (added.length || removed.length || external.length)
-			this.emit("files", { added, removed, modified: external }, source);
+		const delta = {
+			added,
+			removed,
+			modified: external,
+			...(moved.length ? { moved } : {}),
+		};
+		if (changed || added.length || removed.length || external.length)
+			this.emit("files", delta, source);
 	}
 	close() {
 		clearInterval(this.interval);

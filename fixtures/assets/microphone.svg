@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3600" height="1800" viewBox="0 0 1080 540">
+<rect width="1080" height="540" fill="white"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#18334a" font-size="30">
+<text x="54" y="63" font-weight="bold" font-size="36">Microphone height and floor reflection</text>
+<path stroke="#18334a" stroke-width="8" d="M72 450H1008M190 450V230M859 450V144"/>
+<path stroke="#df592d" stroke-width="5" fill="none" d="M190 230L859 144M190 230L859 356"/>
+<path stroke="#148677" stroke-dasharray="16 10" stroke-width="6" fill="none" d="M190 230L470 450L859 144M190 230L660 450L859 356"/>
+<circle cx="190" cy="230" r="22"/><circle cx="859" cy="144" r="21"/><circle cx="859" cy="356" r="21"/>
+<text x="117" y="177">Source</text><text x="898" y="157">High</text><text x="898" y="364">Low</text>
+<text x="464" y="501">Floor</text><text x="390" y="153" fill="#c24323">Direct</text>
+<text x="260" y="404" fill="#148677">Reflected</text>
+</g></svg>

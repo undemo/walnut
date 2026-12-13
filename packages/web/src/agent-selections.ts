@@ -1,5 +1,7 @@
 import {
 	type AgentAnchor,
+	type FilePath,
+	type Payload,
 	type RpcClient,
 	type Selection,
 	selectionLimit,
@@ -9,6 +11,7 @@ import type { DocumentSession } from "./document.ts";
 
 interface Card {
 	sourceKey?: string;
+	file?: FilePath;
 	key: string;
 	anchors: AgentAnchor[];
 	label: string;
@@ -42,19 +45,47 @@ export class AgentSelections {
 			error: "",
 		}));
 	}
+	file(path: FilePath) {
+		this.add({
+			file: path,
+			fixed: true,
+			anchors: [],
+			label: path,
+			summary: "项目文件",
+			size: path.length,
+		});
+	}
+	changed({ removed, moved }: Payload<"fs.changed">) {
+		const stale = this.state
+			.getState()
+			.cards.filter((c) =>
+				c.file
+					? removed.includes(c.file)
+					: c.anchors.some((a) => removed.includes(a.path)),
+			);
+		if (!stale.length) return;
+		this.remove(stale);
+		for (const c of stale) {
+			const move = moved?.find((m) => m.from === c.file);
+			if (move) this.file(move.to);
+		}
+	}
 	private add(data: Omit<Card, "key">) {
-		const card = { ...data, key: JSON.stringify(data.anchors) };
+		const card = { ...data, key: JSON.stringify(data.file ?? data.anchors) };
 		const cards = this.state
 			.getState()
 			.cards.filter((c) => c.fixed || (card.fixed && c.key !== card.key));
 		if (!cards.some((c) => c.key === card.key)) cards.push(card);
-		const count = cards.reduce((n, c) => n + c.anchors.length, 0);
+		const count = cards.reduce(
+			(n, c) => n + (c.file ? 1 : c.anchors.length),
+			0,
+		);
 		const size = cards.reduce((n, c) => n + c.size, 0);
 		if (count > selectionLimit.count || size > selectionLimit.length) {
 			this.state.setState((s) => ({
 				cards: s.cards.filter((c) => c.fixed),
 				busy: false,
-				error: "选区未添加，最多 8 个块，共 4096 个码元。",
+				error: "添加失败，文件和选区最多 8 项，共 4096 个码元。",
 			}));
 			return;
 		}

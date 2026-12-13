@@ -50,7 +50,7 @@ function FileLink({
 	code,
 }: Link & { path: string; code: boolean }) {
 	const file = useStore(ws.store, (s) => s.files.find((f) => f.path === path));
-	if (!file)
+	if (!file || file.directory)
 		return (
 			<span title={code && !/[./]/.test(path) ? undefined : lost}>
 				{children}
@@ -66,11 +66,12 @@ function FileLink({
 				{children}
 			</button>
 		);
-	const url = new URL("/file", ws.rpc.address);
-	url.search = ws.rpc.address.search;
-	url.searchParams.set("path", file.path);
 	return (
-		<a href={url.href} target="_blank" rel="noopener noreferrer">
+		<a
+			href={ws.rpc.fileUrl(file.path)}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
 			{children}
 		</a>
 	);

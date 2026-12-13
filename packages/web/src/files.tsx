@@ -1,56 +1,127 @@
-import type { FileEntry } from "@leaf/protocol";
+import type { FileEntry, FilePath } from "@leaf/protocol";
+import { useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { create, draggable, drop, parent, upload } from "./file-actions.ts";
 import type { WorkspaceView } from "./store.ts";
+import "./files.css";
 
-interface Folder {
-	folders: Map<string, Folder>;
-	files: FileEntry[];
-}
-function tree(files: FileEntry[]) {
-	const root: Folder = { folders: new Map(), files: [] };
-	for (const entry of files) {
-		let dir = root;
-		for (const name of entry.path.split("/").slice(0, -1)) {
-			const child = dir.folders.get(name) ?? { folders: new Map(), files: [] };
-			dir.folders.set(name, child);
-			dir = child;
-		}
-		dir.files.push(entry);
-	}
-	return root;
-}
-function Branch({
-	folder,
-	workspace,
-}: {
-	folder: Folder;
-	workspace: WorkspaceView;
-}) {
-	const active = useStore(workspace.store, (s) => s.active?.path);
-	return (
-		<>
-			{[...folder.folders].map(([name, child]) => (
-				<details key={name} open>
-					<summary>{name}</summary>
-					<Branch folder={child} workspace={workspace} />
+type Props = { workspace: WorkspaceView };
+type Tree = Props & {
+	childrenByDir: Map<string, FileEntry[]>;
+	preview: (path: FilePath) => void;
+	active: FilePath | undefined;
+};
+
+function Branch({ dir, ...tree }: Tree & { dir: string }) {
+	const { workspace: ws, childrenByDir, preview, active } = tree;
+	return childrenByDir
+		.get(dir)
+		?.map(({ path, editable, preview: image, directory }) => {
+			const name = path.split("/").at(-1);
+			const attrs = { title: path, "data-file": path, ...draggable(path) };
+			return directory ? (
+				<details key={path} open {...drop(ws, { dir: path })}>
+					<summary {...attrs}>{name}</summary>
+					<Branch {...tree} dir={path} />
 				</details>
-			))}
-			{folder.files.map((f) => (
+			) : (
 				<button
 					type="button"
-					title={f.path}
-					key={f.path}
-					className={active === f.path ? "selected" : ""}
-					disabled={!f.editable}
-					onClick={() => workspace.open(f.path)}
+					key={path}
+					{...attrs}
+					className={active === path ? "selected" : ""}
+					onClick={() => {
+						if (editable) void ws.open(path);
+						else if (image) preview(path);
+						else window.open(ws.rpc.fileUrl(path), "_blank", "noopener");
+					}}
 				>
-					{f.path.split("/").at(-1)}
+					{name}
 				</button>
-			))}
+			);
+		});
+}
+function Toolbar({ workspace: ws }: Props) {
+	const input = useRef<HTMLInputElement>(null);
+	return (
+		<div className="file-actions">
+			<button type="button" onClick={() => create(ws, "", "file")}>
+				新建文件
+			</button>
+			<button type="button" onClick={() => create(ws, "", "directory")}>
+				新建文件夹
+			</button>
+			<button type="button" onClick={() => input.current?.click()}>
+				上传
+			</button>
+			<input
+				hidden
+				multiple
+				ref={input}
+				type="file"
+				onChange={(e) => {
+					if (e.target.files)
+						void upload(ws, Array.from(e.target.files), { dir: "" });
+					e.target.value = "";
+				}}
+			/>
+		</div>
+	);
+}
+export function FileTree({ workspace }: Props) {
+	const files = useStore(workspace.store, (s) => s.files);
+	const active = useStore(workspace.store, (s) => s.active?.path);
+	const [path, set] = useState<FilePath>();
+	const dialog = useRef<HTMLDialogElement>(null);
+	const childrenByDir = useMemo(
+		() => Map.groupBy(files, (f) => parent(f.path)),
+		[files],
+	);
+	return (
+		<>
+			<Toolbar workspace={workspace} />
+			<Branch
+				workspace={workspace}
+				childrenByDir={childrenByDir}
+				active={active}
+				dir=""
+				preview={(file) => {
+					set(file);
+					dialog.current?.showModal();
+				}}
+			/>
+			<dialog aria-label="图片预览" ref={dialog} onClose={() => set(undefined)}>
+				<button type="button" onClick={() => dialog.current?.close()}>
+					关闭 · {path}
+				</button>
+				{path && (
+					<img
+						alt={path}
+						src={workspace.rpc.fileUrl(path, true)}
+						onError={() => {
+							dialog.current?.close();
+							workspace.fault("图片预览失败");
+						}}
+					/>
+				)}
+			</dialog>
 		</>
 	);
 }
-export function FileTree({ workspace }: { workspace: WorkspaceView }) {
-	const files = useStore(workspace.store, (s) => s.files);
-	return <Branch folder={tree(files)} workspace={workspace} />;
+
+export function Transfers({ workspace }: Props) {
+	const transfers = useStore(workspace.transfers);
+	return (
+		<div className="transfers" aria-live="polite">
+			{Object.entries(transfers).map(([id, { name, total, loaded }]) => (
+				<output key={id}>
+					{name} ·{" "}
+					{loaded === null
+						? "处理中"
+						: `传输 ${Math.floor((100 * loaded) / (total || 1))}%`}
+					<progress max={total || 1} value={loaded ?? undefined} />
+				</output>
+			))}
+		</div>
+	);
 }

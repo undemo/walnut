@@ -274,7 +274,7 @@ export async function agentAcceptance(browser) {
 		result.passed = true;
 	} finally {
 		await writeFile(
-			"out/p6/p5/acceptance.json",
+			"out/p7/p5/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await rm(root, { recursive: true, force: true });

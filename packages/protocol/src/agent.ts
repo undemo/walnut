@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { documentPath, version } from "./domain.ts";
+import { documentPath, filePath, version } from "./domain.ts";
 import { anchor, range } from "./location.ts";
 
 export const sessionId = z.uuid().brand<"SessionId">();
@@ -20,9 +20,14 @@ const agentAnchor = anchor.extend({
 	zh: anchor.omit({ path: true }).optional(),
 });
 export type AgentAnchor = z.infer<typeof agentAnchor>;
+export const fileAnchor = z.strictObject({
+	kind: z.literal("file"),
+	path: filePath,
+});
 export const question = z.object({
 	text: z.string().trim().min(1).max(4096),
 	anchors: z.array(agentAnchor).max(selectionLimit.count),
+	files: z.array(fileAnchor).max(selectionLimit.count).optional(),
 });
 export const toolName = z.enum([
 	"outline",
@@ -30,6 +35,9 @@ export const toolName = z.enum([
 	"search",
 	"propose_edit",
 	"compile_status",
+	"list_dir",
+	"read_file",
+	"image_info",
 ]);
 const usage = z.object({
 	requests: version,

@@ -1,0 +1,241 @@
+import { rm, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import {
+	fauxToolCall,
+	fauxAssistantMessage as reply,
+	type TranscriptContext,
+} from "@earendil-works/pi-ai";
+import {
+	filePath,
+	type RpcClient,
+	type Session,
+	type ToolName,
+} from "@leaf/protocol";
+import { expect, test, vi } from "vitest";
+import { createSession, project, send, start, stop } from "./testPaper.ts";
+
+const path = filePath.parse("main.tex");
+const image = filePath.parse("figures/pulse-window.pdf");
+const anchor = { kind: "file" as const, path: image };
+const paragraph = "The window spans the reflected pulse.";
+const paper = String.raw`\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\section{Window Length}
+${paragraph}
+
+Another paragraph.
+\end{document}
+`;
+function call(name: ToolName, args: Parameters<typeof fauxToolCall>[1]) {
+	return reply(fauxToolCall(name, args), { stopReason: "toolUse" });
+}
+function last({ messages }: TranscriptContext) {
+	const result = messages.at(-1);
+	if (result?.role !== "toolResult" || result.content[0]?.type !== "text")
+		throw Error("missing result");
+	const data: {
+		items: { id: string; text: string; title: string; lang?: string }[];
+	} = JSON.parse(result.content[0].text);
+	return data.items;
+}
+function read(context: TranscriptContext) {
+	const title = last(context).find((i) => i.title.includes("Window Length"));
+	if (!title) throw Error("missing heading");
+	return call("read_blocks", { ids: [title.id], zh: true });
+}
+function propose(context: TranscriptContext) {
+	const items = last(context);
+	const block = items.find((i) => i.text === paragraph);
+	if (!block) throw Error("missing paragraph");
+	const zh = items.find((i) => i.id === block.id && i.lang === "zh");
+	const figure = String.raw`
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{${image}}
+  \caption{Pulse integration window}
+  \label{fig:pulse-window}
+\end{figure}`;
+	return call("propose_edit", {
+		blockId: block.id,
+		after: block.text + figure,
+		...(zh
+			? {
+					zh:
+						zh.text +
+						figure.replace("Pulse integration window", "脉冲积分窗口"),
+				}
+			: {}),
+	});
+}
+function checkBudget({ messages }: TranscriptContext, dual: boolean) {
+	const content = messages.find((m) => m.role === "user")?.content;
+	if (
+		!Array.isArray(content) ||
+		content.length !== 1 ||
+		content[0]?.type !== "text"
+	)
+		throw Error("expected one text message");
+	const user = content[0].text;
+	expect(user.match(/pulse-window\.pdf/g)).toHaveLength(1);
+	expect(user).toContain('"format":"pdf"');
+	expect(user).not.toContain("base64");
+	expect(user.length).toBeLessThan(256);
+	const results = messages.flatMap((m) =>
+		m.role === "toolResult" && m.content[0]?.type === "text"
+			? [m.content[0].text]
+			: [],
+	);
+	expect(results[0]).toContain(image);
+	expect(results[1]).toContain("sound");
+	expect(JSON.parse(results[2] ?? "")).toEqual({
+		format: "pdf",
+		width: 810,
+		height: 405,
+		unit: "pt",
+		bytes: expect.any(Number),
+	});
+	const lengths = results.map((r) => r.length);
+	expect(lengths).toHaveLength(6);
+	for (const [i, max] of [1800, 2400, 256, 3600, 2400, 128].entries())
+		expect(lengths[i]).toBeLessThanOrEqual(max);
+	console.log(JSON.stringify({ dual, user: user.length, lengths }));
+}
+async function review(rpc: RpcClient, sessionId: Session["id"]) {
+	const question = await vi.waitFor(
+		async () => {
+			const { runs } = await rpc.call("agent.getSession", { sessionId });
+			const events = runs[0]?.events;
+			expect(events?.at(-1)?.type).toBe("end");
+			return events;
+		},
+		{ timeout: 6000 },
+	);
+	expect(question?.[0]).toMatchObject({
+		type: "start",
+		question: { files: [anchor] },
+	});
+	expect(question?.at(-1)).toMatchObject({
+		reason: "completed",
+		usage: { requests: 7 },
+	});
+	return question;
+}
+async function run(
+	s: Awaited<ReturnType<typeof start>>,
+	sessionId: Session["id"],
+	dual: boolean,
+) {
+	const { rpc, fake } = s;
+	let final: TranscriptContext | undefined;
+	fake.setResponses([
+		call("list_dir", { path: "figures" }),
+		call("read_file", { path: "refs.bib" }),
+		call("image_info", { path: image }),
+		call("outline", {}),
+		read,
+		propose,
+		(context) => {
+			final = context;
+			return reply("请审阅插图。");
+		},
+	]);
+	await rpc.call("agent.prompt", {
+		sessionId,
+		anchors: [],
+		files: [anchor, anchor],
+		text: "这是脉冲积分窗口，请把图插到合适的位置。",
+	});
+	const question = await review(rpc, sessionId);
+	if (!final) throw Error("missing final request");
+	checkBudget(final, dual);
+	const { items } = await rpc.call("patch.list", { sessionId });
+	const patch = items[0]?.patch;
+	if (patch?.origin !== "agent") throw Error(JSON.stringify(question));
+	expect(patch.status).toBe("proposed");
+	expect(patch.before).toBe(paragraph);
+	return patch;
+}
+async function init(rpc: RpcClient) {
+	await rpc.call("bilingual.init", { direction: "en-to-zh" });
+	const status = await vi.waitFor(
+		async () => {
+			const result = await rpc.call("bilingual.status", { path });
+			expect(result.progress?.state).toBe("completed");
+			return result;
+		},
+		{ timeout: 5000 },
+	);
+	if (!status.shadow) throw Error("missing shadow");
+	return status.shadow.path;
+}
+test.each([
+	false,
+	true,
+])("file → read chapter → review figure, bilingual %s", async (dual) => {
+	const root = await project();
+	await writeFile(join(root, path), paper);
+	await writeFile(join(root, "refs.bib"), "@book{sound,title={Acoustics}}");
+	const s = await start(root),
+		{ rpc } = s;
+	try {
+		const sessionId = await createSession(rpc);
+		const shadow = dual ? await init(rpc) : undefined;
+		await send(rpc.address, "pulse-window.svg");
+		const patch = await run(s, sessionId, dual);
+		expect((await rpc.call("doc.open", { path })).text).toBe(paper);
+		if (shadow)
+			expect((await rpc.call("doc.open", { path: shadow })).text).not.toContain(
+				image,
+			);
+		expect((await rpc.call("patch.accept", { id: patch.id })).outcome).toBe(
+			"accepted",
+		);
+		const text = (await rpc.call("doc.open", { path })).text;
+		expect(text).toBe(paper.replace(paragraph, patch.after));
+		expect(text).toContain(image);
+		if (shadow) {
+			const zh = (await rpc.call("doc.open", { path: shadow })).text;
+			expect(zh).toContain(image);
+			expect(zh).toContain("脉冲积分窗口");
+			const status = await rpc.call("bilingual.status", { path });
+			expect(status.entries.find((e) => e.kind === "caption")?.status).toBe(
+				"synced",
+			);
+		}
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true });
+	}
+}, 15000);
+
+test("reject missing, hidden, linked and excessive attachments before prompting", async () => {
+	const root = await project(),
+		s = await start(root),
+		{ rpc } = s;
+	try {
+		const sessionId = await createSession(rpc);
+		const ask = (paths: string[]) =>
+			rpc.call("agent.prompt", {
+				sessionId,
+				text: "插图",
+				anchors: [],
+				files: paths.map((p) => ({ kind: "file", path: p as typeof path })),
+			});
+		await symlink("/etc/hosts", join(root, "linked.txt"));
+		for (const p of ["../outside", ".leaf/align.json", ".git/config"])
+			await expect(ask([p])).rejects.toMatchObject({ code: "invalid_params" });
+		for (const p of ["linked.txt", image])
+			await expect(ask([p])).rejects.toMatchObject({
+				code: "file_unavailable",
+			});
+		await expect(
+			ask(Array.from({ length: 9 }, (_, i) => `${i}.tex`)),
+		).rejects.toMatchObject({ code: "selection_too_large" });
+		expect(s.fake.state.callCount).toBe(0);
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true });
+	}
+});

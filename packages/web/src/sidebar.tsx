@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "zustand";
 import { AgentPanel } from "./agent.tsx";
 import { BilingualPanel } from "./bilingual.tsx";
+import { drop } from "./file-actions.ts";
 import { FileTree } from "./files.tsx";
 import { HistoryPanel } from "./history.tsx";
 import type { HistoryView } from "./history-view.ts";
@@ -39,6 +40,33 @@ function Setup({ history }: { history: HistoryView }) {
 	);
 }
 
+function Tabs({
+	workspace,
+	selected,
+}: {
+	workspace: WorkspaceView;
+	selected: number;
+}) {
+	const { agent, history } = workspace;
+	return (
+		<div className="sidebar-tabs">
+			{["项目文件", "历史", "Agent"].map((label, i) => (
+				<button
+					key={label}
+					{...(i === 2 ? drop(workspace, { agent: true }) : {})}
+					type="button"
+					aria-pressed={selected === i}
+					onClick={() => {
+						agent.show(i === 2);
+						if (i !== 2) history.show(i === 1);
+					}}
+				>
+					{label}
+				</button>
+			))}
+		</div>
+	);
+}
 export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
 	const { history, agent } = workspace;
 	const chat = useStore(agent.state, (s) => s.active);
@@ -47,22 +75,9 @@ export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
 		<nav
 			className={active ? "show-history" : chat ? "show-agent" : ""}
 			aria-label="项目侧栏"
+			{...(!chat && !active ? drop(workspace, { dir: "" }) : {})}
 		>
-			<div className="sidebar-tabs">
-				{["项目文件", "历史", "Agent"].map((label, i) => (
-					<button
-						key={label}
-						type="button"
-						aria-pressed={(active ? 1 : chat ? 2 : 0) === i}
-						onClick={() => {
-							agent.show(i === 2);
-							if (i !== 2) history.show(i === 1);
-						}}
-					>
-						{label}
-					</button>
-				))}
-			</div>
+			<Tabs workspace={workspace} selected={active ? 1 : chat ? 2 : 0} />
 			<Setup history={history} />
 			{!active && chat && <AgentPanel agent={agent} />}
 			{!active && !chat && <BilingualPanel ui={workspace.bilingual} />}

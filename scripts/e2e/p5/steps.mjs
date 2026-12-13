@@ -12,7 +12,7 @@ import { button, checkFiles, expand, paragraph, text } from "../p4/steps.mjs";
 import { chapter } from "../session.mjs";
 
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p6/p5/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/p7/p5/${name}.png`, scale: "css" });
 export const cards = (page, status) =>
 	page.locator(`.agent-patch[data-status="${status}"]`);
 export const tab = (page) => button(page, "Agent").click();

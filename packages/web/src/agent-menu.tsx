@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 import type { DocumentSession } from "./document.ts";
+import { fileActions } from "./file-actions.ts";
 import type { WorkspaceView } from "./store.ts";
 
-type Menu = { x: number; y: number; pin: () => void };
-function menuAt(e: MouseEvent, workspace: WorkspaceView) {
+type Menu = {
+	x: number;
+	y: number;
+	actions: { label: string; run: () => void }[];
+};
+function selectionAt(e: MouseEvent, workspace: WorkspaceView) {
 	if (!(e.target instanceof Element)) return;
 	const shadow = workspace.bilingual.state.getState().shadow;
 	const active = shadow?.view.dom.contains(e.target)
@@ -22,6 +27,16 @@ function menuAt(e: MouseEvent, workspace: WorkspaceView) {
 	}
 	if (items.length && e.target.closest(".inspector,.pages"))
 		return () => selections.pdf(items, selections.cancel(), true);
+}
+function menuAt(e: MouseEvent, ws: WorkspaceView) {
+	const path =
+		e.target instanceof Element
+			? e.target.closest<HTMLElement>("[data-file]")?.dataset.file
+			: null;
+	const entry = path && ws.store.getState().files.find((f) => f.path === path);
+	if (entry) return fileActions(ws, entry);
+	const run = selectionAt(e, ws);
+	if (run) return [{ label: "添加到 Agent", run }];
 }
 function bindEditor(
 	active: DocumentSession,
@@ -70,13 +85,13 @@ function useSelection(
 		document.addEventListener(
 			"contextmenu",
 			(e) => {
-				const pin = menuAt(e, workspace);
-				if (!pin) return;
+				const actions = menuAt(e, workspace);
+				if (!actions) return open(null);
 				e.preventDefault();
 				open({
 					x: Math.min(e.clientX, innerWidth - 145),
-					y: Math.min(e.clientY, innerHeight - 56),
-					pin,
+					y: Math.min(e.clientY, innerHeight - 40 * actions.length - 16),
+					actions,
 				});
 			},
 			options,
@@ -106,17 +121,20 @@ export function SelectionMenu({ workspace }: { workspace: WorkspaceView }) {
 	}, [menu]);
 	return (
 		menu && (
-			<button
-				type="button"
-				className="pin-selection"
-				style={{ left: menu.x, top: menu.y }}
-				onClick={() => {
-					menu.pin();
-					open(null);
-				}}
-			>
-				添加到 Agent
-			</button>
+			<div className="pin-selection" style={{ left: menu.x, top: menu.y }}>
+				{menu.actions.map(({ label, run }) => (
+					<button
+						type="button"
+						key={label}
+						onClick={() => {
+							open(null);
+							run();
+						}}
+					>
+						{label}
+					</button>
+				))}
+			</div>
 		)
 	);
 }

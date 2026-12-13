@@ -3,6 +3,8 @@ import { useStore } from "zustand";
 import { SelectionMenu } from "./agent-menu.tsx";
 import { linkScroll } from "./bilingual-editor.ts";
 import type { DocumentSession } from "./document.ts";
+import { drop } from "./file-actions.ts";
+import { Transfers } from "./files.tsx";
 import { RestoreNotice } from "./history.tsx";
 import { Inspector } from "./inspector.tsx";
 import { highlight } from "./patch-marks.ts";
@@ -83,17 +85,23 @@ function EditorTitle({ workspace }: { workspace: WorkspaceView }) {
 		</div>
 	);
 }
+function useMarks(
+	workspace: WorkspaceView,
+	doc: DocumentSession | undefined | null,
+) {
+	const items = useStore(workspace.agent.state, (s) =>
+		s.active ? s.items : null,
+	);
+	useLayoutEffect(() => {
+		if (doc) highlight(doc, items ?? []);
+	}, [doc, items]);
+}
 function Shadow({ workspace }: { workspace: WorkspaceView }) {
 	const { bilingual } = workspace;
 	const en = useStore(workspace.store, (s) => s.active);
 	const zh = useStore(bilingual.state, (s) => s.shadow);
 	const host = useRef<HTMLDivElement>(null);
-	const items = useStore(workspace.agent.state, (s) =>
-		s.active ? s.items : null,
-	);
-	useLayoutEffect(() => {
-		if (zh) highlight(zh, items ?? []);
-	}, [zh, items]);
+	useMarks(workspace, zh);
 	useLayoutEffect(() => {
 		if (!zh || !en || !host.current) return;
 		host.current.replaceChildren(zh.view.dom);
@@ -116,19 +124,14 @@ function Shadow({ workspace }: { workspace: WorkspaceView }) {
 					<span className="lang">中文</span>联动编辑
 				</h2>
 			</div>
-			<div className="editor" ref={host} />
+			<div className="editor" ref={host} {...drop(workspace, { editor: zh })} />
 		</section>
 	) : null;
 }
 function Editor({ workspace }: { workspace: WorkspaceView }) {
 	const active = useStore(workspace.store, (s) => s.active);
 	const parent = useRef<HTMLDivElement>(null);
-	const items = useStore(workspace.agent.state, (s) =>
-		s.active ? s.items : null,
-	);
-	useLayoutEffect(() => {
-		if (active) highlight(active, items ?? []);
-	}, [active, items]);
+	useMarks(workspace, active);
 	useLayoutEffect(() => {
 		if (!active || !parent.current) return;
 		parent.current.replaceChildren(active.view.dom);
@@ -152,7 +155,11 @@ function Editor({ workspace }: { workspace: WorkspaceView }) {
 			}}
 		>
 			<EditorTitle workspace={workspace} />
-			<div className="editor" ref={parent} />
+			<div
+				className="editor"
+				ref={parent}
+				{...drop(workspace, { editor: active })}
+			/>
 			<Inspector workspace={workspace} />
 			<SelectionMenu workspace={workspace} />
 		</section>
@@ -204,7 +211,17 @@ function Footer({ workspace }: { workspace: WorkspaceView }) {
 	return (
 		<footer>
 			<Diagnostics workspace={workspace} />
-			{error && <p role="alert">{error}</p>}
+			{error && (
+				<p role="alert">
+					{error}
+					<button
+						type="button"
+						onClick={() => workspace.store.setState({ error: "" })}
+					>
+						关闭
+					</button>
+				</p>
+			)}
 			<details onToggle={(e) => setDebug(e.currentTarget.open)}>
 				<summary>调试记录</summary>
 				{debug && <DebugLog workspace={workspace} />}
@@ -240,6 +257,7 @@ export function App({ workspace }: { workspace: WorkspaceView }) {
 	return (
 		<main>
 			<Header workspace={workspace} />
+			<Transfers workspace={workspace} />
 			<div
 				className={
 					split ? `columns split${compact ? " compact" : ""}` : "columns"

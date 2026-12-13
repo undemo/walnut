@@ -86,7 +86,7 @@ export async function acceptance(browser) {
 		result.passed = Object.keys(steps).length === 8;
 	} finally {
 		await writeFile(
-			"out/p6/p3/acceptance.json",
+			"out/p7/p3/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await rm(dir, { recursive: true, force: true });

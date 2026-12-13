@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="540" viewBox="0 0 1080 540">
+<rect width="1080" height="540" fill="white"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#18334a" font-size="30">
+<text x="54" y="63" font-weight="bold" font-size="36">Echo integration window</text>
+<rect x="295" y="100" width="430" height="308" fill="#d6eeea"/>
+<path stroke="#148677" stroke-width="4" d="M295 408V100H725V408" fill="none"/>
+<path stroke="#18334a" stroke-width="4" d="M98 107V414H1015" fill="none"/>
+<path stroke="#df592d" stroke-width="6" fill="none" d="M98 306H310L345 302L366 124L384 400L406 228L426 346L450 288L470 306H576L603 290L620 196L636 366L655 261L675 329L700 288L729 326L749 299L786 314L818 304L853 306H1015"/>
+<text x="128" y="165">Direct</text><text x="532" y="159">Reflection</text>
+<text x="415" y="467" fill="#148677">Window length</text>
+<text x="934" y="467">Time</text>
+</g></svg>

@@ -126,6 +126,9 @@ function Message({
 		case "start":
 			return (
 				<div className="question">
+					{e.question.files?.map((f) => (
+						<blockquote key={f.path}>{f.path}</blockquote>
+					))}
 					{e.question.anchors.map((a, i) => (
 						<blockquote key={`${a.blockId}-${i}`}>
 							{a.zh?.quote || a.quote || a.path}

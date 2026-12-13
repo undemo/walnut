@@ -1,12 +1,10 @@
-import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { pipeline } from "node:stream/promises";
-import { filePath } from "@leaf/protocol";
 import type { Logger } from "pino";
+import { AssetService } from "../services/assets.ts";
 import type { PreviewService } from "../services/preview.ts";
-import { sourcePath } from "../workspace/files.ts";
 import type { Workspace } from "../workspace/workspace.ts";
+import { assetRequest } from "./assets.ts";
 export interface Access {
 	token: string;
 	origin: string;
@@ -53,41 +51,13 @@ async function pageImage(
 	res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
 	reply(res, 200, data, "image/png");
 }
-async function projectFile(
-	url: URL,
-	res: ServerResponse,
-	workspace: Workspace,
-) {
-	const path = filePath.safeParse(url.searchParams.get("path")).data;
-	if (!path || !workspace.list().some((file) => file.path === path)) {
-		reply(res, 404, "文件不可用");
-		return;
-	}
-	const full = sourcePath(workspace.root, path);
-	const image = /\.(png|jpe?g|gif|webp)$/i.exec(path)?.[1]?.toLowerCase();
-	res.setHeader("X-Content-Type-Options", "nosniff");
-	res.setHeader("Referrer-Policy", "no-referrer");
-	res.setHeader("Cache-Control", "no-store");
-	res.setHeader(
-		"Content-Type",
-		image
-			? `image/${image === "jpg" ? "jpeg" : image}`
-			: "application/octet-stream",
-	);
-	if (!image)
-		res.setHeader(
-			"Content-Disposition",
-			`attachment; filename*=UTF-8''${encodeURIComponent(path.split("/").at(-1) ?? "file")}`,
-		);
-	await pipeline(createReadStream(full), res);
-}
-
 export function httpHandler(
 	access: Access,
 	preview: PreviewService,
 	log: Logger,
 	workspace: Workspace,
 ) {
+	const assets = new AssetService(workspace);
 	return async (req: IncomingMessage, res: ServerResponse) => {
 		try {
 			const url = new URL(req.url ?? "/", access.origin),
@@ -98,15 +68,14 @@ export function httpHandler(
 				(asset &&
 					sameOrigin(req, access) &&
 					req.headers.cookie?.split("; ").includes(cookie));
-			if (!authorized) {
-				reply(res, 403, "需要启动令牌");
-				return;
-			}
-			if (req.method !== "GET") {
-				reply(res, 405, "Method not allowed");
-				return;
-			}
-			if (await serveStatic(url, res, asset, cookie, workspace)) return;
+			if (!authorized) return reply(res, 403, "需要启动令牌");
+			if (
+				(req.method === "POST" && url.pathname === "/assets") ||
+				(req.method === "GET" && url.pathname === "/file")
+			)
+				return await assetRequest(req, res, url, workspace, assets, log);
+			if (req.method !== "GET") return reply(res, 405, "Method not allowed");
+			if (await serveStatic(url, res, asset, cookie)) return;
 			const id = /^\/snapshots\/([a-f0-9-]+)\.png$/.exec(url.pathname)?.[1];
 			if (id) {
 				res.setHeader("Cache-Control", "no-store");
@@ -127,12 +96,7 @@ async function serveStatic(
 	res: ServerResponse,
 	asset: RegExpExecArray | null,
 	cookie: string,
-	workspace: Workspace,
 ) {
-	if (url.pathname === "/file") {
-		await projectFile(url, res, workspace);
-		return true;
-	}
 	if (url.pathname === "/") {
 		res.setHeader(
 			"Set-Cookie",

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ChangeSet } from "@codemirror/state";
 import {
@@ -8,7 +8,14 @@ import {
 	fauxProvider,
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { type FilePath, RpcClient, update } from "@leaf/protocol";
+import {
+	type FilePath,
+	type HistoryEntry,
+	type RestoreRequest,
+	RpcClient,
+	update,
+	upload,
+} from "@leaf/protocol";
 import { expect } from "vitest";
 import { fakeTranslation } from "./fakeTranslation.ts";
 import { serve } from "./index.ts";
@@ -45,6 +52,52 @@ export async function project() {
 	execFileSync("git", ["init", "-q", root]);
 	return root;
 }
+export async function createSession(rpc: RpcClient) {
+	const {
+		models: [model],
+	} = await rpc.call("agent.listModels", {});
+	if (!model) throw Error("missing model");
+	const {
+		session: { id: sessionId },
+	} = await rpc.call("agent.createSession", { model });
+	return sessionId;
+}
+
+export function post(url: URL, name: string, data: Buffer, dir?: string) {
+	const u = new URL(url);
+	u.pathname = "/assets";
+	u.searchParams.set("name", name);
+	if (dir !== undefined) u.searchParams.set("dir", dir);
+	return fetch(u, {
+		method: "POST",
+		headers: { "Content-Type": "application/octet-stream" },
+		body: new Uint8Array(data),
+	});
+}
+export async function send(url: URL, name: string) {
+	const response = await post(
+		url,
+		name,
+		await readFile(join("fixtures/assets", name)),
+	);
+	const result = await response.json();
+	expect(response.status, JSON.stringify(result)).toBe(201);
+	return upload.parse(result);
+}
+
+export async function restore(
+	rpc: RpcClient,
+	entry: HistoryEntry["id"],
+	scope: RestoreRequest["scope"],
+) {
+	const { currentTree } = await rpc.call("history.diff", {
+		from: entry,
+		to: "current",
+	});
+	if (!currentTree) throw Error("missing tree");
+	return rpc.call("history.restore", { currentTree, entry, scope });
+}
+
 export async function edit(
 	rpc: RpcClient,
 	path: FilePath,

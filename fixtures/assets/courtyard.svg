@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="540" viewBox="0 0 1080 540">
+<rect width="1080" height="540" fill="white"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#18334a" font-size="30">
+<text x="54" y="63" font-weight="bold" font-size="36">Courtyard recording layout</text>
+<rect x="110" y="110" width="860" height="348" rx="8" fill="#edf6f7" stroke="#18334a" stroke-width="10"/>
+<path d="M110 110H970" stroke="#6089ac" stroke-width="18"/>
+<path d="M540 284L410 110L270 284M540 284L670 458L810 284" stroke="#158276" stroke-dasharray="14 9" stroke-width="6" fill="none"/>
+<path d="M270 284H810" stroke="#d45631" stroke-width="6"/>
+<circle cx="540" cy="284" r="22" fill="#d45631"/>
+<circle cx="270" cy="284" r="22"/><circle cx="810" cy="284" r="22"/>
+<text x="540" y="340" text-anchor="middle">Tap</text>
+<text x="190" y="345">Recorder 1</text>
+<text x="740" y="235">Recorder 2</text>
+<text x="630" y="163">Shaded wall</text>
+</g></svg>

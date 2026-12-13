@@ -10,7 +10,12 @@ const preset = {
 	provider: "openrouter",
 	id: "deepseek/deepseek-v4.1-flash-1017",
 };
-const port = { blocks: async () => [], current: () => null, propose: vi.fn() };
+const port = {
+	files: { list: vi.fn(), image: vi.fn(), text: vi.fn() },
+	blocks: async () => [],
+	current: () => null,
+	propose: vi.fn(),
+};
 let root: string;
 beforeEach(async () => {
 	root = await mkdtemp(join(tmpdir(), "leaf-presets-"));

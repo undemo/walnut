@@ -8,6 +8,7 @@ import {
 	selectionLimit,
 } from "@leaf/protocol";
 import type {
+	AttachedFile,
 	SelectionTarget,
 	SourceBlock,
 	Target,
@@ -26,7 +27,7 @@ function limit(count: number, length: number) {
 	if (count > selectionLimit.count || length > selectionLimit.length)
 		throw new LeafError(
 			"selection_too_large",
-			"请缩小选区，最多 8 个块，共 4096 个码元",
+			"请减少文件或缩小选区，最多 8 项，共 4096 个码元",
 		);
 }
 function lost(): never {
@@ -69,10 +70,11 @@ export async function attachments(
 	ws: Workspace,
 	anchors: AgentAnchor[],
 	service?: BilingualService,
+	files: AttachedFile[] = [],
 ): Promise<SelectionTarget[]> {
-	limit(anchors.length, 0);
+	let size = files.length ? JSON.stringify(files).length : 0;
+	limit(anchors.length + files.length, size);
 	const items: SelectionTarget[] = [];
-	let size = 0;
 	for (const a of anchors) {
 		const loc = await ws.resolve(a);
 		if (loc.status === "lost") lost();
@@ -81,7 +83,7 @@ export async function attachments(
 		const file = await aligned(ws, service, a.path);
 		await verifyChinese(ws, file, a);
 		size += before.length + (a.zh?.quote.length ?? 0);
-		limit(anchors.length, size);
+		limit(anchors.length + files.length, size);
 		const captured = await selection(ws, loc);
 		const [item] = captured.anchors;
 		if (!item || captured.anchors.length !== 1 || item.quote !== before) lost();
@@ -94,7 +96,7 @@ export async function attachments(
 	return items;
 }
 
-/** Only the workspace inventory can supply file paths to the five tools. */
+/** Block queries and proposals share the same indexed document view. */
 export async function sourceBlocks(
 	ws: Workspace,
 	signal?: AbortSignal,

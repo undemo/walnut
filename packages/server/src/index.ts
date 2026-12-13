@@ -15,6 +15,7 @@ import { syncHandlers } from "./handlers/sync.ts";
 import { AgentService, type Catalog } from "./services/agent.ts";
 import { BilingualService } from "./services/bilingual/service.ts";
 import { nativeEngines } from "./services/engines.ts";
+import { FileService } from "./services/files.ts";
 import { HistoryService } from "./services/history.ts";
 import { PreviewService } from "./services/preview.ts";
 import { SyncService } from "./services/sync.ts";
@@ -69,6 +70,7 @@ function connection(
 	log: Logger,
 ) {
 	const sync = new SyncService(workspace, preview, log);
+	const files = new FileService(workspace, history, bilingual);
 	return (client: WebSocket) => {
 		const key = Symbol();
 		client.once("close", () => preview.setScale(key, undefined));
@@ -80,7 +82,7 @@ function connection(
 				...docHandlers(workspace, bilingual),
 				...bilingualHandlers(bilingual),
 				...syncHandlers(sync, workspace),
-				...fsHandlers(workspace),
+				...fsHandlers(workspace, files),
 				...previewHandlers(preview, key),
 			}),
 			log,
@@ -149,8 +151,19 @@ function wireWorkspace(
 		const added = v.added.filter(visible),
 			removed = v.removed.filter(visible),
 			modified = v.modified.filter(visible);
-		if (added.length || removed.length || modified.length)
-			broadcast("fs.changed", { added, removed, modified });
+		const moved = v.moved?.filter((m) => visible(m.from));
+		if (
+			added.length ||
+			removed.length ||
+			modified.length ||
+			!(v.added.length + v.removed.length + v.modified.length)
+		)
+			broadcast("fs.changed", {
+				added,
+				removed,
+				modified,
+				...(moved?.length ? { moved } : {}),
+			});
 	});
 	workspace.on("fault", (err) =>
 		log.error({ traceId: randomUUID(), err }, "workspace"),

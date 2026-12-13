@@ -158,7 +158,7 @@ async function sync(ctx) {
 	await structural(ctx);
 }
 export async function bilingualAcceptance(browser) {
-	await mkdir("out/p6", { recursive: true });
+	await mkdir("out/p7/p6", { recursive: true });
 	const root = await mkdtemp("/tmp/leaf-p6-browser-");
 	const result = { patches: {}, requests: [] };
 	try {
@@ -178,7 +178,10 @@ export async function bilingualAcceptance(browser) {
 		}
 		result.passed = true;
 	} finally {
-		await writeFile("out/p6/acceptance.json", JSON.stringify(result, null, 2));
+		await writeFile(
+			"out/p7/p6/acceptance.json",
+			JSON.stringify(result, null, 2),
+		);
 		await rm(root, { recursive: true, force: true });
 	}
 }

@@ -13,6 +13,7 @@ import {
 } from "@leaf/protocol";
 import type { Logger } from "pino";
 import type { Workspace } from "../workspace/workspace.ts";
+import { AgentFiles } from "./agentFiles.ts";
 import { attachments, sourceBlocks } from "./agentSource.ts";
 import type { HistoryService } from "./history.ts";
 import { PatchService } from "./patch.ts";
@@ -114,14 +115,28 @@ export class AgentService {
 		this.broadcast("agent.sessionChanged", { session });
 		return { session };
 	}
-	async prompt({ sessionId, text, anchors }: Params<"agent.prompt">) {
+	async prompt({ sessionId, text, anchors, files }: Params<"agent.prompt">) {
 		const session = this.get(sessionId);
-		const targets = await attachments(this.ws, anchors, this.patches.bilingual);
-		const runId = await session.prompt(text, targets, {
-			blocks: (signal) => sourceBlocks(this.ws, signal, this.patches.bilingual),
-			current: () => this.preview.current,
-			propose: this.patches.propose(sessionId),
-		});
+		const access = new AgentFiles(this.ws);
+		const attached = await access.attach(files, anchors.length);
+		const targets = await attachments(
+			this.ws,
+			anchors,
+			this.patches.bilingual,
+			attached,
+		);
+		const runId = await session.prompt(
+			text,
+			targets,
+			{
+				files: access,
+				blocks: (signal) =>
+					sourceBlocks(this.ws, signal, this.patches.bilingual),
+				current: () => this.preview.current,
+				propose: this.patches.propose(sessionId),
+			},
+			attached,
+		);
 		return { runId };
 	}
 	abort({ sessionId, runId }: Params<"agent.abort">) {

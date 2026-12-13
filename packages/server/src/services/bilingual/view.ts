@@ -1,7 +1,9 @@
 import {
 	action,
 	type Language,
+	link,
 	type Pair,
+	rebind,
 	type Segment,
 	segments,
 	status,
@@ -13,7 +15,8 @@ import {
 	LeafError,
 } from "@leaf/protocol";
 import type { Workspace } from "../../workspace/workspace.ts";
-import { shadow } from "./storage.ts";
+import type { FileSync } from "./file.ts";
+import { shadow, type Table } from "./storage.ts";
 
 export async function read(ws: Workspace, path: FilePath) {
 	const { text, version } = ws.open(path);
@@ -26,6 +29,33 @@ export async function view(ws: Workspace, path: FilePath) {
 	ws.blocks.check(zh.path, zh.version);
 	ws.blocks.check(en.path, en.version);
 	return { zh, en };
+}
+export function moved(
+	files: Map<FilePath, FileSync>,
+	path: FilePath,
+	text: string,
+) {
+	return [...files.values()].some(
+		(file) =>
+			file.v.en.path !== path &&
+			file.rows.some((row) => row.zh.text === text && !file.has(row.zh.id)),
+	);
+}
+export function bind(
+	state: Table,
+	path: FilePath,
+	snapshot: View,
+	fresh: boolean,
+) {
+	const { zh, en } = snapshot;
+	const rows = fresh
+		? link(zh.parts, en.parts, state.direction === "zh-to-en" ? "zh" : "en")
+		: state.files[path];
+	if (!rows) throw new LeafError("init_conflict", "中英文结构不一致");
+	if (!fresh) rebind(rows, zh.parts, en.parts);
+	state.files[path] = rows;
+	state.groups[path] ??= [];
+	return { rows, groups: state.groups[path] };
 }
 export type View = Awaited<ReturnType<typeof view>>;
 export type Plan = {

@@ -158,8 +158,8 @@ export class HistoryService {
 			this.delay,
 		);
 	}
-	private async capture() {
-		const scan = await this.active.scan();
+	private async capture(required?: string[]) {
+		const scan = await this.active.scan(required);
 		const oversized = scan.oversized;
 		if (JSON.stringify(oversized) !== JSON.stringify(this.state.oversized)) {
 			this.state = { ...this.state, oversized };
@@ -169,10 +169,10 @@ export class HistoryService {
 		const view = await this.active.capture(scan, unsaved, await blocks);
 		return { view, revision };
 	}
-	snapshot(source: RecordSource) {
+	snapshot(source: RecordSource, required?: string[]) {
 		const start = performance.now();
 		return this.enqueue(async () => {
-			const { view } = await this.capture();
+			const { view } = await this.capture(required);
 			const { created, entry } = snapshot.parse(
 				await this.active.snapshot(view, source),
 			);

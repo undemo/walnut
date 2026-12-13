@@ -10,7 +10,7 @@ export function projectHandlers(workspace: Workspace, history: HistoryService) {
 			return {
 				repository: await history.status(),
 				mainFile: workspace.mainFile,
-				files: workspace.list(),
+				files: workspace.tree(),
 			};
 		},
 	} satisfies Pick<Handlers, "project.open">;

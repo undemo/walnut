@@ -8,7 +8,7 @@ export const button = (page, name) =>
 	page.getByRole("button", { name, exact: true });
 export const click = (page, name) => button(page, name).click();
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p6/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/p7/p6/${name}.png`, scale: "css" });
 export const text = (root, side) =>
 	readFile(join(root, side === "zh" ? ".leaf/zh" : "", path), "utf8");
 export const pane = (side) => (side === "zh" ? ".shadow" : ".original");

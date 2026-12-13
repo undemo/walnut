@@ -13,11 +13,11 @@
 | P4 | 历史 | 自动快照、命名里程碑、按块查看差异、回滚 | P3 |
 | P5 | Agent | 带着锚点和 agent 对话，审阅并接受补丁 | P3、P4 |
 | P6 | 双语 | 左中右英，改中文英文自动跟随，术语表，联动滚动 | P3、P4 |
-| P7 | 附件与文件管理 | 拖入图片自动转换并插入；管理项目文件 | P1 |
+| P7 | 附件与文件管理 | 拖入附件、管理项目文件、请 Agent 提案插图 | P2–P6 |
 | P8 | 写作质量 | 引用核验、编译错误一键修复、投稿前检查 | P5 |
 | R | 前端重构 | 交给设计 agent：dockview 分屏、正式视觉、Electron 打包 | P6 |
 
-P7 只依赖 P1，可以穿插在任意阶段之后做。
+P7 复用 P4 历史、P5 提案与 P6 双语写入。
 
 ## 每阶段的固定结构
 
@@ -556,30 +556,75 @@ type Status = {
 
 ## P7 附件与文件管理
 
-**目标**：像 Overleaf 一样上传图片和附件，并管理项目文件。
+**目标**：管理项目文件，拖入图片直接插图，或把附件交给 Agent，由用户审阅插图提案。
+
+**范围**
+
+- 文件树支持根目录和子目录上传、创建文件和空文件夹、重命名、拖动移动、确认删除和图片预览。编辑器接收外部文件，只有插图才插入源码。逐文件显示传输进度、处理状态与错误。
+- 项目文件可右键或拖给 Agent，外部文件可直接拖进 Agent 上传并附加。只给模型受限的目录、文本、图片元信息和已有提案工具。图片内容由用户描述，不发像素。
+- 不改编译入口，不自动改写引用，不让模型操作文件系统，不从 PDF 提取引用，不做写作质量或正式视觉。
 
 **交付**
 
 | 模块 | 内容 |
 |---|---|
-| `leaf-assets` | 类型识别（扩展名加文件头）；HEIC/WebP 转 PNG；SVG 转 PDF；大图缩放 |
-| `@leaf/server` | `POST /assets`；`AssetService`；文件新建、重命名、删除（删除前快照） |
-| `@leaf/web` | 拖入编辑器或文件树上传；上传进度；完成后在光标处插入 `figure` 代码片段；文件树右键菜单；图片文件点击预览 |
+| `@leaf/server` 的 AssetService、Docker | 文件头识别、图片转换、尺寸与格式、PDF 首页预览，异步调用固定版本 CLI |
+| `@leaf/protocol` | 文件清单和变动、文件操作、上传与预览客户端、问题和工具扩展 |
+| `@leaf/server`、块索引 | 文件操作、受管范围检查、Workspace 批量发布和删除前快照，接通预览、块索引与双语服务 |
+| `@leaf/workspace-port`、`@leaf/agent` | 限长只读查询、文件卡片解析、提示与会话恢复 |
+| `@leaf/web` | 文件树菜单和拖放、进度、图片查看、光标插入、当前编辑视图与文件卡片同步 |
+| 验收 | `fixtures/assets/`、`scripts/e2e.mjs`、`out/p7/` 下报告、截图和 acceptance.json |
 
 **协议增量**
-- HTTP `POST /assets` → `{ path, snippet }`
-- → `fs.create { path, kind }` / `fs.rename { from, to }` / `fs.delete { path }`
+
+沿用 P1 的 FilePath、P4 的 HistoryId、P6 的选区和问题。目录与文件共用项目相对路径，根目录只在目标目录参数中用空字符串表示。服务端校验每个分量和实际文件类型，前端只提交选择和输入。详见[附件](architecture.md#12-附件)。
+
+```ts
+type FileEntry = { path: FilePath; editable: boolean; directory?: true; preview?: 'image' | 'pdf' };
+type Create = { path: FilePath; kind: 'file' | 'directory' };
+type Deleted = { before: HistoryId | null };
+type Move = { from: FilePath; to: FilePath };
+type FilesChanged = { added: FilePath[]; removed: FilePath[]; modified: FilePath[]; moved?: Move[] };
+type Upload = { path: FilePath; snippet: string | null };
+type FileAnchor = { kind: 'file'; path: FilePath };
+type Question = { text: string; anchors: AgentAnchor[]; files?: FileAnchor[] };
+type Tool = 'outline' | 'read_blocks' | 'search' | 'propose_edit' | 'compile_status'
+  | 'list_dir' | 'read_file' | 'image_info';
+```
+
+| → 请求或 ← 通知 | 结果或载荷 | 领域错误 |
+|---|---|---|
+| → `project.open {root:string}`、`fs.list {}` | 原结果中的文件清单统一为 `FileEntry[]`，含空目录。目录 editable 为 false，无 preview | 沿用 P1、P4 |
+| → `fs.create Create` | `{}`，在已有父目录创建可编辑类型的空文本或空目录 | `file_exists`、`file_unavailable`、`type_mismatch` |
+| → `fs.rename {from:FilePath,to:FilePath}` | `{}`，to 是完整目标路径，同父改名、跨父移动，目录连同子树一起处理 | `file_exists`、`file_unavailable`、`main_protected`、`invalid_move`、`type_mismatch` |
+| → `fs.delete {path:FilePath}` | `Deleted`，确认后删除整棵指定子树，返回可见前快照，仅纯空目录为 null | `file_unavailable`、`main_protected`、`history_disabled`、`history_unavailable`、`history_busy`、`history_too_large` |
+| ← `fs.changed` | `FilesChanged`。文件仍报增删改；移动另列受影响的旧新路径对，含子文件。纯目录变化也发通知，可三个数组均空。每次重取 fs.list | 回滚和撤销沿用 P4，不推断改名 |
+| → `agent.prompt {sessionId:SessionId,...Question}` | `{runId:RunId}`，start 与会话回放沿用 Question。files 缺省为空，按路径去重，旧选区编号不变 | 沿用 P5/P6，另有 `file_unavailable`，超预算为 `selection_too_large` |
+
+- 共用 `invalid_params`（格式或非法路径）、`path_outside_project`（越界、保留路径、链接或嵌套仓库）、`file_unavailable`（缺失、父目录不可用或不支持的对象）、`version_conflict`（准备期间变化）。`file_exists` 表示目标已占用，`invalid_move` 表示移入自身或后代，`main_protected` 保护主文件。双语文件操作还可返回 `init_busy`、`bilingual_io`、`history_unavailable`。批次部分发布按 P4 `history_incomplete` 给出恢复点和已写路径，失败不自动重试。快照按 P4 `history.changed` 通知。
+- HTTP 沿用 token、Host、Origin 校验和 403、405。`POST /assets?name=<文件名>&dir=<目标目录>` 每请求一个原始文件，Content-Type 为 `application/octet-stream`，查询值按 URL 编码。name 只含末级文件名。省略 dir 由服务端分流，指定空值写根目录。201 JSON 返回 Upload，路径以转换和避重后的实际结果为准。XHR upload 的 loaded / total 只表示传输，传完显示「处理中」，收到成功响应才完成。
+- 上传领域错误为 JSON `{code,message}`。400 参数或路径错误，404 `file_unavailable`，409 `version_conflict`，413 `asset_too_large`（输入或产物超过 50 MiB），415 `type_mismatch`（含伪装、禁止类型），422 `conversion_failed`（损坏、解码失败或超时）。批次中断按 P4 返回 500 并附恢复信息，故障按第 6 节给 `internal_error` 和 traceId。单项失败不中断其余文件。
+- `GET /file?path=<FilePath>&preview=1` 200 返回受支持的位图原始字节及正确 image MIME，PDF 返回首页 PNG，no-store、nosniff。预览失败返回 JSON `{code,message}`，404 `file_unavailable`（路径无效或不可见），415 `type_mismatch`，422 `conversion_failed`。省略 preview 保留 P5 查看和下载行为。协议客户端统一构建 HTTP 请求。
+- 文件与选区共用 8 项、4096 UTF-16 码元预算，文件按序列化的附加信息计。工具参数、输出与提示见[第 9 节](architecture.md#9-agent)。`agent.selection`、`propose_edit`、审阅和双语校验不变。
 
 **人工验收**
-1. 把一张 HEIC 照片拖进编辑器，`figures/` 下出现 PNG，光标处插入 `\begin{figure}…\includegraphics{figures/…}…`，预览中显示图片。
-2. 拖入 SVG，得到 PDF 文件并正常显示。
-3. 拖入同名文件，自动追加序号，不覆盖已有文件。
-4. 拖入一个改了扩展名的可执行文件，被拒绝并提示原因。
-5. 重命名、删除文件，文件树和编辑器标签同步更新；删除后能从历史恢复。
+
+在独立 Git 仓库的 en-ieee 副本打开 main.tex，启用历史。原样稿已加载 graphicx。测试图取 `fixtures/assets/` 中的 `courtyard-layout.heic`、`pulse-window.svg` 与 `microphone-height.webp`，启动命令见 `out/p7/report.md`。分步骤使用新副本或恢复初始状态。
+
+1. 打开 sections/study1.tex，把光标置于第一段后，拖入庭院布置 HEIC。看到传输与处理状态，figures 下出现 PNG，源码光标处新增带路径、图注和标签的 figure，收敛后 PDF 出图，可正反定位。
+2. 拖入脉冲窗口 SVG，检查生成的 PDF 与论文预览。点击树中 PNG 和 PDF，能查看图片和首页，编辑文档不切换。再拖入长边超过 3000 px 的 WebP，得到等比缩小的 PNG。
+3. 在 figures 下新建子目录，向其中连续拖入同名图片两次。核对第二份带 `-2`，第一份内容未变，源码无新增。把普通附件拖到树根和编辑器，均可保存，不产生 figure。
+4. 拖入改名为 .png 的可执行文件。提示类型不符，无残留文件或插入。尝试重命名 main.tex 和覆盖现有文件，均被拒绝。
+5. 新建 notes/ 与 notes/draft.tex，输入文字后立即改名，再拖到另一目录。标题跟随，内容保留。取消一次删除，再确认删除目录，视图关闭，历史能看到删除前版本。按文件恢复，树与内容恢复，再试撤销。
+6. 重命名已引用的图片，看到需手动调整引用的提示，源码不变，旧定位不冒充新结果。修正引用后 PDF 恢复，定位可用。
+7. 树中右键把低位话筒与地面反射示意图添加到 Agent，再试拖到 Agent 标签、移除和重新附加。选真实 DeepSeek 预设，说明图片内容并要求「把这张图插到论文合适的位置」。检查读取论文结构、选择 Microphone Height 中相符的段落，补丁保留原段且路径、栏宽、图注与唯一标签合理。拒绝后稿件不变，再次提案接受后 PDF 出图且有 agent 快照。
+8. 英译中初始化，锁定 study6 的一个块，重命名该 .tex 并手改 main.tex 引用。重开后中文、配对和锁位跟随，编辑未锁块可继续同步。向 Agent 面板直接拖入脉冲窗口图，请其在 Window Length 的配对段落后插图，检查双稿同一补丁、图注分别用中英文、路径一致。删除该子文件后整篇回滚到前快照，两稿与对齐一起恢复。
 
 **完成定义**
-- 每种转换有测试，输入样例放在 `fixtures/assets/`。
-- 路径越界、超大文件、类型伪装有测试。
+
+- 每种转换有样例与结果断言，覆盖尺寸、格式、重名并发、类型伪装、损坏、超限、越界、保留目录、链接、主文件和目录循环。覆盖删除前快照失败不写入、删除恢复、打开文件移动、改名后块与对齐保留。
+- 假模型覆盖附件、分页、越权拒绝、单语和双语插图审阅。断言固定提示 ≤315 码元，提示加全部工具声明 ≤3200，工具输出与历史沿用第 9 节预算。报告列请求数、长度和 token 估算，真实模型的选址和 usage 留给人工验收。
+- 独立 `leaf-p7` 干净 Docker 环境经 `scripts/dev` 运行 `just setup`、`just lint`、`just test`、`just e2e`，P2–P6 回归通过。假模型浏览器逐项留证，报告区分自动结果与真实模型复核。
 
 ---
 

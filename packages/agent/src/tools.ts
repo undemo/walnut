@@ -1,8 +1,22 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { blockId, LeafError, type ToolName, version } from "@leaf/protocol";
+import {
+	blockId,
+	filePath,
+	LeafError,
+	type ToolName,
+	version,
+} from "@leaf/protocol";
 import type { SelectionTarget, WorkspacePort } from "@leaf/workspace-port";
 import { z } from "zod";
-import { diagnostics, outline, ReadSet, search, ToolHint } from "./queries.ts";
+import {
+	diagnostics,
+	fileChunk,
+	outline,
+	page,
+	ReadSet,
+	search,
+	ToolHint,
+} from "./queries.ts";
 
 const offset = version.optional();
 const edit = z.strictObject({
@@ -21,7 +35,16 @@ function hint(error: unknown) {
 		if (error.code === "anchor_lost" || error.code === "version_conflict")
 			return "原文已变化，请重新 read_blocks 定位目标。";
 		if (error.code === "file_unavailable")
-			return "文件已不可用，请用 outline 重新查询。";
+			return "文件不可用或类型不符，请用 list_dir 重新查询。";
+		if (
+			[
+				"asset_too_large",
+				"conversion_failed",
+				"type_mismatch",
+				"path_outside_project",
+			].includes(error.code)
+		)
+			return error.message.slice(0, 160);
 	}
 	return "工具内部错误，请稍后重试。";
 }
@@ -137,6 +160,30 @@ function readTool(
 	);
 }
 
+function fileTools({ files }: WorkspacePort) {
+	return [
+		tool(
+			"list_dir",
+			"列项目目录，默认根目录，按 next 续取。",
+			z.strictObject({ path: filePath.or(z.literal("")).optional(), offset }),
+			({ path = "", offset = 0 }) =>
+				page(files.list(path), offset, 40, 1800, { path }),
+		),
+		tool(
+			"read_file",
+			"分段读项目文本，按 next 续取。改稿须另读块。",
+			z.strictObject({ path: filePath, start: offset }),
+			({ path, start = 0 }) => fileChunk(path, files.text(path), start),
+		),
+		tool(
+			"image_info",
+			"读图片或 PDF 首页尺寸、格式和字节数，不看画面。",
+			z.strictObject({ path: filePath }),
+			({ path }, signal) => files.image(path, signal),
+		),
+	];
+}
+
 /** Attachments and read permissions belong to a single user question. */
 export function paperTools(port: WorkspacePort, selections: SelectionTarget[]) {
 	const read = new ReadSet();
@@ -173,5 +220,6 @@ export function paperTools(port: WorkspacePort, selections: SelectionTarget[]) {
 			z.strictObject({ offset }),
 			({ offset = 0 }) => diagnostics(port.current(), offset),
 		),
+		...fileTools(port),
 	];
 }

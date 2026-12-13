@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
 	agentEvent,
+	fileAnchor,
 	modelRef,
 	patchId,
 	patchStatus,
@@ -57,6 +58,7 @@ export function method<P extends z.ZodType, R extends z.ZodType>(
 	return { params, result };
 }
 const documentPath = push.pick({ path: true });
+const move = z.strictObject({ from: filePath, to: filePath });
 const empty = z.strictObject({});
 const bySession = z.strictObject({ sessionId });
 const byPatch = z.strictObject({ id: patchId });
@@ -114,6 +116,7 @@ export const methods = {
 		bySession.extend({
 			text: question.shape.text,
 			anchors: z.array(question.shape.anchors.element),
+			files: z.array(fileAnchor).optional(),
 		}),
 		z.object({ runId }),
 	),
@@ -161,6 +164,15 @@ export const methods = {
 		z.object({ root: z.string() }),
 		z.object({ mainFile: filePath, files: z.array(fileEntry), repository }),
 	),
+	"fs.create": method(
+		z.strictObject({ path: filePath, kind: z.enum(["directory", "file"]) }),
+		empty,
+	),
+	"fs.rename": method(move, empty),
+	"fs.delete": method(
+		z.strictObject({ path: filePath }),
+		z.object({ before: historyId.nullable() }),
+	),
 	"fs.list": method(empty, z.array(fileEntry)),
 	"doc.open": method(documentPath, state),
 	"doc.save": method(documentPath, empty),
@@ -178,6 +190,12 @@ export const methods = {
 export const errorCode = z.enum([
 	"path_outside_project",
 	"file_unavailable",
+	"file_exists",
+	"type_mismatch",
+	"asset_too_large",
+	"conversion_failed",
+	"invalid_move",
+	"main_protected",
 	"version_conflict",
 	"sync_pending",
 	"sync_unavailable",
@@ -229,6 +247,7 @@ export const notifications = {
 		added: z.array(filePath),
 		removed: z.array(filePath),
 		modified: z.array(filePath),
+		moved: z.array(move).optional(),
 	}),
 };
 export type Method = keyof typeof methods;

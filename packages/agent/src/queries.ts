@@ -1,4 +1,4 @@
-import type { BlockId } from "@leaf/protocol";
+import type { BlockId, FilePath } from "@leaf/protocol";
 import type { SourceBlock, WorkspacePort } from "@leaf/workspace-port";
 
 export class ToolHint extends Error {}
@@ -8,7 +8,7 @@ function clip(text: string, n: number) {
 	return text.slice(0, n).replace(/[\uD800-\uDBFF]$/, "");
 }
 
-function page<T>(
+export function page<T>(
 	items: Iterable<T>,
 	offset: number,
 	count: number,
@@ -30,9 +30,7 @@ function page<T>(
 			}).length > max
 		) {
 			if (!result.length)
-				throw new ToolHint(
-					"结果过长，请缩短 query 或按块 ID 使用 read_blocks。",
-				);
+				throw new ToolHint("结果过长，请缩短查询或在本地查看。");
 			return { ...meta, items: result, next };
 		}
 		result.push(item);
@@ -138,13 +136,12 @@ type Cursor = {
 	offset: number;
 	start: number;
 };
-function chunk(
-	items: Chunk[],
-	{ id, text: source, paired, chinese }: SourceBlock & { chinese?: boolean },
-	cursor: Cursor,
-	more: boolean,
+function fit<T>(
+	source: string,
+	start: number,
+	make: (text: string, end: number) => T,
+	payload: (v: T) => unknown = (v) => v,
 ) {
-	const { start, offset, ids } = cursor;
 	if (
 		start >= source.length ||
 		/^[\uDC00-\uDFFF]/.test(source.slice(start, start + 1))
@@ -153,22 +150,48 @@ function chunk(
 	let size = Math.min(2400, source.length - start);
 	while (size > 0) {
 		const text = clip(source.slice(start, start + size), size);
-		const end = start + text.length;
-		const next =
-			end < source.length
-				? { ids, offset, start: end, zh: cursor.zh }
-				: more
-					? { ids, offset: offset + 1, start: 0, zh: cursor.zh }
-					: undefined;
-		const item: Chunk = { id, start, text };
-		if (chinese) item.lang = "zh";
-		else if (paired) item.paired = true;
-		const excess =
-			JSON.stringify({ items: [...items, item], next }).length - 2400;
-		if (excess <= 0 && text) return { item, next };
+		const part = make(text, start + text.length);
+		const excess = JSON.stringify(payload(part)).length - 2400;
+		if (excess <= 0 && text) return part;
 		size -= Math.min(Math.ceil(size / 2), Math.max(excess, 1));
 	}
-	return undefined;
+}
+
+export function fileChunk(path: FilePath, source: string, start: number) {
+	if (!source && !start) return { start, text: "" };
+	const part = fit(source, start, (text, end) => ({
+		start,
+		text,
+		next: end < source.length ? { path, start: end } : undefined,
+	}));
+	if (!part) throw new ToolHint("文件路径过长，请在本地查看。");
+	return part;
+}
+
+function chunk(
+	items: Chunk[],
+	{ id, text: source, paired, chinese }: SourceBlock & { chinese?: boolean },
+	cursor: Cursor,
+	more: boolean,
+) {
+	const { start, offset, ids } = cursor;
+	return fit(
+		source,
+		start,
+		(text, end) => {
+			const next =
+				end < source.length
+					? { ids, offset, start: end, zh: cursor.zh }
+					: more
+						? { ids, offset: offset + 1, start: 0, zh: cursor.zh }
+						: undefined;
+			const item: Chunk = { id, start, text };
+			if (chinese) item.lang = "zh";
+			else if (paired) item.paired = true;
+			return { item, next };
+		},
+		({ item, next }) => ({ items: [...items, item], next }),
+	);
 }
 
 /** An edit may only cite text returned to this turn, including paged reads. */

@@ -16,13 +16,13 @@ import {
 } from "@leaf/protocol";
 import { parse, stringify } from "smol-toml";
 import { z } from "zod";
-import { expected } from "../../workspace/batch.ts";
+import { type Batch, expected } from "../../workspace/batch.ts";
 import { texPaths } from "../../workspace/blocks.ts";
 import { diskText } from "../../workspace/document.ts";
 import type { Workspace } from "../../workspace/workspace.ts";
 import type { HistoryService } from "../history.ts";
 
-const align = ".leaf/align.json",
+export const align = ".leaf/align.json",
 	dictionary = ".leaf/glossary.toml";
 const side = z.object({ id: blockId, text: z.string(), hash: z.string() });
 const row = z.object({
@@ -74,6 +74,30 @@ export function saveTable(
 	ws.apply(origin, { metadata: align, text: JSON.stringify(state) });
 }
 
+/** Transfer paired records without changing the arrays used by unaffected views. */
+export function remap(
+	table: Table,
+	writes: Batch["writes"],
+	close?: (path: FilePath) => void,
+) {
+	const added: FilePath[] = [];
+	for (const { path, to } of writes) {
+		const source = texPath.safeParse(path);
+		if (!source.success) continue;
+		const from = source.data,
+			rows = table.files[from];
+		if (!rows) continue;
+		close?.(from);
+		if (to) {
+			table.files[to] = rows;
+			table.groups[to] = table.groups[from] ?? [];
+			added.push(to);
+		}
+		delete table.files[from];
+		delete table.groups[from];
+	}
+	return added;
+}
 function terms(entries: unknown) {
 	const items = term.array().parse(entries);
 	if (new Set(items.map((t) => t.zh)).size !== items.length)

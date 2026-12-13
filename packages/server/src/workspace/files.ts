@@ -1,7 +1,13 @@
 import type { BigIntStats } from "node:fs";
 import { lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { documentPath, type FilePath, LeafError } from "@leaf/protocol";
+import {
+	documentPath,
+	type FileEntry,
+	type FilePath,
+	filePath,
+	LeafError,
+} from "@leaf/protocol";
 export function sourcePath(root: string, path: FilePath) {
 	const full = resolve(root, path);
 	if (relative(root, full) !== path)
@@ -17,7 +23,7 @@ export function editable(path: string) {
 	return /\.(tex|bib|sty|cls|txt)$/i.test(path);
 }
 /** Track files and metadata without following symbolic links. */
-export function inventory(root: string) {
+export function inventory(root: string, dirs: Set<FilePath>) {
 	const files = new Map<FilePath, string>();
 	function walk(dir: string) {
 		for (const item of readdirSync(dir, { withFileTypes: true })) {
@@ -29,6 +35,9 @@ export function inventory(root: string) {
 			if (item.name.startsWith(".") || item.name === "node_modules") continue;
 			const full = join(dir, item.name);
 			if (item.isDirectory()) {
+				if (lstatSync(join(full, ".git"), { throwIfNoEntry: false })) continue;
+				const p = filePath.safeParse(relative(root, full));
+				if (p.success) dirs.add(p.data);
 				walk(full);
 				continue;
 			}
@@ -40,6 +49,31 @@ export function inventory(root: string) {
 	}
 	walk(root);
 	return files;
+}
+export function entry(path: FilePath): FileEntry {
+	const preview = /\.(png|jpe?g|gif|webp)$/i.test(path)
+		? "image"
+		: /\.pdf$/i.test(path)
+			? "pdf"
+			: undefined;
+	return { path, editable: editable(path), preview };
+}
+export function saveFailure(error: unknown): never {
+	if (
+		!(error instanceof Error) ||
+		!("code" in error) ||
+		error instanceof LeafError
+	)
+		throw error;
+	const reason =
+		error.code === "ENOSPC"
+			? "磁盘空间不足"
+			: error.code === "EACCES" || error.code === "EPERM"
+				? "没有写入权限"
+				: error.code === "EROFS"
+					? "文件系统只读"
+					: String(error.code);
+	throw new LeafError("file_unavailable", reason);
 }
 export function fingerprint(stat: BigIntStats) {
 	return `${stat.ino}/${stat.mtimeNs}/${stat.size}`;

@@ -26,7 +26,7 @@ import {
 	runId,
 } from "@leaf/protocol";
 import type { WorkspacePort } from "@leaf/workspace-port";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { AgentSession, listModels } from "./index.ts";
 
 const anchor = {
@@ -45,6 +45,7 @@ afterEach(async () => {
 
 function workspace(session: AgentSession): WorkspacePort {
 	return {
+		files: { list: vi.fn(), image: vi.fn(), text: vi.fn() },
 		blocks: async () => [],
 		current: () => null,
 		async propose(target, { after }) {

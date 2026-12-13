@@ -7,13 +7,16 @@ import {
 	LeafError,
 	type Patch,
 	type Payload,
-	type Question,
 	type Run,
 	runId,
 	type Session,
 	sessionId,
 } from "@leaf/protocol";
-import type { SelectionTarget, WorkspacePort } from "@leaf/workspace-port";
+import type {
+	AttachedFile,
+	SelectionTarget,
+	WorkspacePort,
+} from "@leaf/workspace-port";
 import { systemPrompt, transformContext, userPrompt } from "./context.ts";
 import { EventMapper, replay } from "./events.ts";
 import { type Entry, Journal, persisted } from "./journal.ts";
@@ -113,6 +116,7 @@ export class AgentSession {
 		text: string,
 		selections: SelectionTarget[],
 		port: WorkspacePort,
+		files: AttachedFile[] = [],
 	) {
 		if (this.busy) throw new LeafError("session_busy", "本会话正在生成");
 		this.busy = true;
@@ -133,16 +137,13 @@ export class AgentSession {
 				transformContext,
 				toolExecution: "sequential",
 			});
-			const question: Question = {
-				text,
-				anchors: selections.map((s) => s.anchor),
-			};
+			const { question, input } = userPrompt(text, selections, files);
 			const run: Run = { runId: runId.parse(randomUUID()), events: [] };
 			await this.journal.append({ type: "start", runId: run.runId, question });
 			this.runs.push(run);
 			this.active = agent;
 			this.emit(run, { type: "start", question });
-			this.pending = this.generate(agent, run, userPrompt(text, selections));
+			this.pending = this.generate(agent, run, input);
 			return run.runId;
 		} catch (e) {
 			this.busy = false;

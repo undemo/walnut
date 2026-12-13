@@ -18,6 +18,7 @@ import {
 } from "@leaf/protocol";
 import { expect, it, vi } from "vitest";
 import { serve } from "./index.ts";
+import { createSession } from "./testPaper.ts";
 
 const path = filePath.parse("sections/study3.tex");
 const before = "靠岸容易作业";
@@ -37,16 +38,6 @@ async function preview(rpc: RpcClient, revision: number) {
 	return result as PreviewFrame;
 }
 
-async function createSession(rpc: RpcClient) {
-	const {
-		models: [model],
-	} = await rpc.call("agent.listModels", {});
-	if (!model) throw Error("missing model");
-	const {
-		session: { id: sessionId },
-	} = await rpc.call("agent.createSession", { model });
-	return sessionId;
-}
 async function propose(rpc: RpcClient, observer: RpcClient) {
 	const notes: Payload<"agent.event">[] = [];
 	const changed: Payload<"patch.changed">[] = [];

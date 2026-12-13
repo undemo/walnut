@@ -23,7 +23,12 @@ export function texPaths(workspace: Pick<Workspace, "list">) {
 		.filter(isTex);
 }
 
-type PendingSource = { text: string; entries?: string; updates?: Update[] };
+type PendingSource = {
+	text: string;
+	entries?: string;
+	previous?: string;
+	updates?: Update[];
+};
 function splices(updates: Update[]) {
 	const change = updates
 		.map((u) => ChangeSet.fromJSON(u.changes))
@@ -69,6 +74,10 @@ export class Blocks {
 				this.removed.add(p);
 			}
 			for (const p of paths) this.touch(p);
+			for (const { from, to } of e.moved ?? []) {
+				const next = this.dirty.get(to);
+				if (next) next.previous = from;
+			}
 			if (source !== "history" && (this.removed.size || paths.length))
 				this.flush(paths.filter((p) => ws.onDisk(p)));
 		});
@@ -95,6 +104,7 @@ export class Blocks {
 			const sources = Array.from(this.dirty, ([path, s]) => ({
 					path,
 					text: s.text,
+					...(s.previous ? { previous: s.previous } : {}),
 					...(s.entries
 						? { entries: s.entries }
 						: s.updates
@@ -148,6 +158,7 @@ export class Blocks {
 					entries: w.entries,
 				});
 		}
+		for (const [p, s] of this.dirty) if (s.previous) save.push(p);
 		if (save.length || this.removed.size || this.dirty.size) this.flush(save);
 	}
 	async current() {

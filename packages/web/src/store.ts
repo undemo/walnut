@@ -3,6 +3,7 @@ import type {
 	DocUpdates,
 	FileEntry,
 	FilePath,
+	Payload,
 	PreviewFrame,
 	RpcClient,
 	Selection,
@@ -32,8 +33,11 @@ export class WorkspaceView {
 	}));
 	private sessions = new Map<
 		FilePath,
-		{ ready: Promise<DocumentSession>; close: () => void }
+		{ source: FilePath; ready: Promise<DocumentSession>; close: () => void }
 	>();
+	readonly transfers = createStore<
+		Record<string, { name: string; loaded: number | null; total: number }>
+	>(() => ({}));
 	readonly locations = new Locations(this);
 	private dirty = new Set<FilePath>();
 	synchronized() {
@@ -49,6 +53,7 @@ export class WorkspaceView {
 		this.locations.progress();
 	}
 	private focus = 0;
+	private mainFile?: FilePath;
 	visiblePage: () => number | undefined = () => undefined;
 	matches(index: number, hash: string) {
 		return this.store
@@ -91,7 +96,7 @@ export class WorkspaceView {
 		);
 		return session;
 	}
-	private load(path: FilePath) {
+	private load(path: FilePath, source: FilePath) {
 		const queue: DocUpdates[] = [];
 		let session: DocumentSession | undefined,
 			closed = false;
@@ -117,6 +122,7 @@ export class WorkspaceView {
 				throw error;
 			});
 		const handle = {
+			source,
 			ready,
 			close: () => {
 				closed = true;
@@ -127,8 +133,8 @@ export class WorkspaceView {
 		this.sessions.set(path, handle);
 		return handle;
 	}
-	session(path: FilePath) {
-		return (this.sessions.get(path) ?? this.load(path)).ready;
+	session(path: FilePath, source = path) {
+		return (this.sessions.get(path) ?? this.load(path, source)).ready;
 	}
 	async open(path: FilePath, line?: number) {
 		this.locations.cancel();
@@ -187,15 +193,21 @@ export class WorkspaceView {
 		}));
 		this.locations.progress();
 	};
-	private async refresh(removed: FilePath[]) {
-		for (const path of removed) {
-			this.sessions.get(path)?.close();
+	private async refresh(event: Payload<"fs.changed">) {
+		const { removed, moved } = event;
+		this.agent.selections.changed(event);
+		const current = this.store.getState().active?.path;
+		const next = moved?.find((m) => m.from === current)?.to ?? this.mainFile;
+		for (const [path, handle] of this.sessions) {
+			if (!removed.includes(handle.source)) continue;
+			if (current === path) this.store.setState({ active: null });
+			handle.close();
 			this.sessions.delete(path);
 			this.dirty.delete(path);
 			this.locations.edited();
-			if (this.store.getState().active?.path === path)
-				this.store.setState({ active: null });
 		}
+		if (current && removed.includes(current) && next && !removed.includes(next))
+			void this.open(next);
 		try {
 			this.store.setState({ files: await this.rpc.call("fs.list", {}) });
 		} catch (err) {
@@ -207,9 +219,10 @@ export class WorkspaceView {
 		this.rpc.on("doc.updates", (e) =>
 			this.note(`doc.updates · ${e.path} v${e.version} · ${e.origin}`),
 		);
-		this.rpc.on("fs.changed", (e) => void this.refresh(e.removed));
+		this.rpc.on("fs.changed", (e) => void this.refresh(e));
 		try {
 			const info = await this.rpc.call("project.open", { root: "." });
+			this.mainFile = info.mainFile;
 			this.history.state.setState({ repository: info.repository });
 			this.store.setState({ files: info.files });
 			void this.open(info.mainFile);

@@ -1,11 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-	initialize,
-	link,
-	type Model,
-	rebind,
-	TranslationQueue,
-} from "@leaf/bilingual";
+import { initialize, type Model, TranslationQueue } from "@leaf/bilingual";
 import {
 	type BlockId,
 	type FilePath,
@@ -22,15 +16,17 @@ import type { AgentService } from "../agent.ts";
 import type { HistoryService } from "../history.ts";
 import { FileSync } from "./file.ts";
 import {
+	align,
 	createFiles,
 	emptyTable,
 	Glossary,
 	loadTable,
+	remap,
 	saveTable,
 	shadow,
 	type Table,
 } from "./storage.ts";
-import { view } from "./view.ts";
+import { bind, moved, view } from "./view.ts";
 
 type Broadcast = <K extends Notice>(event: K, payload: Payload<K>) => void;
 type Progress = Payload<"bilingual.progress">;
@@ -65,7 +61,20 @@ export class BilingualService {
 			options.broadcast("bilingual.glossary.changed", g),
 		);
 		this.ready = this.reload();
-		ws.on("batch", (origin) => {
+		ws.on("batch", (origin, writes) => {
+			if (
+				this.table &&
+				writes?.some((w) => w.path === align) &&
+				origin === "user"
+			) {
+				const paths = remap(this.table, writes, (p) => {
+					this.files.get(p)?.close();
+					this.files.delete(p);
+				});
+				this.ready = this.attach(paths, false).catch(() => {
+					this.error = new LeafError("bilingual_io", "无法迁移双语文件");
+				});
+			}
 			if (origin === "history") this.ready = this.reload();
 		});
 		ws.on("change", (e, paired) => {
@@ -124,13 +133,6 @@ export class BilingualService {
 	}
 	private model: Model = (system, user, signal) =>
 		this.options.agent.translate(system, user, signal, this.options.log);
-	private moved(path: FilePath, text: string) {
-		return [...this.files.values()].some(
-			(file) =>
-				file.v.en.path !== path &&
-				file.rows.some((row) => row.zh.text === text && !file.has(row.zh.id)),
-		);
-	}
 	private async attach(paths: FilePath[], fresh: boolean) {
 		const state = this.table,
 			epoch = this.epoch;
@@ -139,28 +141,18 @@ export class BilingualService {
 		for (const path of paths) {
 			const snapshot = await view(ws, path);
 			if (epoch !== this.epoch) return;
-			const rows = fresh
-				? link(
-						snapshot.zh.parts,
-						snapshot.en.parts,
-						state.direction === "zh-to-en" ? "zh" : "en",
-					)
-				: state.files[path];
-			if (!rows) throw new LeafError("init_conflict", "中英文结构不一致");
-			if (!fresh) rebind(rows, snapshot.zh.parts, snapshot.en.parts);
-			state.files[path] = rows;
-			state.groups[path] ??= [];
+			const { rows, groups } = bind(state, path, snapshot, fresh);
 			this.files.set(
 				path,
 				new FileSync(snapshot, rows, {
 					ws,
 					patches: agent.patches,
-					groups: state.groups[path],
+					groups,
 					queue: this.queue,
 					model: this.model,
 					terms: () => this.glossary.get().entries,
 					available: () => this.available,
-					moved: (text) => this.moved(path, text),
+					moved: (text) => moved(this.files, path, text),
 					notify: () => this.notify(path),
 					persist: () => saveTable(ws, state),
 				}),
@@ -212,21 +204,26 @@ export class BilingualService {
 		for (const file of this.files.values()) if (file.has(id)) return file;
 		throw new LeafError("anchor_lost", "未找到对应段落");
 	}
-	async init(input: Params<"bilingual.init">) {
+	async fileTable() {
 		await this.ready;
+		return this.idleTable();
+	}
+	private idleTable() {
 		if (this.error) throw this.error;
 		if (this.starting || this.progress?.state === "running")
 			throw new LeafError("init_busy", "初始化进行中");
+		return this.table;
+	}
+	async init(input: Params<"bilingual.init">) {
+		await this.ready;
+		this.idleTable();
 		this.starting = true;
 		try {
 			if (!(await this.models()))
 				throw new LeafError("model_unavailable", "未配置翻译模型凭据");
 			if (!this.table) {
-				const paths = await createFiles(
-					this.options.ws,
-					this.options.history,
-					input,
-				);
+				const { ws, history } = this.options;
+				const paths = await createFiles(ws, history, input);
 				this.table = emptyTable(input.direction);
 				await this.attach(paths, true);
 			} else if (

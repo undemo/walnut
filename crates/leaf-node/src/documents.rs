@@ -21,6 +21,7 @@ pub struct NativeWrite {
     pub text: String,
     pub edits: Option<Vec<NativeSplice>>,
     pub entries: Option<String>,
+    pub previous: Option<String>,
 }
 impl NativeWrite {
     fn apply(self, docs: &mut Library) -> Result<()> {
@@ -102,6 +103,11 @@ impl NativeBlocks {
         let library = self.library.clone();
         blocking(move || {
             let mut docs = library.lock().map_err(failure)?;
+            for source in &sources {
+                if let Some(from) = &source.previous {
+                    docs.move_entries(from, &source.path);
+                }
+            }
             for path in removed {
                 docs.remove(&path);
             }

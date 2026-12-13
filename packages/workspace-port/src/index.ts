@@ -1,4 +1,10 @@
-import type { AgentAnchor, Block, Patch, PreviewFrame } from "@leaf/protocol";
+import type {
+	AgentAnchor,
+	Block,
+	FilePath,
+	Patch,
+	PreviewFrame,
+} from "@leaf/protocol";
 
 /** A block and the exact source slice from the same workspace version. */
 export type SourceBlock = Pick<Block, "id" | "path" | "kind" | "parent"> & {
@@ -14,8 +20,22 @@ export type SelectionTarget = {
 };
 export type Target = SelectionTarget | { block: SourceBlock; quote?: string };
 
-/** The model can query indexed TeX and submit a proposal, never apply it. */
+export type ImageInfo = {
+	format: string;
+	width: number;
+	height: number;
+	unit: "px" | "pt";
+	bytes: number;
+};
+export type AttachedFile = { path: FilePath } & Partial<ImageInfo>;
+export interface ProjectFiles {
+	list(path: FilePath | ""): { path: FilePath; kind: "file" | "directory" }[];
+	text(path: FilePath): string;
+	image(path: FilePath, signal?: AbortSignal): Promise<ImageInfo>;
+}
+/** Only public project files and explicit proposals are available to the model. */
 export interface WorkspacePort {
+	files: ProjectFiles;
 	blocks(signal?: AbortSignal): Promise<SourceBlock[]>;
 	current(): Pick<PreviewFrame, "revision" | "stage" | "diagnostics"> | null;
 	propose(

@@ -12,6 +12,7 @@ import {
 import { AgentSession } from "@leaf/agent";
 
 import { expect, test } from "vitest";
+import { AgentFiles } from "./services/agentFiles.ts";
 import { sourceBlocks } from "./services/agentSource.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
@@ -82,6 +83,7 @@ async function ask(ws: Workspace) {
 		{ models, publish: () => {} },
 	);
 	await session.prompt("第三章讲了什么", [], {
+		files: new AgentFiles(ws),
 		blocks: async () => blocks,
 		current: () => null,
 		propose: async () => {

@@ -72,7 +72,10 @@ export class BilingualView {
 			.catch(this.fail);
 	}
 	private async attach(path: DocumentSession["path"]) {
-		const shadow = await this.workspace.session(path);
+		const shadow = await this.workspace.session(
+			path,
+			this.state.getState().data?.path,
+		);
 		const { data } = this.state.getState();
 		if (data?.shadow?.path !== path) return;
 		this.state.setState({ shadow });

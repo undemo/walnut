@@ -1,0 +1,55 @@
+.file-actions,
+.transfers output {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 6px;
+}
+.file-actions button {
+	width: auto;
+	padding: 4px;
+	font-size: 13px;
+}
+nav summary {
+	overflow-wrap: anywhere;
+}
+nav dialog {
+	max-width: 90vw;
+	border: 1px solid #bacdc0;
+	padding: 8px;
+	border-radius: 6px;
+}
+nav dialog img {
+	display: block;
+	max-width: 80vw;
+	max-height: 75vh;
+}
+nav dialog::backdrop {
+	background: #11271d66;
+}
+.transfers {
+	position: fixed;
+	top: 50px;
+	right: 16px;
+	pointer-events: none;
+	z-index: 60;
+}
+.transfers output {
+	background: white;
+	border: 1px solid #bacdc0;
+	align-items: center;
+	overflow-wrap: anywhere;
+	max-width: 320px;
+}
+.pin-selection button {
+	display: block;
+	width: 100%;
+	border: 0;
+	background: white;
+	color: inherit;
+	text-align: left;
+	padding: 6px;
+}
+.pin-selection button:hover {
+	background: #dce8de;
+}

@@ -10,6 +10,7 @@ import { historyAcceptance } from "./e2e/p4/accept.mjs";
 import { git } from "./e2e/p4/steps.mjs";
 import { agentAcceptance } from "./e2e/p5/accept.mjs";
 import { bilingualAcceptance } from "./e2e/p6/accept.mjs";
+import { assetAcceptance } from "./e2e/p7/accept.mjs";
 import { checkNarrowPreview } from "./e2e/preview.mjs";
 import { crash, external } from "./e2e/recovery.mjs";
 import {
@@ -92,6 +93,7 @@ try {
 		await historyAcceptance(browser);
 		await agentAcceptance(browser);
 		await bilingualAcceptance(browser);
+		await assetAcceptance(browser);
 	} finally {
 		await browser.close();
 	}

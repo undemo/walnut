@@ -36,6 +36,19 @@ export function diskText(source: string) {
 		newline: source.includes("\r\n") ? "\r\n" : "\n",
 	};
 }
+export function externalUpdate(doc: Document, source: string) {
+	const { text, newline } = diskText(source);
+	doc.newline = newline;
+	if (text === doc.disk) return;
+	const changes = difference(doc.disk, text).map(
+		difference(doc.disk, doc.text.toString()),
+	);
+	doc.disk = text;
+	return update.parse({
+		clientID: `external-${randomUUID()}`,
+		changes: changes.toJSON(),
+	});
+}
 export function difference(old: string, next: string) {
 	return ChangeSet.of(edits(old, next, 0), old.length);
 }

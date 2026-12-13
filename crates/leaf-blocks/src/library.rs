@@ -113,6 +113,16 @@ impl Library {
     pub fn retain(&mut self, paths: &std::collections::BTreeSet<String>) {
         self.catalog.files.retain(|p, _| paths.contains(p));
     }
+    /// Seed reconciliation at a new path with the last live source identities.
+    pub fn move_entries(&mut self, from: &str, to: &str) {
+        if let Some(file) = self.files.get(from) {
+            let mut entries = file.document.entries().to_vec();
+            for entry in &mut entries {
+                to.clone_into(&mut entry.block.path);
+            }
+            self.catalog.files.insert(to.into(), entries);
+        }
+    }
     pub fn remove(&mut self, path: &str) {
         self.files.remove(path);
         self.catalog.files.remove(path);

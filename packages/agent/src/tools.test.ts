@@ -18,6 +18,7 @@ const proposal = patchId.parse(randomUUID());
 
 function fixture() {
 	const port: WorkspacePort = {
+		files: { list: vi.fn(), image: vi.fn(), text: vi.fn() },
 		blocks: vi.fn(async () => blocks),
 		current: () => null,
 		propose: vi.fn(async () => proposal),
@@ -31,7 +32,7 @@ function fixture() {
 	return { tools, port, call };
 }
 
-test("only declared block queries, no filesystem paths", async () => {
+test("only public project paths reach the read-only file tools", async () => {
 	const { call, port, tools } = fixture();
 	expect(tools.map((t) => t.name)).toEqual([
 		"outline",
@@ -39,6 +40,9 @@ test("only declared block queries, no filesystem paths", async () => {
 		"search",
 		"propose_edit",
 		"compile_status",
+		"list_dir",
+		"read_file",
+		"image_info",
 	]);
 	for (const t of tools) {
 		for (const path of [
@@ -53,12 +57,53 @@ test("only declared block queries, no filesystem paths", async () => {
 		}
 	}
 	expect(port.blocks).not.toHaveBeenCalled();
+	for (const read of Object.values(port.files))
+		expect(read).not.toHaveBeenCalled();
 	expect((await call("read_blocks", { ids: ["../../secret"] })).isError).toBe(
 		true,
 	);
 	expect(
 		(await call("read_blocks", { ids: ["b_00000000000000000000000999"] }))
 			.isError,
+	).toBe(true);
+	expect(port.propose).not.toHaveBeenCalled();
+});
+
+test("file tools paginate complete JSON without authorizing text edits", async () => {
+	const { port, call } = fixture();
+	const names = Array.from({ length: 85 }, (_, i) =>
+		filePath.parse(`sections/${"long".repeat(12)}${i}.tex`),
+	);
+	port.files.list = () => names.map((path) => ({ path, kind: "file" }));
+	const source = '📝\\begin{"声"}\n'.repeat(600);
+	port.files.text = () => source;
+	const pages = async (name: string, args: object, max: number) => {
+		let next: object | undefined = args;
+		const paths: string[] = [];
+		let text = "";
+		while (next) {
+			const result = await call(name, next);
+			const first = result.content[0];
+			if (first?.type !== "text" || result.isError)
+				throw Error("unexpected tool result");
+			expect(first.text.length).toBeLessThanOrEqual(max);
+			const part: { items?: { path: string }[]; text?: string; next?: object } =
+				JSON.parse(first.text);
+			if (part.items) paths.push(...part.items.map((i) => i.path));
+			if (part.text) {
+				expect(part.text.isWellFormed()).toBe(true);
+				text += part.text;
+			}
+			next = part.next;
+		}
+		return { paths, text };
+	};
+	expect((await pages("list_dir", { path: "sections" }, 1800)).paths).toEqual(
+		names,
+	);
+	expect((await pages("read_file", { path }, 2400)).text).toBe(source);
+	expect(
+		(await call("propose_edit", { blockId: first.id, after: "edit" })).isError,
 	).toBe(true);
 	expect(port.propose).not.toHaveBeenCalled();
 });

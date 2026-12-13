@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { Conversation } from "./agent-messages.tsx";
 import type { AgentView } from "./agent-view.ts";
+import { drop } from "./file-actions.ts";
 import "./agent.css";
 type Props = { agent: AgentView };
 function Sessions({ agent }: Props) {
@@ -36,7 +37,7 @@ function Attachments({ agent }: Props) {
 				<blockquote key={card.key}>
 					<button
 						type="button"
-						aria-label={`移除选区 ${i + 1}`}
+						aria-label={`移除${card.file ? "文件" : "选区"} ${i + 1}`}
 						onClick={() => agent.selections.remove([card])}
 					>
 						×
@@ -185,7 +186,7 @@ export function AgentPanel({ agent }: Props) {
 	const busy = useStore(agent.state, (s) => s.busy || s.loading);
 	const [choice, pick] = useState(0);
 	return (
-		<div className="agent">
+		<div className="agent" {...drop(agent.ws, { agent: true })}>
 			<div className="session-tools">
 				<Sessions agent={agent} />
 				<div className="actions">

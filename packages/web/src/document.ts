@@ -23,6 +23,7 @@ import { patchMarks } from "./patch-marks.ts";
 /** Keep pending changes alive when the user switches source files. */
 export class DocumentSession {
 	readonly view: EditorView;
+	readonly dropCursors = new Set<{ pos: number }>();
 	private sending: Promise<Result<"doc.push">> | undefined;
 	constructor(
 		readonly path: FilePath,
@@ -54,7 +55,10 @@ export class DocumentSession {
 						clientID: crypto.randomUUID(),
 					}),
 					EditorView.updateListener.of((change) => {
-						if (change.docChanged) this.changed(true);
+						if (!change.docChanged) return;
+						for (const mark of this.dropCursors)
+							mark.pos = change.changes.mapPos(mark.pos, 1);
+						this.changed(true);
 					}),
 				],
 			}),

@@ -53,3 +53,27 @@ test("combined cards cannot exceed either attachment limit", () => {
 	expect(state().cards).toHaveLength(2);
 	expect(state().error).toBe("");
 });
+
+test("file cards deduplicate, share the block budget and follow a move", () => {
+	const selections = new AgentSelections({ call: vi.fn() });
+	const from = filePath.parse("a.png"),
+		to = filePath.parse("b.png");
+	selections.file(from);
+	selections.file(from);
+	const state = selections.state.getState;
+	expect(state().cards).toHaveLength(1);
+	selections.pdf(
+		Array.from({ length: 8 }, () => item("a")),
+		selections.cancel(),
+	);
+	expect(state().error).toContain("8");
+	selections.changed({
+		removed: [from],
+		added: [to],
+		modified: [],
+		moved: [{ from, to }],
+	});
+	expect(state().cards[0]?.file).toBe(to);
+	selections.changed({ removed: [to], added: [], modified: [] });
+	expect(state().cards).toEqual([]);
+});

@@ -14,29 +14,17 @@ import {
 	type DocUpdates,
 	filePath,
 	type HistoryEntry,
-	type RestoreRequest,
 	RpcClient,
 	update,
 } from "@leaf/protocol";
 import { expect, it } from "vitest";
 import { serve } from "./index.ts";
+import { restore } from "./testPaper.ts";
 
 const path = filePath.parse("sections/study4.tex");
 type Id = HistoryEntry["id"];
 function git(root: string, ...args: string[]) {
 	return execFileSync("git", args, { encoding: "utf8", cwd: root }).trim();
-}
-async function restore(
-	rpc: RpcClient,
-	entry: Id,
-	scope: RestoreRequest["scope"],
-) {
-	const { currentTree } = await rpc.call("history.diff", {
-		from: entry,
-		to: "current",
-	});
-	if (!currentTree) throw Error("missing tree");
-	return rpc.call("history.restore", { currentTree, entry, scope });
 }
 
 async function twoEdits(rpc: RpcClient) {

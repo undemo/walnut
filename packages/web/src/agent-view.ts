@@ -173,10 +173,18 @@ export class AgentView {
 		const { cards, busy } = this.selections.state.getState();
 		if (busy) return;
 		const anchors = cards.flatMap((c) => c.anchors);
+		const files = cards.flatMap((c) =>
+			c.file ? [{ kind: "file" as const, path: c.file }] : [],
+		);
 		void this.action(async () => {
 			const sessionId = id ?? (model && (await this.create(model)));
 			if (!sessionId) return;
-			await this.rpc.call("agent.prompt", { sessionId, text: draft, anchors });
+			await this.rpc.call("agent.prompt", {
+				sessionId,
+				text: draft,
+				anchors,
+				...(files.length ? { files } : {}),
+			});
 			this.state.setState({ draft: "" });
 			this.selections.remove(cards);
 		});

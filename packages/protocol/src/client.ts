@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type FilePath, upload } from "./domain.ts";
 import { incomplete } from "./history.ts";
 import { snapshotPath } from "./location.ts";
 import {
@@ -120,6 +121,53 @@ export class RpcClient {
 		return () => {
 			handlers.delete(handler);
 		};
+	}
+	fileUrl(path: FilePath, preview = false) {
+		const url = new URL("/file", this.address);
+		url.search = this.address.search;
+		url.searchParams.set("path", path);
+		if (preview) url.searchParams.set("preview", "1");
+		return url.href;
+	}
+	upload(
+		file: File,
+		dir: string | undefined,
+		progress: (loaded: number | null) => void,
+	) {
+		const url = new URL("/assets", this.address);
+		url.search = this.address.search;
+		url.searchParams.set("name", file.name);
+		if (dir !== undefined) url.searchParams.set("dir", dir);
+		return new Promise<z.output<typeof upload>>((resolve, reject) => {
+			const req = new XMLHttpRequest();
+			req.open("POST", url);
+			req.setRequestHeader("Content-Type", "application/octet-stream");
+			req.responseType = "json";
+			req.upload.onprogress = (e) => progress(e.loaded);
+			req.upload.onload = () => progress(null);
+			req.onerror = () => reject(Error("上传连接失败"));
+			req.onload = () => {
+				const result = upload.safeParse(req.response);
+				if (req.status === 201 && result.success) return resolve(result.data);
+				const error = z
+					.object({
+						code: errorCode,
+						message: z.string(),
+						recovery: incomplete.optional(),
+					})
+					.safeParse(req.response);
+				reject(
+					error.success
+						? new LeafError(
+								error.data.code,
+								error.data.message,
+								error.data.recovery,
+							)
+						: Error("上传失败"),
+				);
+			};
+			req.send(file);
+		});
 	}
 	snapshotUrl(path: string) {
 		const url = new URL(snapshotPath.parse(path), this.address);
