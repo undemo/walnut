@@ -5,6 +5,7 @@ import {
 	type RpcClient,
 	type Selection,
 	selectionLimit,
+	type TextRange,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
 import type { DocumentSession } from "./document.ts";
@@ -21,6 +22,9 @@ interface Card {
 }
 type State = { cards: Card[]; error: string; busy: boolean };
 
+function keyOf(doc: DocumentSession, from: number, to: number) {
+	return JSON.stringify([doc.path, doc.version, from, to]);
+}
 function lines(from: number, to: number) {
 	return from === to ? `第 ${from} 行` : `第 ${from}–${to} 行`;
 }
@@ -121,46 +125,87 @@ export class AgentSelections {
 		if (empty || !doc.path.toLowerCase().endsWith(".tex")) return;
 		const ticket = this.cancel();
 
-		const sourceKey = JSON.stringify([doc.path, doc.version, from, to]);
+		const sourceKey = keyOf(doc, from, to);
 		const card = this.state
 			.getState()
 			.cards.find((c) => c.sourceKey === sourceKey);
 		if (pin && card) return this.add({ ...card, fixed: true });
 		this.state.setState({ busy: true, error: "" });
 		this.timer = setTimeout(
-			() => this.capture(doc, state, sourceKey, !!pin, ticket),
+			() => this.capture(doc, state, !!pin, ticket),
 			delay,
 		);
+	}
+	atCursor(doc: DocumentSession, english?: FilePath) {
+		const ticket = this.cancel();
+		const state = doc.view.state;
+		const line = state.doc.lineAt(state.selection.main.head);
+		const busy = !!line.text.trim() && doc.path.toLowerCase().endsWith(".tex");
+		this.state.setState((s) => ({
+			cards: s.cards.filter((c) => c.fixed),
+			busy,
+			error: "",
+		}));
+		if (busy) void this.capture(doc, state, false, ticket, english);
+	}
+	private async block(doc: DocumentSession, pos: number, english?: FilePath) {
+		const contains = (r: TextRange) => r.from <= pos && pos <= r.to;
+		if (english) {
+			const data = await this.rpc.call("bilingual.status", { path: english });
+			if (data.shadow?.version !== doc.version) return;
+			return data.entries.find((e) => e.zh && contains(e.zh.range))?.zh?.range;
+		}
+		const { blocks } = await this.rpc.call("doc.blocks", {
+			path: doc.path,
+			version: doc.version,
+		});
+		return blocks.find((b) => contains(b.range))?.range;
+	}
+	private addSource(
+		doc: DocumentSession,
+		anchors: AgentAnchor[],
+		{ from, to }: TextRange,
+		fixed: boolean,
+		whole: boolean,
+	) {
+		const source = doc.view.state.doc;
+		this.add({
+			anchors,
+			fixed,
+			sourceKey: keyOf(doc, from, to),
+			label: `${whole ? "本段 · " : ""}${doc.path.replace(/^\.leaf\/zh\//, "中文 · ")} · ${lines(source.lineAt(from).number, source.lineAt(to - 1).number)}`,
+			summary: source.sliceString(from, Math.min(to, from + 140)),
+			size: anchors.reduce(
+				(n, a) => n + a.quote.length + (a.zh?.quote.length ?? 0),
+				0,
+			),
+		});
 	}
 	private async capture(
 		doc: DocumentSession,
 		state: DocumentSession["view"]["state"],
-		sourceKey: string,
 		fixed: boolean,
 		ticket: number,
+		english?: FilePath,
 	) {
-		const { from, to } = state.selection.main;
+		const { main } = state.selection;
 		const source = state.doc;
 		try {
 			await doc.settle();
 			if (ticket !== this.ticket || doc.view.state.doc !== source) return;
+			const range = main.empty
+				? await this.block(doc, main.head, english)
+				: main;
+			if (!range || ticket !== this.ticket || doc.view.state.doc !== source)
+				return;
+			const { from, to } = range;
 			const { anchors } = await this.rpc.call("agent.selection", {
 				path: doc.path,
 				version: doc.version,
 				range: { from, to },
 			});
 			if (ticket !== this.ticket || doc.view.state.doc !== source) return;
-			this.add({
-				anchors,
-				fixed,
-				sourceKey,
-				label: `${doc.path.replace(/^\.leaf\/zh\//, "中文 · ")} · ${lines(source.lineAt(from).number, source.lineAt(to - 1).number)}`,
-				summary: source.sliceString(from, Math.min(to, from + 140)),
-				size: anchors.reduce(
-					(n, a) => n + a.quote.length + (a.zh?.quote.length ?? 0),
-					0,
-				),
-			});
+			this.addSource(doc, anchors, range, fixed, main.empty);
 		} catch (e) {
 			if (ticket === this.ticket)
 				this.state.setState((s) => ({

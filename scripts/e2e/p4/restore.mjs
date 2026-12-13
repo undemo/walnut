@@ -7,6 +7,7 @@ import { chapter } from "../session.mjs";
 import {
 	button,
 	checkFiles,
+	diffTab,
 	expand,
 	git,
 	other,
@@ -14,6 +15,7 @@ import {
 	section,
 	selectVersion,
 	shot,
+	sourceTab,
 	text,
 } from "./steps.mjs";
 
@@ -27,10 +29,7 @@ async function restore({ page, events }, action, accept = true) {
 	});
 	await action.click();
 	assert.ok(message?.includes("回滚到"));
-	if (!accept) {
-		assert.equal(count, events.results.length);
-		return;
-	}
+	if (!accept) return assert.equal(count, events.results.length);
 	const result = await waitUntil(() => events.results[count]);
 	if (result.error) throw Error(result.error.message);
 	assert.ok(result.result.undo);
@@ -46,9 +45,11 @@ async function restore({ page, events }, action, accept = true) {
 	assert.equal(label, `已回滚${scope}`);
 	return { label, message };
 }
-
 async function cursor(page) {
-	await page.locator(".cm-content").focus();
+	if (!(await page.locator(".original").isVisible())) await sourceTab(page);
+	await page.waitForFunction(() =>
+		getSelection()?.anchorNode?.parentElement?.closest(".cm-line"),
+	);
 	return page.evaluate(() => {
 		const selection = getSelection();
 		const range = selection.getRangeAt(0).cloneRange();
@@ -69,10 +70,11 @@ async function changed(page, needle, present) {
 export async function block(ctx) {
 	const { page, root, second, source } = ctx;
 	await page.bringToFront();
-	await page.locator(".cm-content").focus();
+	await sourceTab(page);
 	await go(page, source, "H22bA", "背景水位");
 	const caret = await cursor(page);
 	assert.ok(caret.includes("H22bA"));
+	await diffTab(page);
 	const action = button(paragraph(page, "H22cA"), "回滚此段");
 	const previous = await text(root),
 		otherText = await text(root, other);
@@ -90,6 +92,7 @@ export async function block(ctx) {
 		await changed(tab, "这里暂时保留方向未决", false);
 		await tab.waitForFunction((n) => trace.frames.at(-1).revision > n, rev);
 	}
+	await diffTab(page);
 	await page.locator(".comparison").evaluate((el) => {
 		el.scrollTop = 0;
 	});
@@ -103,7 +106,6 @@ export async function block(ctx) {
 		preview: await revision(page),
 	};
 }
-
 async function undoNotice({ page, events }) {
 	const count = events.results.length;
 	await button(page, "撤销").click();
@@ -124,6 +126,7 @@ export async function undo(ctx, previous, otherText) {
 	const result = await undoNotice(ctx);
 	assert.equal(await text(root), previous);
 	assert.equal(await text(root, other), otherText);
+	await sourceTab(page);
 	await changed(page, "这里暂时保留方向未决", true);
 	assert.equal(git(root, "log", "--format=%s"), "初稿");
 	await shot(page, "06-undo");
@@ -138,7 +141,7 @@ export async function file(ctx, id, original, otherText) {
 	const result = await restore(ctx, button(section(page), "回滚文件"));
 	assert.equal(await text(root), original);
 	assert.equal(await text(root, other), otherText);
-	await page.locator(".cm-content").focus();
+	await sourceTab(page);
 	await go(page, original, "H23bA", "现场草图");
 	await changed(page, "H23bA", true);
 	await page.keyboard.press("Control+End");
@@ -168,8 +171,8 @@ async function projectChanges(page, id, root) {
 	await section(page, "figures/profile.png").locator(".modified").waitFor();
 	await checkFiles(page, ["figures/profile.png", "new.txt", "old.txt", other]);
 	await page
-		.locator("nav")
-		.screenshot({ path: "out/p7/p4/review/project.png", scale: "css" });
+		.locator(".comparison")
+		.screenshot({ path: "out/r/p4/review/project.png", scale: "css" });
 }
 
 export async function project(ctx, id) {
@@ -178,7 +181,7 @@ export async function project(ctx, id) {
 		added = join(root, "new.txt"),
 		old = join(root, "old.txt");
 	const original = await readFile(image);
-	const newer = await readFile("out/p7/p4/01-setup.png");
+	const newer = await readFile("out/r/p4/01-setup.png");
 	await writeFile(added, "新文件");
 	await writeFile(image, newer);
 	await rm(old);
@@ -234,19 +237,18 @@ export async function disconnected({ second, gate }) {
 	await second.bringToFront();
 	await gate.close();
 	await second.keyboard.press("Control+s");
-	const error = second.locator(".pane-title [role=alert]");
+	const error = second.locator("footer [role=alert]");
 	await error.waitFor();
 	await new Promise((resolve) => setTimeout(resolve, 2300));
 	assert.match(await error.innerText(), /保存失败.*连接已关闭/);
 	await second
-		.locator(".pane-title")
+		.locator("footer")
 		.first()
-		.screenshot({ path: "out/p7/p4/review/save-error.png", scale: "css" });
+		.screenshot({ path: "out/r/p4/review/save-error.png", scale: "css" });
 	return error.innerText();
 }
-
 async function pendingInput({ page, second, gate }, original) {
-	await page.locator(".cm-content").focus();
+	await sourceTab(page);
 	await go(page, original, "H22cA", "保留方向未决");
 	await page.keyboard.insertText("临时编辑");
 	await second.bringToFront();
@@ -267,9 +269,9 @@ export async function concurrent(ctx, id, original) {
 	await restore(ctx, button(paragraph(page, "H22cA"), "回滚此段"));
 	await changed(second, "临时编辑", false);
 	await changed(second, "同时键入", true);
-	assert.equal(await second.locator(".save-success").count(), 0);
+	assert.equal(await second.locator(".topbar output").count(), 0);
 	gate.release();
-	await second.locator(".save-success").waitFor();
+	await second.locator(".topbar output").waitFor();
 	await page.locator(".restore-notice").waitFor({ state: "detached" });
 	await waitUntil(async () => (await text(root)).includes("同时键入"));
 	assert.equal(gate.rejected, true);
@@ -277,6 +279,7 @@ export async function concurrent(ctx, id, original) {
 		await text(root),
 		original.replace("H22bA} 在背景段", "H22bA} 同时键入在背景段"),
 	);
+	await sourceTab(page);
 	await changed(page, "同时键入", true);
 	await page.waitForFunction(
 		() => trace.frames.at(-1).stage === "converged",

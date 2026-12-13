@@ -29,6 +29,7 @@ export function mark(
 export function flash(
 	hits: Result<"sync.forward">["hits"],
 	frame: PreviewFrame,
+	align?: number,
 ) {
 	const targets = [];
 	for (const { page, hash, rect } of hits) {
@@ -45,10 +46,21 @@ export function flash(
 		el.addEventListener("animationend", () => el.remove(), { once: true });
 		return el;
 	});
-	flashes[0]?.scrollIntoView({
-		block: "center",
-		inline: "nearest",
-		behavior: "instant",
-	});
+	const first = flashes[0];
+	const box = first?.closest(".pages");
+	if (first && box && align !== undefined) {
+		const b = box.getBoundingClientRect();
+		const target = Math.max(b.top + 12, Math.min(b.bottom - 32, align));
+		first.classList.add("aligned");
+		box.scrollBy({
+			top: first.getBoundingClientRect().top - target,
+			behavior: "smooth",
+		});
+	} else
+		first?.scrollIntoView({
+			block: "center",
+			inline: "nearest",
+			behavior: "instant",
+		});
 	return true;
 }

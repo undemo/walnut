@@ -4,10 +4,10 @@
 	overflow: auto;
 	overflow-wrap: anywhere;
 }
-.history details {
+.comparison details {
 	padding: 0;
 }
-.history summary {
+.comparison summary {
 	display: flex;
 	gap: 7px;
 	align-items: center;
@@ -16,20 +16,20 @@
 	font-weight: 400;
 	list-style: none;
 }
-.history summary::-webkit-details-marker {
+.comparison summary::-webkit-details-marker {
 	display: none;
 }
-.history summary::before {
+.comparison summary::before {
 	content: "";
 	width: 6px;
 	height: 6px;
-	border: solid var(--muted);
+	border: solid var(--ink-3);
 	border-width: 0 1.5px 1.5px 0;
 	transform: rotate(-45deg);
 	flex: none;
 	margin-right: 3px;
 }
-.history details[open] > summary::before {
+.comparison details[open] > summary::before {
 	transform: translateY(-2px) rotate(45deg);
 }
 .changes > summary {
@@ -38,7 +38,7 @@
 	z-index: 2;
 	justify-content: space-between;
 	padding-block: 8px;
-	background: #edf0f4;
+	background: var(--bg-card-head);
 }
 .changes > summary strong {
 	margin-right: auto;
@@ -49,7 +49,7 @@
 .changes > summary span {
 	padding: 0 7px;
 	border-radius: 10px;
-	background: #d6dfe8;
+	background: var(--bg-active);
 	font-size: 12px;
 }
 .changes > p {
@@ -59,38 +59,38 @@
 	padding-left: 25px;
 }
 .file-change[open] {
-	background: white;
-	border-block: 1px solid var(--line);
+	background: var(--bg-card);
+	border-block: 1px solid var(--seam-bar);
 }
 .file-change[open] > summary {
 	position: sticky;
 	top: 35px;
 	z-index: 1;
-	background: var(--soft);
+	background: var(--bg-active);
 }
 .file-change > summary:hover {
-	background: #e7ecf2;
+	background: var(--bg-hover);
 }
 .file-change svg {
-	color: var(--blue);
+	color: var(--accent);
 	flex: none;
 }
 .file-change .binary {
-	color: #9557b8;
+	color: var(--accent);
 }
 .file-change i {
 	flex: none;
 	width: 16px;
 	text-align: center;
 	font: 700 13px monospace;
-	color: #ad6a04;
+	color: var(--warn-ink);
 }
 .file-change i.tex {
 	font: 700 17px / 18px serif;
-	color: #177798;
+	color: var(--accent);
 }
 .file-change small {
-	color: var(--muted);
+	color: var(--ink-3);
 	font-size: 12px;
 }
 .file-change summary span,
@@ -105,20 +105,20 @@
 	text-align: center;
 }
 .modified {
-	color: #966004;
+	color: var(--warn-ink);
 }
 .added {
-	color: #137446;
+	color: var(--diff-add-ink);
 }
 .deleted {
-	color: #ae3544;
+	color: var(--err-ink);
 }
 .file-change > .actions {
 	padding: 5px 10px 5px 26px;
 }
 .file-change article {
 	scroll-margin-top: 66px;
-	border-top: 1px solid var(--line);
+	border-top: 1px solid var(--seam-bar);
 	padding: 3px 9px 9px;
 }
 .file-change article .actions {
@@ -140,27 +140,27 @@
 	font-weight: 700;
 }
 .old {
-	background: #ffedec;
+	background: var(--diff-del-bg);
 }
 .old::before {
 	content: "−";
-	color: #b62a3e;
+	color: var(--diff-del-ink);
 }
 .old mark {
-	background: #ffbbb7;
+	background: var(--diff-del-hi);
 }
 .new {
-	background: #e3f7eb;
+	background: var(--diff-add-bg);
 }
 .new::before {
 	content: "+";
-	color: #157441;
+	color: var(--diff-add-ink);
 }
 .new mark {
-	background: #96e5b3;
+	background: var(--diff-add-hi);
 }
 .file-change article p {
 	padding: 8px 0 0;
-	color: #8e4421;
+	color: var(--warn-ink);
 	font-size: 12px;
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import {
 	hashes,
@@ -28,6 +28,7 @@ import {
 	send,
 	shot,
 	tab,
+	trial,
 } from "./steps.mjs";
 
 function observe(page, events) {
@@ -67,7 +68,7 @@ async function reopen({ page }) {
 	await page.locator(".answer").filter({ hasText: "横向布点" }).waitFor();
 	await cards(page, "proposed").locator(".path").click();
 	await page.locator(".agent-mark").filter({ hasText: first }).waitFor();
-	assert.equal(await page.locator(".agent summary").count(), 3);
+	assert.equal(await page.locator(".tool-log details summary").count(), 3);
 	await shot(page, "06-reopened");
 	return {
 		sessions: 2,
@@ -112,7 +113,8 @@ async function refuse({ page, root, events }) {
 		rev = await revision(page);
 	const snapshots = events.snapshots.length;
 	for (let n = 0; n < 2; n++) {
-		await button(page, "拒绝").first().click();
+		await trial(page, false);
+		await tab(page);
 		await cards(page, "rejected").nth(n).waitFor();
 	}
 	await page.locator(".agent-mark").waitFor({ state: "detached" });
@@ -137,7 +139,10 @@ async function batch(ctx) {
 	}
 	const proposed = cards(page, "proposed");
 	assert.equal(await proposed.count(), 2);
-	const after = await proposed.nth(1).locator(".new").textContent();
+	await button(proposed.nth(1), "原位试读").click();
+	const after = await page.locator(".original .trial .new").textContent();
+	await page.keyboard.press("Escape");
+	await tab(page);
 	await visible(page, 10);
 	const source = await manual(ctx, first, "排水泵运转引起的振动");
 	const rev = await revision(page);
@@ -180,13 +185,11 @@ async function references(ctx) {
 	);
 	assert.equal(sheet, "6");
 	await shot(page, "10-reference");
-	await button(page, "项目文件").click();
+	await page.keyboard.press("Escape");
 	await selectFile(page, chapter);
 	await tab(page);
 	await button(answer, "sections/study3.tex").click();
-	await page
-		.getByRole("heading", { name: "sections/study3.tex", exact: true })
-		.waitFor();
+	await page.locator('.original[data-path="sections/study3.tex"]').waitFor();
 	await checkImage(page, answer);
 	return sheet;
 }
@@ -201,7 +204,7 @@ async function checkImage(page, answer) {
 }
 async function prepareRestart(ctx) {
 	const { page } = ctx;
-	await button(page, "项目文件").click();
+	await page.keyboard.press("Escape");
 	await selectFile(page, chapter);
 	await tab(page);
 	await attach(ctx, first);
@@ -259,6 +262,7 @@ async function run(browser, root, result, restart) {
 	}
 }
 export async function agentAcceptance(browser) {
+	await mkdir("out/r/p5", { recursive: true });
 	const root = await mkdtemp("/tmp/leaf-p5-browser-");
 	const result = {
 		steps: {},
@@ -274,7 +278,7 @@ export async function agentAcceptance(browser) {
 		result.passed = true;
 	} finally {
 		await writeFile(
-			"out/p7/p5/acceptance.json",
+			"out/r/p5/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await rm(root, { recursive: true, force: true });

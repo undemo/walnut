@@ -8,7 +8,7 @@ export const button = (page, name) =>
 	page.getByRole("button", { name, exact: true });
 export const click = (page, name) => button(page, name).click();
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p7/p6/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/r/p6/${name}.png`, scale: "css" });
 export const text = (root, side) =>
 	readFile(join(root, side === "zh" ? ".leaf/zh" : "", path), "utf8");
 export const pane = (side) => (side === "zh" ? ".shadow" : ".original");
@@ -49,8 +49,10 @@ export async function updated(ctx, needle, side = "en") {
 	await wait(async () => (await text(ctx.root, side)).includes(needle));
 }
 export const openStudy = async (page) => {
-	await page.getByTitle(path, { exact: true }).click();
+	await page.locator(`[data-file="${path}"]`).click();
 	await line(page, "zh", "较弱").waitFor();
+	if (!(await page.locator(".bilingual").evaluate((e) => e.open)))
+		await page.locator(".bilingual>summary").click();
 };
 export function observe(page, ctx) {
 	page.on("pageerror", (err) => ctx.errors.push(err.message));

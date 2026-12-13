@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useStore } from "zustand";
-import { AgentPanel } from "./agent.tsx";
 import { BilingualPanel } from "./bilingual.tsx";
 import { drop } from "./file-actions.ts";
 import { FileTree } from "./files.tsx";
 import { HistoryPanel } from "./history.tsx";
 import type { HistoryView } from "./history-view.ts";
+import { Outline } from "./outline/Outline.tsx";
 import type { WorkspaceView } from "./store.ts";
 import "./history.css";
 
@@ -40,57 +40,62 @@ function Setup({ history }: { history: HistoryView }) {
 	);
 }
 
-function Tabs({
-	workspace,
-	selected,
-}: {
-	workspace: WorkspaceView;
-	selected: number;
-}) {
-	const { agent, history } = workspace;
+function Files({ workspace }: { workspace: WorkspaceView }) {
+	const key = `walnut.split.${workspace.mainFile}`;
+	const [ratio, resize] = useState(
+		() => Number(localStorage.getItem(key)) || 50,
+	);
 	return (
-		<div className="sidebar-tabs">
-			{["项目文件", "历史", "Agent"].map((label, i) => (
-				<button
-					key={label}
-					{...(i === 2 ? drop(workspace, { agent: true }) : {})}
-					type="button"
-					aria-pressed={selected === i}
-					onClick={() => {
-						agent.show(i === 2);
-						if (i !== 2) history.show(i === 1);
-					}}
-				>
-					{label}
-				</button>
-			))}
+		<div
+			className="split"
+			style={{
+				gridTemplateRows: `minmax(0,${ratio}fr) var(--dock-gap) minmax(0,${100 - ratio}fr)`,
+			}}
+		>
+			<div className="tree" {...drop(workspace, { dir: "" })}>
+				<BilingualPanel ui={workspace.bilingual} />
+				<FileTree workspace={workspace} />
+			</div>
+			<button
+				type="button"
+				className="divider"
+				aria-label="调整文件树高度"
+				onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+				onPointerMove={(e) => {
+					if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+					const bounds = e.currentTarget.parentElement?.getBoundingClientRect();
+					if (bounds)
+						resize(
+							Math.min(
+								85,
+								Math.max(18, (100 * (e.clientY - bounds.top)) / bounds.height),
+							),
+						);
+				}}
+				onLostPointerCapture={() => localStorage.setItem(key, String(ratio))}
+			/>
+			<Outline />
 		</div>
 	);
 }
 export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
-	const { history, agent } = workspace;
-	const chat = useStore(agent.state, (s) => s.active);
-	const { active, repository: repo, backgroundError } = useStore(history.state);
+	const { history } = workspace;
+	const { active, repository, backgroundError } = useStore(history.state);
 	return (
-		<nav
-			className={active ? "show-history" : chat ? "show-agent" : ""}
-			aria-label="项目侧栏"
-			{...(!chat && !active ? drop(workspace, { dir: "" }) : {})}
-		>
-			<Tabs workspace={workspace} selected={active ? 1 : chat ? 2 : 0} />
+		<nav aria-label="项目侧栏">
 			<Setup history={history} />
-			{!active && chat && <AgentPanel agent={agent} />}
-			{!active && !chat && <BilingualPanel ui={workspace.bilingual} />}
-			{!active && !chat && <FileTree workspace={workspace} />}
+			<div hidden={active} className="files">
+				<Files workspace={workspace} />
+			</div>
 			{active && backgroundError && <p role="alert">{backgroundError}</p>}
-			{active && !!repo?.oversized.length && (
+			{active && !!repository?.oversized.length && (
 				<p className="oversized">
 					超过 50 MiB，未纳入历史
 					<br />
-					{repo.oversized.join("、")}
+					{repository.oversized.join("、")}
 				</p>
 			)}
-			{active && repo?.state === "ready" && <HistoryPanel history={history} />}
+			{active && <HistoryPanel history={history} />}
 		</nav>
 	);
 }

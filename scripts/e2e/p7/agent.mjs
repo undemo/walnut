@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { frame } from "../p3/ui.mjs";
+import { tab } from "../p5/steps.mjs";
 import { button, click, line, wait } from "../p6/steps.mjs";
 import {
 	active,
@@ -36,7 +37,10 @@ async function proposal(ctx, path, dual, file) {
 	await card.waitFor();
 	await page.locator(".usage").nth(turns).waitFor();
 	assert.equal(await card.locator(".path").innerText(), file);
-	const edits = await card.locator("pre.new").allTextContents();
+	await click(card, "原位试读");
+	await page.locator(".original .trial").waitFor();
+	const edits = [await page.locator(".original .trial .new").textContent()];
+	if (dual) edits.push(await page.locator(".shadow .trial .new").textContent());
 	assert.equal(edits.length, dual ? 2 : 1);
 	for (const edit of edits)
 		assert.ok(
@@ -55,7 +59,8 @@ async function review(ctx, path, dual, accept) {
 	const file = dual ? windowPath : study;
 	const { card, before, edits } = await proposal(ctx, path, dual, file);
 	ctx.revision = (await frame(page)).revision + 1;
-	await click(card, accept ? "接受" : "拒绝");
+	await page.keyboard.press(accept ? "Control+Enter" : "Alt+Shift+Backspace");
+	await tab(page);
 	await card.waitFor({ state: "detached" });
 	if (!accept) {
 		await page.locator('[data-status="rejected"]').waitFor();
@@ -63,6 +68,7 @@ async function review(ctx, path, dual, accept) {
 		return;
 	}
 	await page.locator('[data-status="accepted"]').last().waitFor();
+	await page.keyboard.press("Escape");
 	await wait(async () => (await source(ctx, file)).includes(edits[0]));
 	if (dual)
 		await wait(async () =>
@@ -102,8 +108,7 @@ export async function single(ctx) {
 	await click(page, "移除文件 1");
 	await page.locator(".attachments blockquote").waitFor({ state: "detached" });
 	for (const accept of [false, true]) {
-		await click(page, "项目文件");
-		await tree(page, path).dragTo(button(page, "Agent"));
+		await tree(page, path).dragTo(page.locator(".agent"));
 		result.single = await review(ctx, path, false, accept);
 	}
 	await click(page, "历史");
@@ -124,10 +129,14 @@ async function lock(page, path) {
 	await active(page, path);
 	await line(page, "zh", "声").waitFor();
 	await line(page, "en", "The floor reflection").click();
+	if (!(await page.locator(".bilingual").evaluate((e) => e.open)))
+		await page.locator(".bilingual>summary").click();
 }
 async function move(ctx) {
 	const { page, result } = ctx;
-	await click(page, "双语");
+	await click(page, "文件");
+	await click(page, "布局预设");
+	await click(page, "双语四栏");
 	await click(page, "开始英译中");
 	await page
 		.locator('.init-progress[data-state="completed"]')
@@ -163,7 +172,7 @@ export async function dual(ctx) {
 	await tree(page, windowPath).click();
 	await active(page, windowPath);
 	await line(page, "zh", "声").waitFor();
-	await click(page, "Agent");
+	await tab(page);
 	const { path } = await drop(
 		ctx,
 		page.locator(".agent"),
@@ -171,7 +180,6 @@ export async function dual(ctx) {
 	);
 	result.dual = await review(ctx, path, true, true);
 
-	await click(page, "项目文件");
 	const before = await paired(ctx, renamed);
 	await menu(ctx, renamed, "删除");
 	await tree(page, renamed).waitFor({ state: "detached" });

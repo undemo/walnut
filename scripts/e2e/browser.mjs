@@ -51,20 +51,33 @@ function observePaint() {
 }
 export async function openClient(context, url, onPage, scale = 2) {
 	const page = await context.newPage();
+	await page.addInitScript(() => {
+		if (!localStorage.getItem("walnut.preferences"))
+			localStorage.setItem(
+				"walnut.preferences",
+				JSON.stringify({ follow: false }),
+			);
+	});
 	await onPage?.(page);
 	await page.addInitScript(observeBrowser);
 	await page.addInitScript(observePaint);
 	await page.goto(url.href);
 	await loaded(page);
 	await page.waitForFunction(
-		(dpi) => Math.abs(document.images[0].naturalWidth - 595.5 * dpi) < 2,
+		(dpi) =>
+			Math.abs(
+				document.querySelectorAll(".sheet img[data-page]")[0].naturalWidth -
+					595.5 * dpi,
+			) < 2,
 		scale,
 	);
 	return page;
 }
 export async function selectFile(page, path) {
-	await page.getByTitle(path, { exact: true }).click();
-	await page.getByRole("heading", { name: path, exact: true }).waitFor();
+	if (!(await page.locator(`[data-file="${path}"]`).isVisible()))
+		await page.getByRole("button", { name: "文件", exact: true }).click();
+	await page.locator(`[data-file="${path}"]`).click();
+	await page.locator(`.original[data-path="${path}"]`).waitFor();
 	await page.locator(".cm-content").focus();
 }
 export async function go(page, source, mark, needle) {
@@ -83,7 +96,11 @@ export async function setText(page, text) {
 	await page.keyboard.insertText(text);
 }
 export const hashes = (page) =>
-	page.evaluate(() => [...document.images].map((i) => i.dataset.hash));
+	page.evaluate(() =>
+		[...document.querySelectorAll(".sheet img[data-page]")].map(
+			(i) => i.dataset.hash,
+		),
+	);
 export const revision = (page) =>
 	page.evaluate(() => trace.frames.at(-1).revision);
 export async function settle(page, id) {

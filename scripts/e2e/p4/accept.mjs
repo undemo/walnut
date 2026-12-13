@@ -90,6 +90,7 @@ async function timeline(page, events) {
 	);
 	if (await first.evaluate((el) => el.open))
 		await first.locator("summary").click();
+	await page.locator(".new-version").click();
 	await page.getByLabel("里程碑名称").fill("二稿");
 	await page.getByRole("button", { name: "创建里程碑" }).click();
 	await page.getByText("里程碑 · 二稿", { exact: true }).waitFor();
@@ -134,7 +135,7 @@ async function browserContext(browser) {
 }
 
 export async function historyAcceptance(browser) {
-	await mkdir("out/p7/p4/review", { recursive: true });
+	await mkdir("out/r/p4/review", { recursive: true });
 	const root = await mkdtemp("/tmp/leaf-p4-browser-");
 	await cp("fixtures/zh-thesis", root, { recursive: true });
 	await writeFile(join(root, "old.txt"), "旧文件");
@@ -163,7 +164,7 @@ export async function historyAcceptance(browser) {
 		throw e;
 	} finally {
 		await writeFile(
-			"out/p7/p4/acceptance.json",
+			"out/r/p4/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await context.close();

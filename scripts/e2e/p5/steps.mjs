@@ -8,14 +8,21 @@ import {
 	waitUntil,
 } from "../browser.mjs";
 import { boxMode, drag, ready, region, selection } from "../p3/ui.mjs";
-import { button, checkFiles, expand, paragraph, text } from "../p4/steps.mjs";
+import {
+	button,
+	checkFiles,
+	expand,
+	paragraph,
+	sourceTab,
+	text,
+} from "../p4/steps.mjs";
 import { chapter } from "../session.mjs";
 
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p7/p5/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/r/p5/${name}.png`, scale: "css" });
 export const cards = (page, status) =>
 	page.locator(`.agent-patch[data-status="${status}"]`);
-export const tab = (page) => button(page, "Agent").click();
+export const tab = (page) => page.keyboard.press("Control+k");
 export const first = "排水泵启动的振动",
 	second = "按净变化的符号记";
 export async function send(page, message, wait = true) {
@@ -26,6 +33,7 @@ export async function send(page, message, wait = true) {
 	if (!wait) return;
 	await usage.nth(n).waitFor();
 	await button(page, "发送").waitFor();
+	await usage.nth(n).locator("summary").click();
 	return usage.nth(n).innerText();
 }
 function mark(quote) {
@@ -94,10 +102,11 @@ async function dragSource(page, events) {
 export async function create({ page, events, root }) {
 	await button(page, "历史").click();
 	await button(page, "更新规则").click();
+	await page.locator(".new-version").click();
 	await page.getByLabel("里程碑名称").fill("修改前");
 	await button(page, "创建里程碑").click();
 	await page.getByText("里程碑 · 修改前", { exact: true }).waitFor();
-	await button(page, "项目文件").click();
+	await button(page, "文件").click();
 	await selectFile(page, chapter);
 	await go(page, await text(root), "H22cA", "值得调整仪器");
 	const drag = await dragSource(page, events);
@@ -111,22 +120,21 @@ export async function create({ page, events, root }) {
 }
 
 async function boxSelection(page) {
+	await page.keyboard.press("Escape");
 	await ready(page);
 	await boxMode(page);
 	const target = region("zh-02");
 	await drag(page, { ...target, rect: { ...target.rect, x: 131, width: 378 } });
 
-	const quote = await page.locator(".inspector blockquote").innerText();
+	await button(page, "固定到 Agent").click();
+	await tab(page);
+	const quote = (await page.locator(".attachments blockquote").innerText())
+		.split("\n")
+		.at(-1);
 	assert.equal(
 		quote,
 		"为判断这点差异是否值得调整仪器，另从不含波峰的复测段估计慢变项。",
 	);
-	await page
-		.locator(".attachments blockquote")
-		.filter({ hasText: quote })
-		.waitFor();
-	await page.locator(".inspector blockquote").click({ button: "right" });
-	await button(page, "添加到 Agent").click();
 	await page
 		.locator(".attachments")
 		.getByText(/已固定/)
@@ -146,18 +154,21 @@ export async function box({ page, root, events }) {
 		(await page.locator(".agent-mark").allTextContents()).join(""),
 		quote,
 	);
-	assert.equal(await card.locator(".old").textContent(), quote);
+	await page.locator(".tool-log > summary").click();
+	await button(card, "原位试读").click();
+	const trial = page.locator(".original .trial");
+	await trial.waitFor();
+	assert.equal(await trial.locator(".old").textContent(), quote);
 	assert.equal(await text(root), source);
 	assert.equal(await revision(page), rev);
 	assert.ok(events.deltas > 1);
-	await page.locator(".agent summary").click();
 	await shot(page, "02-proposal");
 	return {
 		quote,
 		usage,
 		deltas: events.deltas,
 		rev,
-		after: await card.locator(".new").textContent(),
+		after: await trial.locator(".new").textContent(),
 	};
 }
 async function updated(page, rev, before) {
@@ -168,8 +179,7 @@ async function updated(page, rev, before) {
 export async function accept({ page, root, events }, { quote, after, rev }) {
 	const source = await text(root),
 		before = (await hashes(page))[9];
-	await button(page, "接受").click();
-	await cards(page, "accepted").waitFor();
+	await page.keyboard.press("Control+Enter");
 	await page.locator(".agent-mark").waitFor({ state: "detached" });
 	const changed = await updated(page, rev, before);
 	assert.equal(await text(root), replace(source, quote, after));
@@ -191,6 +201,8 @@ export async function accept({ page, root, events }, { quote, after, rev }) {
 	page.once("dialog", (d) => d.accept());
 	await action.click();
 	await page.locator(".restore-notice").waitFor();
+	await sourceTab(page);
+	await button(page, "文件").click();
 	const restored = await updated(page, rev + 1, changed);
 	assert.equal(restored, before);
 	assert.equal(await text(root), source);
@@ -215,7 +227,9 @@ export async function conflict(ctx) {
 	assert.equal(await page.locator(".attachments blockquote").count(), 0);
 	const expected = await manual(ctx, quote, "若将背景水位当成");
 	const rev = await revision(page);
-	await button(page, "接受").click();
+	await page.keyboard.press("Escape");
+	await tab(page);
+	await button(page, "尝试接受").click();
 	const card = cards(page, "conflicted");
 	await card.waitFor();
 	assert.equal(await text(root), expected);
@@ -230,12 +244,15 @@ export async function conflict(ctx) {
 }
 async function pinSource(ctx, quote) {
 	const { page } = ctx;
+	await page.keyboard.press("Escape");
+	await selection(page, quote);
 	const { x, y } = await page.evaluate(() => {
 		const rect = getSelection().getRangeAt(0).getBoundingClientRect();
 		return { x: rect.x + 4, y: rect.y + 5 };
 	});
 	await page.mouse.click(x, y, { button: "right" });
 	await button(page, "添加到 Agent").click();
+	await tab(page);
 	await page
 		.locator(".attachments")
 		.getByText(/已固定/)
@@ -251,13 +268,27 @@ export async function question(ctx) {
 	const { page } = ctx;
 	await button(page, "新建会话").click();
 	await page.locator(".exchange").first().waitFor({ state: "detached" });
+	await button(page, "移除选区 1").click();
+	assert.equal(await page.locator(".attachments blockquote").count(), 0);
 	const usage = await send(page, "第三章讲了什么");
 	await page.locator(".answer").filter({ hasText: "横向布点" }).waitFor();
 	assert.equal(await page.locator(".agent-patch").count(), 0);
-	const calls = page.locator(".agent summary");
+	await page.locator(".tool-log > summary").click();
+	const calls = page.locator(".tool-log details summary");
 	const history = await calls.allTextContents();
 	assert.deepEqual(history, ["outline · 完成", "read_blocks · 完成"]);
 	for (const item of await calls.all()) await item.click();
 	await shot(page, "05-answer");
 	return { usage, calls: history };
+}
+
+export async function trial(
+	page,
+	accept,
+	card = cards(page, "proposed").first(),
+) {
+	await button(card, "原位试读").click();
+	await page.locator(".original .trial").waitFor();
+	await page.keyboard.press(accept ? "Control+Enter" : "Alt+Shift+Backspace");
+	await page.locator(".trial").first().waitFor({ state: "hidden" });
 }

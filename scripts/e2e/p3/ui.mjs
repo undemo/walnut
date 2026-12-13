@@ -48,6 +48,12 @@ export async function session(browser, project, scale = 2, install) {
 		page.on("pageerror", (e) => errors.push(e.message));
 		await page.addInitScript(observeLocation);
 		const extra = await install?.(page);
+		await page.addInitScript(() =>
+			localStorage.setItem(
+				"walnut.preferences",
+				JSON.stringify({ follow: false }),
+			),
+		);
 		await page.goto((await server.ready).href);
 		await ready(page);
 		await decoded(page, scale);
@@ -97,9 +103,9 @@ export async function ready(page, min = 0) {
 	);
 }
 export async function shot(page, name) {
-	await mkdir("out/p7/p3/browser", { recursive: true });
+	await mkdir("out/r/p3/browser", { recursive: true });
 	await page.screenshot({
-		path: `out/p7/p3/browser/${name}.png`,
+		path: `out/r/p3/browser/${name}.png`,
 		scale: "css",
 	});
 }
@@ -143,12 +149,12 @@ export async function drag(page, r) {
 	await page.mouse.move(g.x + g.w, g.y + g.h, { steps: 2 });
 	await page.mouse.up();
 }
-export const notice = (p, msg) => p.getByText(msg, { exact: true }).waitFor();
+export const notice = (p, msg) =>
+	p.getByText(msg, { exact: true }).first().waitFor();
 export async function caret(page, path, line) {
 	await page.waitForFunction(
 		({ path, line }) =>
-			document.querySelector(".editor")?.parentElement.querySelector("h2")
-				?.textContent === path &&
+			document.querySelector(".original")?.dataset.path === path &&
 			Number(
 				document.querySelector(".cm-lineNumbers .cm-activeLineGutter")
 					?.textContent,
@@ -169,11 +175,23 @@ export async function flash(page, n) {
 			y: r.y,
 			width: r.width,
 			height: r.height,
+			pdfHeight:
+				(r.height *
+					el.parentElement.querySelector("img").getAttribute("height")) /
+				el.parentElement.getBoundingClientRect().height,
 			hash: el.parentElement.querySelector("img").dataset.hash,
 		};
 	});
 }
+export async function inspect(page) {
+	if (!(await page.locator("footer .drawer ol").isVisible()))
+		await page.getByText("调试", { exact: true }).click();
+	const title = page.getByText("定位", { exact: true });
+	if (!(await title.evaluate((el) => el.parentElement.open)))
+		await title.click();
+}
 export async function quotes(page, expected) {
+	await inspect(page);
 	await page.waitForFunction(
 		(exp) =>
 			JSON.stringify(
@@ -193,5 +211,6 @@ export async function quotes(page, expected) {
 	);
 }
 export async function selection(page, expected) {
+	await page.locator(".original .cm-content").focus();
 	await page.waitForFunction((s) => getSelection()?.toString() === s, expected);
 }

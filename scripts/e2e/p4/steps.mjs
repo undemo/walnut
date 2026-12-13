@@ -18,11 +18,24 @@ export const other = "sections/study5.tex";
 export const button = (page, name) =>
 	page.getByRole("button", { name, exact: true });
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p7/p4/${name}.png`, scale: "css" });
+	page.screenshot({ path: `out/r/p4/${name}.png`, scale: "css" });
 export const git = (root, ...args) =>
 	execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 export const text = (root, path = chapter) =>
 	readFile(join(root, path), "utf8");
+export async function sourceTab(page) {
+	await page.locator('[data-tab-panel-id="source"]').click();
+	const editor = page.locator(".original .cm-content");
+	await editor.waitFor();
+	await editor.focus();
+	await page.waitForFunction(() =>
+		document.activeElement?.matches(".original .cm-content"),
+	);
+}
+export async function diffTab(page) {
+	await page.locator('[data-tab-panel-id="diff"]').click();
+	await page.locator(".comparison").waitFor();
+}
 const entry = (page, id) => page.locator(`[data-entry="${id}"]`);
 export async function selectVersion(page, id) {
 	const item = entry(page, id);
@@ -32,7 +45,7 @@ export async function selectVersion(page, id) {
 	await item.click();
 }
 export const section = (page, path = chapter) =>
-	page.locator(`[data-path="${path}"]`);
+	page.locator(`.comparison [data-path="${path}"]`);
 export const paragraph = (page, mark) =>
 	section(page).locator("article").filter({ hasText: mark });
 
@@ -45,17 +58,14 @@ async function saveShortcut({ page, root, events }, shortcut) {
 	page.on("dialog", close);
 	const count = events.saves.length;
 	await page.keyboard.press(shortcut);
-	await page
-		.locator(".pane-title")
-		.getByText("已保存", { exact: true })
-		.waitFor();
+	await page.locator(".topbar").getByText("已保存", { exact: true }).waitFor();
 	assert.equal(events.saves[count], chapter);
 	if (shortcut === "Control+s") {
 		assert.ok((await text(root)).includes("仍值得调整仪器"));
 		await shot(page, "review/saved");
 	}
 	await page
-		.locator(".pane-title output")
+		.locator(".topbar output")
 		.waitFor({ state: "detached", timeout: 3500 });
 	page.off("dialog", close);
 	assert.deepEqual(dialogs, []);
@@ -92,6 +102,7 @@ export async function initialize(ctx) {
 	const ignore = await text(root, ".gitignore");
 	assert.ok(ignore.includes("/.leaf/cache/") && ignore.includes("*.aux"));
 	await shot(page, "01-enabled");
+	await page.locator(".new-version").click();
 	await page.getByLabel("里程碑名称").focus();
 	await saveShortcut(ctx, "Meta+s");
 	return {
@@ -131,10 +142,11 @@ export async function automatic({ page, root, source, events }) {
 	assert.equal(events.entries.length, 1);
 	assert.equal(git(root, "rev-list", "--count", "refs/leaf/snapshots"), "1");
 	assert.equal(await entry(page, id).getAttribute("aria-pressed"), "true");
-	await page.getByText("与所选版本相同").waitFor();
 	assert.equal(await entry(page, id).isVisible(), false);
 	await shot(page, "02-idle");
 	await selectVersion(page, id);
+	await page.getByText("与所选版本相同").waitFor();
+	await sourceTab(page);
 	assert.match(await entry(page, id).innerText(), /^自动保存 · \d{2}:\d{2}$/);
 	await page.locator(".automatic summary").click();
 	return { id, quiet, noBranch: true, count: events.entries.length };
@@ -155,13 +167,14 @@ export async function milestone({ page, root, source }) {
 		await page.locator("[data-entry]").first().getAttribute("data-source"),
 		"user",
 	);
+	await diffTab(page);
 	await page
 		.locator(".changes>summary")
 		.filter({ hasText: "里程碑 · 初稿" })
 		.waitFor();
 	await page.getByText("与所选版本相同").waitFor();
 	await shot(page, "03-milestone");
-	await page.locator(".cm-content").focus();
+	await sourceTab(page);
 	await go(page, await text(root), "H22cA", "保留方向未决");
 	await page.keyboard.insertText("暂时");
 	await page.locator(".automatic").nth(1).waitFor();
@@ -196,7 +209,7 @@ async function inspectFiles(page) {
 		.waitFor();
 	await page
 		.locator("nav")
-		.screenshot({ path: "out/p7/p4/review/list.png", scale: "css" });
+		.screenshot({ path: "out/r/p4/review/list.png", scale: "css" });
 	await expand(page);
 }
 export async function compare({ page, root, source, second }, id) {
@@ -228,12 +241,12 @@ export async function compare({ page, root, source, second }, id) {
 	assert.equal(await modified.locator(".new mark").innerText(), "暂时");
 	await modified.evaluate((el) => el.scrollIntoView({ block: "start" }));
 	await page
-		.locator("nav")
-		.screenshot({ path: "out/p7/p4/review/diff.png", scale: "css" });
+		.locator(".comparison")
+		.screenshot({ path: "out/r/p4/review/diff.png", scale: "css" });
 	await shot(page, "04-compare");
 	return {
 		paths: await page
-			.locator("[data-path]")
+			.locator(".comparison [data-path]")
 			.evaluateAll((els) => els.map((el) => el.dataset.path)),
 		changes: await section(page).locator("article strong").allTextContents(),
 		deletedUnavailable: true,

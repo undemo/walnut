@@ -47,7 +47,8 @@ export async function crash(page, parent, source) {
 	assert.equal(fallback.pages.length, 20);
 	assert.notEqual(fallback.pages[0].hash, before[0]);
 	await page.waitForFunction(
-		(h) => document.images[9].dataset.hash === h,
+		(h) =>
+			document.querySelectorAll(".sheet img[data-page]")[9].dataset.hash === h,
 		fallback.pages[9].hash,
 	);
 	await screenshot(page, "07-fallback");
@@ -80,8 +81,8 @@ async function secondTab(page, context, url, path) {
 		);
 		assert.deepEqual(await hashes(other), await hashes(page));
 		assert.equal(
-			await other.locator("footer button").count(),
-			await page.locator("footer button").count(),
+			await other.locator("footer details.error .drawer button").count(),
+			await page.locator("footer details.error .drawer button").count(),
 		);
 		await visible(other, 10);
 		await screenshot(other, "08-host-save");

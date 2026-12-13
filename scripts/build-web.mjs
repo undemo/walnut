@@ -8,6 +8,7 @@ await build({
 		rollupOptions: {
 			output: {
 				manualChunks: {
+					dockview: ["dockview-react"],
 					view: ["@codemirror/state", "@codemirror/view"],
 					editor: [
 						"codemirror",

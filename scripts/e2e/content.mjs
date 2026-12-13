@@ -67,18 +67,24 @@ function retained(frames, base, name) {
 }
 async function recover(page, { held, name, source, base, rev }) {
 	await page.waitForFunction(
-		(h) => [...document.images].every((img, i) => img.dataset.hash === h[i]),
+		(h) =>
+			[...document.querySelectorAll(".sheet img[data-page]")].every(
+				(img, i) => img.dataset.hash === h[i],
+			),
 		held,
 	);
 	await screenshot(page, `06-${name}`);
 	await setText(page, source);
 	await page
-		.locator("footer button.error")
+		.locator("footer details.error > summary")
 		.first()
 		.waitFor({ state: "detached" });
 	await settle(page, rev + 2);
 	await page.waitForFunction(
-		(h) => [...document.images].every((img, i) => img.dataset.hash === h[i]),
+		(h) =>
+			[...document.querySelectorAll(".sheet img[data-page]")].every(
+				(img, i) => img.dataset.hash === h[i],
+			),
 		base,
 	);
 }
@@ -93,7 +99,7 @@ export async function syntaxError(page, source, fragment, name) {
 	);
 	assert.notEqual(replacement, source);
 	await setText(page, `${replacement}\n${fragment}`);
-	await page.locator("footer button.error").first().waitFor();
+	await page.locator("footer details.error > summary").first().waitFor();
 	await settle(page, rev + 1);
 	const frames = await page.evaluate(
 		(id) => trace.frames.filter((f) => f.revision === id),
@@ -101,8 +107,12 @@ export async function syntaxError(page, source, fragment, name) {
 	);
 	const { held, first, published } = retained(frames, base, name);
 	assert.equal(
-		Number(await page.locator("footer h2 small").innerText()),
-		await page.locator("footer button.error").count(),
+		Number(
+			(await page.locator("footer details.error > summary").innerText()).match(
+				/\d+/,
+			)[0],
+		),
+		await page.locator("footer details.error .drawer button").count(),
 	);
 	await recover(page, { held, name, source, base, rev });
 	return {
@@ -148,7 +158,9 @@ async function pageHash(page, source, id, stage) {
 	);
 	const hash = (await frame.jsonValue()).pages[19].hash;
 	await page.waitForFunction(
-		(h) => document.images[19]?.dataset.hash === h,
+		(h) =>
+			document.querySelectorAll(".sheet img[data-page]")[19]?.dataset.hash ===
+			h,
 		hash,
 		{ polling: 5 },
 	);
@@ -193,18 +205,15 @@ export async function citations(page, source, network) {
 	const initial = await hashes(page),
 		from = network.images.length,
 		rev = await revision(page);
-	const unknown = await pageHash(
-		page,
-		citedText(source, citation),
-		rev + 1,
-		"live",
-	);
+	const cited = citedText(source, citation);
+	const unknown = await pageHash(page, cited, rev + 1, "live");
 	await screenshot(page, "04-cite-unknown");
 	const final = await settle(page, rev + 1),
 		numbered = final.pages[19].hash;
 	assert.notEqual(unknown, numbered);
 	await page.waitForFunction(
-		(h) => document.images[19].dataset.hash === h,
+		(h) =>
+			document.querySelectorAll(".sheet img[data-page]")[19].dataset.hash === h,
 		numbered,
 	);
 	await screenshot(page, "04-cite-number");

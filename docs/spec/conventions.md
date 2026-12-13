@@ -16,7 +16,7 @@
 - 宿主机入口是 `scripts/dev <命令>`，例如 `scripts/dev just test`。它启动或复用开发容器，项目目录挂载到容器内 `/workspace`。
 - 编译产物（`target/`、`node_modules/`、TeX 缓存）放在 Docker 命名卷中，不放在挂载目录里，避免 macOS 挂载的 IO 开销影响构建和基准。
 - 容器镜像固定基础镜像和工具版本，任何人从干净环境执行 `scripts/dev just setup` 都能得到相同环境。
-- 后续桌面打包（R 阶段）需要在 macOS 原生构建，届时再补充宿主机工具链说明。
+- 桌面打包另行排期，R 继续使用 Docker 开发容器。
 
 ## TypeScript
 
@@ -83,7 +83,7 @@ export const docHandlers = {
 - React 函数组件，状态用 zustand。store 是服务端状态的镜像，由协议通知驱动更新。
 - 组件不包含业务规则：不计算翻译时机、不换算坐标到行号、不决定快照。这些都在服务端。
 - 组件只通过 `rpc.call` 和 `rpc.on` 与后端交互，不直接拼 URL（页面图片地址由协议客户端提供的函数生成）。
-- 验证期样式用纯 CSS，不引入组件库，方便之后整体重构。
+- R 使用 dockview 管理面板布局，视觉样式使用纯 CSS 和语义变量。
 
 ## Rust
 

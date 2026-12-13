@@ -35,7 +35,8 @@ import {
 async function cancel(ctx) {
 	const { page, result } = ctx;
 	await click(page, "开始英译中");
-	await wait(() => ctx.progress?.accepted > 0);
+	// Wait for both initial batches to report before cancelling between batches.
+	await wait(() => ctx.progress?.accepted >= 5);
 	await click(page, "取消初始化");
 	await wait(() => ctx.progress?.state === "cancelled");
 	assert.ok(ctx.progress.accepted < 149);
@@ -56,10 +57,11 @@ async function resume(ctx) {
 	await shot(page, "01-initial");
 	result.scroll = await linked(page);
 	await click(page, "历史");
+	await page.locator(".new-version").click();
 	await page.getByLabel("里程碑名称").fill("初译");
 	await click(page, "创建里程碑");
 	await page.getByText("里程碑 · 初译", { exact: true }).waitFor();
-	await click(page, "项目文件");
+	await click(page, "文件");
 }
 async function word(ctx) {
 	ctx.step = 2;
@@ -122,7 +124,8 @@ async function run(browser, root, result, fn, step, offline = false) {
 	observe(page, ctx);
 	try {
 		await page.goto((await server.ready).href);
-		await click(page, "双语");
+		await click(page, "布局预设");
+		await click(page, "双语四栏");
 		await wait(() => ctx.frame?.stage === "converged");
 		await fn(ctx);
 		assert.deepEqual(ctx.errors, []);
@@ -158,7 +161,7 @@ async function sync(ctx) {
 	await structural(ctx);
 }
 export async function bilingualAcceptance(browser) {
-	await mkdir("out/p7/p6", { recursive: true });
+	await mkdir("out/r/p6", { recursive: true });
 	const root = await mkdtemp("/tmp/leaf-p6-browser-");
 	const result = { patches: {}, requests: [] };
 	try {
@@ -179,7 +182,7 @@ export async function bilingualAcceptance(browser) {
 		result.passed = true;
 	} finally {
 		await writeFile(
-			"out/p7/p6/acceptance.json",
+			"out/r/p6/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await rm(root, { recursive: true, force: true });

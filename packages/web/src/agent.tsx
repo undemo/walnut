@@ -77,7 +77,7 @@ function Input({
 				}}
 			/>
 			<div className="actions">
-				<small>{running ? "正在生成…" : "Shift + Enter 换行"}</small>
+				{running && <small>正在生成…</small>}
 				{running ? (
 					<button type="button" onClick={() => agent.stop()}>
 						停止
@@ -99,7 +99,7 @@ function Bulk({ agent }: Props) {
 	);
 	return (
 		<>
-			{count > 0 && (
+			{count > 1 && (
 				<button
 					type="button"
 					className="accept-all"

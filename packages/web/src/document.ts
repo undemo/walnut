@@ -7,7 +7,7 @@ import {
 import { StreamLanguage } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { ChangeSet, EditorState } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, lineNumbers } from "@codemirror/view";
 import {
 	type DocState,
 	type DocUpdates,
@@ -18,8 +18,29 @@ import {
 } from "@leaf/protocol";
 import { basicSetup } from "codemirror";
 import { flash, flashes, stripes } from "./bilingual-editor.ts";
+import { problems } from "./editor/errors.tsx";
+import { inline } from "./editor/Inline.tsx";
 import { mathPreview } from "./math.ts";
 import { patchMarks } from "./patch-marks.ts";
+
+const numberGutter = lineNumbers({
+	domEventHandlers: {
+		mousedown(view, line, event) {
+			if (
+				!(event instanceof MouseEvent) ||
+				event.button !== 0 ||
+				event.shiftKey ||
+				event.ctrlKey ||
+				event.metaKey ||
+				event.altKey
+			)
+				return false;
+			view.dispatch({ selection: { anchor: line.from } });
+			view.focus();
+			return true;
+		},
+	},
+});
 /** Keep pending changes alive when the user switches source files. */
 export class DocumentSession {
 	readonly view: EditorView;
@@ -32,6 +53,8 @@ export class DocumentSession {
 		private fault: (message: string) => void,
 		private visiblePage: () => number | undefined,
 		private changed: (edit: boolean) => void,
+		cursor: (offset: number) => void,
+		hover: import("@codemirror/state").Extension,
 	) {
 		this.view = new EditorView({
 			dispatchTransactions: (transactions, view) => {
@@ -43,7 +66,11 @@ export class DocumentSession {
 			state: EditorState.create({
 				doc: state.text,
 				extensions: [
+					numberGutter,
 					basicSetup,
+					hover,
+					inline,
+					problems.field,
 					patchMarks.field,
 					stripes.field,
 					flashes.field,
@@ -54,14 +81,19 @@ export class DocumentSession {
 						startVersion: state.version,
 						clientID: crypto.randomUUID(),
 					}),
-					EditorView.updateListener.of((change) => {
-						if (!change.docChanged) return;
-						for (const mark of this.dropCursors)
-							mark.pos = change.changes.mapPos(mark.pos, 1);
-						this.changed(true);
-					}),
+					this.track(cursor),
 				],
 			}),
+		});
+	}
+	private track(cursor: (offset: number) => void) {
+		return EditorView.updateListener.of((change) => {
+			if (change.selectionSet || change.docChanged)
+				cursor(change.state.selection.main.head);
+			if (!change.docChanged) return;
+			for (const mark of this.dropCursors)
+				mark.pos = change.changes.mapPos(mark.pos, 1);
+			this.changed(true);
 		});
 	}
 	receive(event: DocUpdates) {

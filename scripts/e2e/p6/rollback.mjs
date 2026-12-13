@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { sourceTab } from "../p4/steps.mjs";
 import {
 	button,
 	click,
@@ -42,7 +43,7 @@ export async function restore(ctx, old) {
 	assert.deepEqual(await baseline(root), edited);
 	await wait(() => ctx.status.entries.some((e) => e.status === "pinned"));
 	await shot(page, "08-undo");
-	const file = page.locator(`[data-path="${path}"]`);
+	const file = page.locator(`.comparison [data-path="${path}"]`);
 	await file.locator("summary").click();
 	await click(file, "回滚文件");
 	await button(page, "撤销").waitFor();
@@ -58,7 +59,8 @@ export async function restore(ctx, old) {
 	await page.getByText("已撤销", { exact: true }).waitFor();
 	await click(page, "回滚项目");
 	await wait(async () => (await text(root, "zh")) === old.zh);
-	await click(page, "项目文件");
+	await sourceTab(page);
+	await click(page, "文件");
 }
 export { baseline };
 export async function unavailable(ctx) {

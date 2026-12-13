@@ -1,0 +1,261 @@
+.dock {
+	padding: 4px var(--dock-pad) 6px;
+	min-height: 0;
+	min-width: 0;
+}
+.walnut {
+	--dv-group-view-background-color: var(--bg-card);
+	--dv-tabs-and-actions-container-background-color: var(--bg-card-head);
+	--dv-tabs-and-actions-container-height: 36px;
+	--dv-tabs-and-actions-container-font-size: calc(var(--ui-fs) - 0.5px);
+	--dv-tab-font-size: calc(var(--ui-fs) - 0.5px);
+	--dv-tab-margin: 4px 2px;
+	--dv-tab-border-radius: 7px;
+	--dv-tab-divider-color: transparent;
+	--dv-activegroup-visiblepanel-tab-background-color: var(--bg-card);
+	--dv-inactivegroup-visiblepanel-tab-background-color: var(--bg-card);
+	--dv-activegroup-hiddenpanel-tab-background-color: transparent;
+	--dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+	--dv-activegroup-visiblepanel-tab-color: var(--ink-1);
+	--dv-inactivegroup-visiblepanel-tab-color: var(--ink-1);
+	--dv-inactivegroup-hiddenpanel-tab-color: var(--ink-3);
+	--dv-activegroup-hiddenpanel-tab-color: var(--ink-2);
+	--dv-sash-color: transparent;
+	--dv-separator-border: transparent;
+	--dv-drag-over-background-color: rgba(var(--accent-rgb), 0.16);
+	--dv-drag-over-border: 2px dashed var(--accent);
+	--dv-drag-over-border-color: var(--accent);
+	--dv-icon-hover-background-color: var(--bg-hover);
+}
+.walnut .dv-groupview {
+	border: 1px solid var(--seam-ring);
+	border-radius: var(--r-card);
+	overflow: hidden;
+}
+.walnut .dv-tabs-and-actions-container {
+	padding-inline: 7px;
+	border-bottom: 1px solid var(--seam-bar);
+	color: var(--ink-2);
+}
+.walnut .dv-groupview:has(nav) .dv-content-container {
+	background: var(--bg-sidebar-in);
+}
+
+.walnut .dv-tab {
+	cursor: grab;
+}
+.tab,
+.side-tabs,
+.window-actions,
+.panel-tools {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.tab {
+	padding: 3px 10px 3px 4px;
+	white-space: nowrap;
+}
+.tab button,
+.window-actions button {
+	padding: 2px 5px;
+}
+.window-actions,
+.grab {
+	opacity: 0;
+	transition: opacity 0.14s;
+}
+.dv-tabs-and-actions-container:is(:hover, :focus-within)
+	:is(.window-actions, .grab) {
+	opacity: 1;
+}
+.grab {
+	color: var(--ink-3);
+}
+.window-actions {
+	color: var(--ink-2);
+}
+.side-tabs button {
+	padding: 3px 10px;
+}
+
+.walnut .dv-render-overlay {
+	border-radius: 0 0 var(--r-card) var(--r-card);
+	overflow: hidden;
+}
+.walnut .dv-view:has(> .dv-groupview) {
+	box-shadow: var(--seam-shadow);
+	border-radius: var(--r-card);
+}
+.walnut .dv-tab.dv-active-tab {
+	border-radius: 7px;
+}
+
+.walnut .dv-react-part:has(> .tab, > .side-tabs, > .panel-tools) {
+	display: flex;
+	align-items: center;
+}
+.walnut .dv-sash.dv-enabled:after {
+	position: absolute;
+	content: "";
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	width: 3px;
+	height: 36px;
+	background: var(--seam-ring);
+	border-radius: 3px;
+	transition:
+		height 0.14s,
+		width 0.14s;
+}
+.walnut .dv-vertical > .dv-sash-container > .dv-enabled:after {
+	height: 3px;
+	width: 44px;
+}
+.walnut .dv-sash.dv-enabled:hover:after {
+	background: var(--accent);
+	height: 64px;
+}
+.walnut .dv-vertical > .dv-sash-container > .dv-enabled:hover:after {
+	width: 76px;
+	height: 3px;
+}
+.walnut .dv-split-view-container .dv-sash-container .dv-sash.dv-enabled:hover {
+	background: transparent;
+}
+.walnut .dv-drop-target-anchor {
+	border: 2px dashed var(--accent);
+	border-radius: var(--r-card);
+}
+.walnut .dv-resize-container {
+	--dv-floating-border: none;
+	--dv-floating-box-shadow: 0 0 0 1px var(--seam-ring), var(--float-shadow);
+	--dv-floating-titlebar-background-color: var(--bg-card-head);
+	background: transparent;
+	border-radius: var(--r-card);
+}
+.walnut .dv-floating-titlebar {
+	border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.walnut .dv-resize-container > .dv-grid-view {
+	border-radius: 0 0 var(--r-card) var(--r-card);
+	overflow: clip;
+}
+.walnut .dv-resize-container .dv-view:has(> .dv-groupview),
+.walnut .dv-resize-container .dv-groupview {
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+.window-actions button {
+	display: grid;
+	place-items: center;
+}
+
+.walnut .dv-groupview .dv-content-container.dv-drop-target::after,
+.walnut .dv-drop-target-dropzone::after {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+	z-index: 12;
+	text-align: center;
+	border-radius: 12px;
+	white-space: pre;
+	box-shadow: var(--float-shadow);
+	background: var(--bg-card);
+	color: var(--accent);
+}
+.walnut .dv-groupview .dv-content-container.dv-drop-target::after {
+	content: "←  ◇  →";
+	width: 94px;
+	font: 21px / 1.4 var(--font-ui);
+	padding: 34px 3px;
+	border: 1px solid var(--seam-ring);
+}
+.walnut .dv-groupview .dv-content-container.dv-drop-target::before {
+	content: "↑ ↓";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	color: var(--accent);
+	font: 21px / 58px var(--font-ui);
+	text-align: center;
+	width: 24px;
+	pointer-events: none;
+	z-index: 13;
+}
+.walnut .dv-drop-target-dropzone:has(.dv-drop-target-center) {
+	--drop-label: "合并标签";
+}
+.walnut .dv-drop-target-dropzone:has(.dv-drop-target-left) {
+	--drop-label: "向左拆分";
+}
+.walnut .dv-drop-target-dropzone:has(.dv-drop-target-right) {
+	--drop-label: "向右拆分";
+}
+.walnut .dv-drop-target-dropzone:has(.dv-drop-target-top) {
+	--drop-label: "向上拆分";
+}
+.walnut .dv-drop-target-dropzone:has(.dv-drop-target-bottom) {
+	--drop-label: "向下拆分";
+}
+.walnut .dv-drop-target-dropzone::after {
+	content: var(--drop-label);
+	margin-top: 78px;
+	padding: 4px 12px;
+	background: var(--accent);
+	color: var(--bg-card);
+	font-size: 0.88em;
+}
+.walnut .dv-groupview .dv-tabs-container > .dv-tab.dv-active-tab {
+	color: var(--accent);
+}
+.walnut
+	.dv-groupview
+	.dv-tabs-container
+	> .dv-tab.dv-active-tab:has(.side-tabs) {
+	background: transparent;
+}
+.tab {
+	color: var(--ink-2);
+}
+.dv-active-tab .tab {
+	color: var(--accent);
+}
+.walnut .dv-grid-view.dv-dockview {
+	background: transparent;
+}
+.walnut
+	.dv-split-view-container:has(
+		> .dv-view-container > .dv-view > .dv-groupview
+	):not(.dv-resize-container *) {
+	border-radius: var(--r-card);
+	background: var(--bg-canvas);
+}
+
+.dv-tabs-and-actions-container:has(.pdf-tools) {
+	container-type: inline-size;
+}
+@container (max-width: 455px) {
+	.panel-tools .pdf-tools {
+		font-size: 0.86em;
+		gap: 2px;
+	}
+	.pdf-tools button {
+		padding-inline: 4px;
+	}
+	.panel-tools .window-actions:not(:focus-within) {
+		max-width: 0;
+		overflow: hidden;
+	}
+	.dv-tabs-and-actions-container:hover .panel-tools .window-actions {
+		max-width: 80px;
+	}
+	.panel-tools .pdf-tools .trial-info {
+		font-size: 0.86em;
+	}
+}

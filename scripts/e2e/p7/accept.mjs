@@ -76,7 +76,7 @@ async function run(browser, result, action) {
 	}
 }
 export async function assetAcceptance(browser) {
-	await mkdir("out/p7", { recursive: true });
+	await mkdir("out/r/p7", { recursive: true });
 	const result = { uploads: [], restores: [], views: {}, errors: [] };
 	try {
 		await run(browser, result, single);
@@ -84,7 +84,10 @@ export async function assetAcceptance(browser) {
 		await run(browser, result, files);
 		result.passed = true;
 	} finally {
-		await writeFile("out/p7/acceptance.json", JSON.stringify(result, null, 2));
+		await writeFile(
+			"out/r/p7/acceptance.json",
+			JSON.stringify(result, null, 2),
+		);
 	}
 }
 if (import.meta.main) {

@@ -24,20 +24,18 @@ class MathWidget extends WidgetType {
 		return el;
 	}
 }
+export function formulaHtml({ tex, display }: Formula) {
+	const body =
+		display && tex.includes("\\label") ? `\\def\\label#1{}${tex}` : tex;
+	return katex.renderToString(body, {
+		displayMode: display,
+		throwOnError: true,
+		trust: false,
+	});
+}
 function render(formula: Formula) {
 	try {
-		const { tex, display } = formula;
-		const body =
-			display && tex.includes("\\label") ? `\\def\\label#1{}${tex}` : tex;
-		return Decoration.replace({
-			widget: new MathWidget(
-				katex.renderToString(body, {
-					displayMode: display,
-					throwOnError: true,
-					trust: false,
-				}),
-			),
-		});
+		return Decoration.replace({ widget: new MathWidget(formulaHtml(formula)) });
 	} catch {
 		return null;
 	}

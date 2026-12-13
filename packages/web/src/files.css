@@ -1,31 +1,108 @@
-.file-actions,
-.transfers output {
+nav,
+.files,
+.split {
+	height: 100%;
+	min-height: 0;
+}
+nav {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	padding: 6px;
+	flex-direction: column;
+	color: var(--ink-2);
+	background: var(--bg-sidebar-in);
+	font-size: calc(var(--ui-fs) - 0.5px);
+}
+.split {
+	display: grid;
+}
+.tree,
+.outline {
+	overflow: auto;
+	padding: 5px 8px;
+}
+.subhead {
+	display: flex;
+	align-items: center;
+	min-height: 32px;
+	padding: 2px 6px;
+	color: var(--ink-3);
+	font-size: 0.91em;
+}
+.file-actions span {
+	margin-right: auto;
 }
 .file-actions button {
-	width: auto;
-	padding: 4px;
-	font-size: 13px;
+	padding: 2px 6px;
+	font-size: 1.12em;
+	opacity: 0.58;
 }
-nav summary {
-	overflow-wrap: anywhere;
+.file-actions:hover button {
+	opacity: 1;
 }
-nav dialog {
-	max-width: 90vw;
-	border: 1px solid #bacdc0;
-	padding: 8px;
-	border-radius: 6px;
+[data-file],
+.outline-row button {
+	display: block;
+	text-align: left;
+	width: 100%;
+	padding: 4px 9px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border-radius: 7px;
 }
-nav dialog img {
+summary[data-file] {
+	display: list-item;
+}
+summary[data-file]:hover {
+	background: var(--bg-hover);
+}
+summary[data-file] {
+	color: var(--ink-3);
+	font-size: 0.92em;
+}
+.tree details:has(> [data-file]) {
+	margin-left: 4px;
+}
+.tree details > [data-file]:not(summary) {
+	padding-left: 30px;
+}
+.divider {
+	padding: 0;
+	cursor: row-resize;
+	border-radius: 0;
+	background: linear-gradient(
+		transparent 42%,
+		var(--seam-ring) 42% 58%,
+		transparent 58%
+	);
+	touch-action: none;
+}
+.divider::after {
+	content: "";
+	display: block;
+	width: 40px;
+	height: 3px;
+	border-radius: 3px;
+	background: var(--seam-ring);
+	margin: auto;
+	transition: width 0.15s;
+}
+.divider:hover::after {
+	background: var(--accent);
+	width: 72px;
+}
+.outline-row {
+	display: flex;
+	align-items: center;
+}
+.outline-row > :first-child {
+	padding: 0;
+	flex: none;
+	width: 14px;
+}
+.tree dialog img {
 	display: block;
 	max-width: 80vw;
 	max-height: 75vh;
-}
-nav dialog::backdrop {
-	background: #11271d66;
 }
 .transfers {
 	position: fixed;
@@ -35,21 +112,19 @@ nav dialog::backdrop {
 	z-index: 60;
 }
 .transfers output {
-	background: white;
-	border: 1px solid #bacdc0;
-	align-items: center;
-	overflow-wrap: anywhere;
+	background: var(--bg-card);
+	border: 1px solid var(--seam-ring);
+	box-shadow: var(--float-shadow);
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 12px;
 	max-width: 320px;
+	overflow-wrap: anywhere;
 }
 .pin-selection button {
 	display: block;
-	width: 100%;
-	border: 0;
-	background: white;
-	color: inherit;
 	text-align: left;
-	padding: 6px;
-}
-.pin-selection button:hover {
-	background: #dce8de;
+	width: 100%;
 }

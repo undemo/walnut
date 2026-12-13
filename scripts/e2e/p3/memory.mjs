@@ -50,7 +50,7 @@ try {
 	const peak = samples.reduce((a, b) => (a.totalKiB > b.totalKiB ? a : b));
 	const commands = Array.from(new Set(samples.flatMap((s) => s.commands)));
 	await writeFile(
-		`out/p3/stage2/density-ready-${profile}.json`,
+		`out/r/p3/stage2/density-ready-${profile}.json`,
 		JSON.stringify(
 			{
 				commands,

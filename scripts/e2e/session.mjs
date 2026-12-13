@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { frame } from "../../packages/protocol/src/index.ts";
 
-export const output = "out/p7/p2";
+export const output = "out/r/p2";
 export const chapter = "sections/study4.tex";
 export const desktop = { width: 1500, height: 960 };
 
@@ -81,15 +81,15 @@ export function screenshot(page, name) {
 export function loaded(page) {
 	return page.waitForFunction(
 		() =>
-			document.images.length === 20 &&
-			[...document.images].every(
+			document.querySelectorAll(".sheet img[data-page]").length === 20 &&
+			[...document.querySelectorAll(".sheet img[data-page]")].every(
 				(image) => image.complete && image.naturalWidth > 0,
 			),
 	);
 }
 export async function openChapter(page) {
-	await page.getByTitle(chapter, { exact: true }).click();
-	await page.getByRole("heading", { name: chapter, exact: true }).waitFor();
+	await page.locator(`[data-file="${chapter}"]`).click();
+	await page.locator(`.original[data-path="${chapter}"]`).waitFor();
 }
 
 function upgradeStatus(address, origin) {

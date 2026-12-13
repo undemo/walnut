@@ -1,10 +1,19 @@
-import type { AgentEvent, Patch, Run, Usage } from "@leaf/protocol";
+import type {
+	AgentEvent,
+	Patch,
+	PatchView,
+	Question,
+	Run,
+	Usage,
+} from "@leaf/protocol";
 import { memo, useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { ProjectContext } from "./agent-links.tsx";
 import type { AgentView } from "./agent-view.ts";
+import { readProposal } from "./editor/Trial.tsx";
 import { TextDiff } from "./history-diff.tsx";
 import { Markdown } from "./markdown.tsx";
+import { useStudio } from "./shell/workspace.ts";
 
 type Props = { agent: AgentView };
 const status = {
@@ -19,49 +28,43 @@ const reasons = {
 	overlap: "与已接受的修改重叠",
 };
 
-function Controls({ agent, id }: Props & { id: Patch["id"] }) {
+function Controls({ agent, item }: Props & { item: PatchView }) {
+	const studio = useStudio();
 	const busy = useStore(agent.state, (s) => s.busy);
-	return (
-		<div className="actions">
+	if (item.location)
+		return (
 			<button
 				type="button"
 				disabled={busy}
-				onClick={() => agent.review("reject", id)}
+				className="primary"
+				onClick={() => void readProposal(studio, item).catch(agent.ws.fault)}
+			>
+				原位试读
+			</button>
+		);
+	return (
+		<>
+			<button
+				type="button"
+				disabled={busy}
+				onClick={() => agent.review("reject", item.patch.id)}
 			>
 				拒绝
 			</button>
 			<button
 				type="button"
 				disabled={busy}
-				className="primary"
-				onClick={() => agent.review("accept", id)}
+				onClick={() => agent.review("accept", item.patch.id)}
 			>
-				接受
+				尝试接受
 			</button>
-		</div>
+		</>
 	);
 }
-
-function PatchCard({ agent, id }: Props & { id: Patch["id"] }) {
-	const patch = useStore(
-		agent.state,
-		(s) => s.items.find((i) => i.patch.id === id)?.patch,
-	);
-
-	if (!patch) return null;
+function Change({ patch }: { patch: Patch }) {
 	return (
-		<article className="agent-patch" data-status={patch.status}>
-			<div className="actions">
-				<button
-					type="button"
-					className="path"
-					onClick={() => agent.reveal(patch)}
-					title="定位到源码"
-				>
-					{patch.anchor.path}
-				</button>
-				<strong>{status[patch.status]}</strong>
-			</div>
+		<details>
+			<summary>修改对照</summary>
 			<TextDiff
 				labels={["原文", "建议"]}
 				before={patch.before}
@@ -74,21 +77,53 @@ function PatchCard({ agent, id }: Props & { id: Patch["id"] }) {
 					after={patch.zh.after}
 				/>
 			)}
+		</details>
+	);
+}
+function PatchCard({ agent, id }: Props & { id: Patch["id"] }) {
+	const item = useStore(agent.state, (s) =>
+		s.items.find((i) => i.patch.id === id),
+	);
+
+	if (!item) return null;
+	const { patch } = item;
+	return (
+		<article className="agent-patch" data-status={patch.status}>
+			<div className="actions">
+				<button
+					type="button"
+					className="path"
+					onClick={() => agent.reveal(patch)}
+					title="定位到源码"
+				>
+					{patch.anchor.path}
+				</button>
+				{patch.status === "proposed" ? (
+					<Controls agent={agent} item={item} />
+				) : (
+					<strong>{status[patch.status]}</strong>
+				)}
+			</div>
+			{(!item.location || patch.status !== "proposed") && (
+				<Change patch={patch} />
+			)}
 			{patch.rationale && <small>{patch.rationale}</small>}
 			{patch.status === "conflicted" && (
 				<small>{reasons[patch.reason]}，未写入。请重新选择后提问。</small>
 			)}
-			{patch.status === "proposed" && <Controls agent={agent} id={id} />}
 		</article>
 	);
 }
 
 function Tokens({ usage: u }: { usage: Usage }) {
 	return (
-		<small className="usage">
-			请求 {u.requests} 次 · 输入 {u.input} · 输出 {u.output} · 缓存命中{" "}
-			{u.cacheRead} · 缓存写入 {u.cacheWrite}
-		</small>
+		<details className="usage">
+			<summary>用量</summary>
+			<small>
+				请求 {u.requests} 次 · 输入 {u.input} · 输出 {u.output} · 缓存命中{" "}
+				{u.cacheRead} · 缓存写入 {u.cacheWrite}
+			</small>
+		</details>
 	);
 }
 function Call({
@@ -117,6 +152,21 @@ function Call({
 		</details>
 	);
 }
+function Prompt({ question }: { question: Question }) {
+	return (
+		<div className="question">
+			{question.files?.map((f) => (
+				<blockquote key={f.path}>{f.path}</blockquote>
+			))}
+			{question.anchors.map((a, i) => (
+				<blockquote key={`${a.blockId}-${i}`}>
+					{a.zh?.quote || a.quote || a.path}
+				</blockquote>
+			))}
+			{question.text}
+		</div>
+	);
+}
 function Message({
 	agent,
 	event: e,
@@ -124,23 +174,19 @@ function Message({
 }: Props & { event: AgentEvent; run: Run }) {
 	switch (e.type) {
 		case "start":
-			return (
-				<div className="question">
-					{e.question.files?.map((f) => (
-						<blockquote key={f.path}>{f.path}</blockquote>
-					))}
-					{e.question.anchors.map((a, i) => (
-						<blockquote key={`${a.blockId}-${i}`}>
-							{a.zh?.quote || a.quote || a.path}
-						</blockquote>
-					))}
-					{e.question.text}
-				</div>
-			);
+			return <Prompt question={e.question} />;
 		case "text":
 			return <Markdown source={e.delta} />;
 		case "tool-start": {
-			return <Call e={e} run={run} />;
+			const calls = run.events.filter((c) => c.type === "tool-start");
+			return calls[0] === e ? (
+				<details className="tool-log">
+					<summary>工具调用 · {calls.length}</summary>
+					{calls.map((c) => (
+						<Call key={c.callId} e={c} run={run} />
+					))}
+				</details>
+			) : null;
 		}
 		case "tool-end":
 			return null;
@@ -175,15 +221,6 @@ const Exchange = memo(function Exchange({ agent, run }: Props & { run: Run }) {
 	);
 });
 
-function Hint({ loading }: { loading: boolean }) {
-	return (
-		<small>
-			{loading
-				? "正在读取会话…"
-				: "可直接提问，也可以从源码或 PDF 发送选区。所有改动需你确认。"}
-		</small>
-	);
-}
 function useTranscript(runs: Run[], items: number, loading: boolean) {
 	const log = useRef<HTMLDivElement>(null);
 	const follow = useRef(true);
@@ -217,7 +254,7 @@ export function Conversation({ agent }: Props) {
 				follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
 			}}
 		>
-			{!runs.length && <Hint loading={loading} />}
+			{loading && <small>正在读取会话…</small>}
 			{runs.map((run) => (
 				<Exchange key={run.runId} run={run} agent={agent} />
 			))}

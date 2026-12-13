@@ -1,0 +1,234 @@
+dialog {
+	padding: 0;
+	overflow: hidden;
+	max-width: 92vw;
+}
+dialog::backdrop {
+	background: rgba(18, 35, 54, 0.19);
+	backdrop-filter: blur(4px);
+}
+.settings-body {
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr);
+	height: min(660px, 84vh);
+	width: min(900px, 90vw);
+}
+.settings h2 {
+	padding: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 55px;
+}
+.sections {
+	background: var(--bg-sidebar-in);
+	border-right: 1px solid var(--seam-bar);
+	padding: 6px;
+	overflow: auto;
+}
+.sections button,
+.results button {
+	display: flex;
+	text-align: left;
+	justify-content: space-between;
+	width: 100%;
+	padding: 9px 15px;
+}
+.settings-main {
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.settings-main h2 {
+	border-bottom: 1px solid var(--seam-bar);
+}
+.settings-content {
+	overflow: auto;
+	padding: 18px;
+	display: grid;
+	gap: 12px;
+}
+.setting {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: space-between;
+	background: var(--bg-sidebar-in);
+	border: 1px solid var(--seam-bar);
+	padding: 13px;
+	border-radius: 10px;
+	flex-wrap: wrap;
+}
+.setting input[type="range"] {
+	flex: 1;
+	margin-left: 14px;
+}
+.setting input[type="color"] {
+	vertical-align: middle;
+}
+.setting output {
+	min-width: 54px;
+	color: var(--accent);
+}
+.setting kbd {
+	background: var(--bg-card);
+	color: var(--ink-2);
+	padding: 4px 8px;
+	border-radius: 6px;
+}
+.swatches {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 10px;
+}
+.swatches button {
+	display: grid;
+	gap: 10px;
+	padding: 10px;
+	border: 1px solid var(--seam-ring);
+}
+.swatches button[aria-pressed="true"] {
+	border-color: var(--accent);
+}
+.swatches {
+	width: 100%;
+	gap: 8px;
+}
+.swatches button {
+	font-size: 0.88em;
+	text-align: left;
+	background: var(--bg-card);
+	padding: 6px;
+	gap: 4px;
+	position: relative;
+}
+.swatch:after {
+	content: "";
+	position: absolute;
+	bottom: 10px;
+	right: 7px;
+	background: var(--accent);
+	height: 7px;
+	width: 7px;
+	border-radius: 50%;
+}
+.swatch {
+	display: grid;
+	grid-template-columns: 1fr 1.25fr 1fr;
+	gap: 3px;
+	padding: 5px;
+	height: 44px;
+	background: var(--bg-canvas);
+	border-radius: 6px;
+}
+.swatch i {
+	background: var(--bg-sidebar-in);
+	border-radius: 3px;
+}
+.swatch i:nth-child(2) {
+	background: var(--bg-card);
+}
+.setting small {
+	display: block;
+	margin-top: 3px;
+}
+.setting input[type="range"] {
+	min-width: 30px;
+	max-width: 140px;
+}
+.sections button,
+.segments button {
+	border-radius: 20px;
+}
+.sections button[aria-current="true"],
+.segments button[aria-pressed="true"] {
+	background: var(--accent);
+	color: var(--bg-card);
+}
+.segments {
+	background: var(--bg-card);
+	border: 1px solid var(--seam-bar);
+	padding: 3px;
+	border-radius: 24px;
+	font-size: 0.92em;
+}
+.font-preview {
+	display: grid;
+	gap: 10px;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.glass {
+	background: var(--bg-sidebar-in);
+	border-radius: 10px;
+	border: 1px solid var(--seam-bar);
+}
+.glass .setting {
+	border: none;
+	padding-block: 8px;
+}
+.glass-demo {
+	overflow: hidden;
+	white-space: nowrap;
+	position: relative;
+	margin: 0 12px 10px;
+	padding: 5px 10px;
+	border-radius: 9px;
+	background: var(--bg-card);
+	color: var(--tok-cmd);
+	font: var(--ed-fs) / 1.55 var(--font-mono);
+}
+.glass-demo div {
+	position: absolute;
+	inset: 2px 8px 2px 35%;
+	border: 1px solid var(--seam-ring);
+	display: flex;
+	align-items: center;
+	padding: 9px;
+	border-radius: 10px;
+	box-shadow: var(--seam-shadow);
+	color: var(--ink-1);
+}
+.palette {
+	width: min(550px, 82vw);
+	margin-top: 16vh;
+}
+.palette input {
+	border: none;
+	border-bottom: 1px solid var(--seam-bar);
+	width: 100%;
+	padding: 16px;
+	font-size: 1.06em;
+}
+.palette input:focus {
+	outline: none;
+}
+.results {
+	max-height: 48vh;
+	padding: 7px;
+	overflow: auto;
+}
+.setting input[type="checkbox"] {
+	appearance: none;
+	display: flex;
+	align-items: center;
+	padding: 3px;
+	width: 36px;
+	height: 20px;
+	border-radius: 20px;
+	background: color-mix(in srgb, var(--ink-3) 45%, transparent);
+	cursor: pointer;
+}
+.setting input[type="checkbox"]:checked {
+	background: var(--accent);
+}
+.setting input[type="checkbox"]::before {
+	content: "";
+	width: 14px;
+	height: 14px;
+	background: white;
+	border-radius: 50%;
+	transition: transform 0.15s;
+}
+.setting input[type="checkbox"]:checked::before {
+	transform: translateX(14px);
+}

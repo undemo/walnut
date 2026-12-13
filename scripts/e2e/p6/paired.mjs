@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout as pause } from "node:timers/promises";
+import { tab, trial } from "../p5/steps.mjs";
 import {
 	click,
 	edit,
@@ -16,19 +17,19 @@ export async function diagnostics(ctx) {
 	const { page, frame } = ctx;
 	const warnings = frame.diagnostics.filter((d) => d.severity === "warning");
 	assert.ok(warnings.some((d) => d.message.includes("Underfull")));
-	const group = page.locator("footer .warnings");
+	const group = page.locator("footer details.warning");
 	assert.equal(await group.getAttribute("open"), null);
-	assert.equal(await page.locator("footer h2 small").innerText(), "0");
+	assert.equal(await page.locator("footer details.error").count(), 0);
 	await shot(page, "15-collapsed");
 	await group.locator("summary").click();
 	const warning = group
-		.locator("button.warning")
+		.locator(".drawer button")
 		.filter({ hasText: "Underfull" })
 		.first();
 	await warning.waitFor();
 	await shot(page, "15-expanded");
 	await warning.click();
-	await page.locator(".original h2").filter({ hasText: "main.tex" }).waitFor();
+	await page.locator('.original[data-path="main.tex"]').waitFor();
 	await page
 		.locator(".original .cm-activeLineGutter")
 		.filter({ hasText: "27" })
@@ -43,11 +44,12 @@ async function attach(ctx, pin = false) {
 	await select(ctx, "zh", quote);
 	if (pin) {
 		await pause(220);
-		await click(page, "Agent");
+		await tab(page);
 		await page
 			.locator(".attachments")
 			.getByText(/当前选区.*中文/)
 			.waitFor();
+		await page.keyboard.press("Escape");
 		await select(ctx, "zh", quote);
 		const rect = await page.evaluate(() => {
 			const { x, y } = getSelection().getRangeAt(0).getClientRects()[0];
@@ -55,15 +57,18 @@ async function attach(ctx, pin = false) {
 		});
 		await page.mouse.click(rect.x + 5, rect.y + 6, { button: "right" });
 		await click(page, "添加到 Agent");
+		await tab(page);
 		await page
 			.locator(".attachments")
 			.getByText(/已固定.*中文/)
 			.waitFor();
-	} else
+	} else {
+		await tab(page);
 		await page
 			.locator(".attachments")
 			.getByText(/当前选区.*中文/)
 			.waitFor();
+	}
 }
 async function propose(ctx, instruction) {
 	const { page } = ctx;
@@ -73,19 +78,25 @@ async function propose(ctx, instruction) {
 	await page.locator(".usage").nth(count).waitFor();
 	const card = page.locator('.agent-patch[data-status="proposed"]');
 	await card.waitFor();
-	assert.equal(await card.locator("pre.new").count(), 2);
+
 	await page.locator(".shadow .agent-mark").first().waitFor();
 	await page.locator(".original .agent-mark").first().waitFor();
+	await click(card, "原位试读");
+	await page.locator(".shadow .trial").waitFor();
+	await page.locator(".original .trial").waitFor();
 	await shot(
 		page,
 		ctx.step === 16 ? "14-before-conflict" : `${ctx.step}-proposal`,
 	);
+	await page.keyboard.press("Escape");
+	await tab(page);
+	await card.waitFor();
 	return card;
 }
 async function accept(ctx, instruction, en, zh) {
 	const revision = ctx.frame.revision;
 	const card = await propose(ctx, instruction);
-	await card.getByRole("button", { name: "接受", exact: true }).click();
+	await trial(ctx.page, true, card);
 	await updated(ctx, en);
 	await updated(ctx, zh, "zh");
 	await refreshed(ctx, revision);
@@ -103,7 +114,7 @@ async function accept(ctx, instruction, en, zh) {
 }
 export async function paired(ctx) {
 	const { page, root } = ctx;
-	await page.getByTitle(path, { exact: true }).click();
+	await page.locator(`[data-file="${path}"]`).click();
 	await line(page, "zh", "两台录音机分别").waitFor();
 	await attach(ctx, true);
 	await click(page, "新建会话");
@@ -125,7 +136,9 @@ export async function paired(ctx) {
 	const card = await propose(ctx, "冲突前改写");
 	const old = await text(root, "en");
 	await edit(ctx, "zh", "分别面向", "各自面向");
-	await card.getByRole("button", { name: "接受", exact: true }).click();
+	await page.keyboard.press("Escape");
+	await tab(page);
+	await click(card, "尝试接受");
 	await page.locator('.agent-patch[data-status="conflicted"]').waitFor();
 	assert.equal(await text(root, "en"), old);
 	ctx.result.agent = { paired: 2, conflicts: 1, translationsAfterAccept: 0 };

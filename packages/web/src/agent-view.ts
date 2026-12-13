@@ -94,6 +94,7 @@ export class AgentView {
 	private fail = (err: unknown) =>
 		this.state.setState({
 			error: err instanceof Error ? err.message : String(err),
+			active: true,
 		});
 	private async action(fn: () => Promise<void>) {
 		this.state.setState({ busy: true, error: "" });
@@ -109,17 +110,27 @@ export class AgentView {
 		if (this.state.getState().active === active) return;
 		this.state.setState({ active });
 		if (!active) return;
-		this.ws.history.show(false);
 		void this.refresh().catch(this.fail);
 	}
+	async list() {
+		try {
+			const { sessions } = await this.rpc.call("agent.listSessions", {});
+			this.state.setState({ sessions });
+		} catch (e) {
+			this.ws.fault(e);
+		}
+	}
 	private async refresh() {
-		const [{ models }, { sessions }] = await Promise.all([
+		const [{ models }] = await Promise.all([
 			this.rpc.call("agent.listModels", {}),
-			this.rpc.call("agent.listSessions", {}),
+			this.list(),
 		]);
-		this.state.setState({ models, sessions });
+		this.state.setState({ models });
+		const { sessions } = this.state.getState();
 		const selected = this.state.getState().id ?? sessions[0]?.id;
-		if (selected) await this.load(selected);
+		if (selected && selected !== this.state.getState().id)
+			await this.load(selected);
+		else if (selected) await this.reloadPatches(selected);
 	}
 	private async load(sessionId: Id) {
 		const ticket = ++this.request;

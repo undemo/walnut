@@ -15,6 +15,7 @@ interface Inspector {
 	snapshot: string;
 	message: string;
 	box: boolean;
+	popup?: { page: number; x: number; y: number } | undefined;
 }
 const retry = "预览更新中，请在新页面上重试";
 type Guard = () => void;
@@ -42,9 +43,11 @@ export class Locations {
 	}
 	cancel() {
 		this.action?.abort();
+		if (this.state.getState().popup) this.state.setState({ popup: undefined });
 		this.wake?.();
 		if (this.action) this.state.setState({ message: "" });
 		this.action = undefined;
+		this.following = false;
 	}
 	private run(fn: (signal: AbortSignal, guard: Guard) => Promise<void>) {
 		this.cancel();
@@ -53,13 +56,16 @@ export class Locations {
 		this.state.setState({ message: "" });
 		void fn(action.signal, () => action.signal.throwIfAborted())
 			.catch((err: unknown) => {
-				if (!action.signal.aborted)
+				if (!action.signal.aborted && !this.following)
 					this.state.setState({
 						message: err instanceof Error ? err.message : String(err),
 					});
 			})
 			.finally(() => {
-				if (this.action === action) this.action = undefined;
+				if (this.action === action) {
+					this.action = undefined;
+					this.following = false;
+				}
 			});
 	}
 	private async onProgress(
@@ -94,12 +100,18 @@ export class Locations {
 		)
 			throw Error(retry);
 	}
-	forward() {
+	private following = false;
+	stopFollowing() {
+		if (this.following) this.cancel();
+	}
+	forward(align?: number) {
 		const doc = this.ws.store.getState().active;
 		if (!doc) return;
 		const { from, to } = doc.view.state.selection.main;
 		this.run(async (signal, guard) => {
-			if (!doc.synced) this.state.setState({ message: "正在等待预览定位…" });
+			this.following = align !== undefined;
+			if (!doc.synced && align === undefined)
+				this.state.setState({ message: "正在等待预览定位…" });
 			await this.synced(signal);
 			const source = {
 				path: doc.path,
@@ -114,25 +126,32 @@ export class Locations {
 					(await this.tryForward(
 						{ ...source, revision: frame.revision, seq: frame.seq },
 						signal,
+						align,
 					))
 				)
 					return true;
-				this.state.setState({ message: "正在等待预览定位…" });
+				if (align === undefined)
+					this.state.setState({ message: "正在等待预览定位…" });
 				return false;
 			});
 		});
 	}
-	private async tryForward(p: Params<"sync.forward">, signal: AbortSignal) {
+	private async tryForward(
+		p: Params<"sync.forward">,
+		signal: AbortSignal,
+		align?: number,
+	) {
 		try {
 			const r = await this.ws.rpc.call("sync.forward", p, signal);
 			signal.throwIfAborted();
 			const f = this.ws.store.getState().frame;
 			if (!f || f.revision !== r.revision || f.seq < r.seq) return false;
 			if (!r.hits.length) {
-				this.state.setState({ message: "此处没有排版位置" });
+				if (align === undefined)
+					this.state.setState({ message: "此处没有排版位置" });
 				return true;
 			}
-			if (!flash(r.hits, f)) return false;
+			if (!flash(r.hits, f, align)) return false;
 			this.state.setState({ message: "" });
 			return true;
 		} catch (err) {
@@ -179,6 +198,14 @@ export class Locations {
 			valid();
 			await this.items(r.items, valid, r.snapshotUrl);
 			this.ws.agent.selections.pdf(r.items, ticket);
+			if (r.items.length)
+				this.state.setState({
+					popup: {
+						page: p.page,
+						x: (100 * (rect.x + rect.width / 2)) / p.width,
+						y: (100 * (rect.y + rect.height)) / p.height,
+					},
+				});
 		});
 	}
 	private async items(items: Selection[], guard: Guard, snapshot?: string) {

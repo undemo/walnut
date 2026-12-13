@@ -9,6 +9,7 @@ import {
 	flash,
 	frame,
 	geometry,
+	inspect,
 	notice,
 	quotes,
 	ready,
@@ -30,7 +31,7 @@ export async function jump(page, r = half) {
 	await visible(page, 1);
 	await page.keyboard.press("Alt+Enter");
 	const box = await flash(page, r.page);
-	if (r.id === half.id) assert.ok(box.height > 80);
+	if (r.id === half.id) assert.ok(box.pdfHeight > 80);
 	return { path, line, page: r.page, flash: box };
 }
 export async function density(browser, url, scale) {
@@ -57,6 +58,7 @@ export async function density(browser, url, scale) {
 async function selected(page, id) {
 	const r = region(id);
 	await drag(page, r);
+	await inspect(page);
 	await page.waitForFunction(
 		(e) =>
 			document

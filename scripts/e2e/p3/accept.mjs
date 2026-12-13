@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { git } from "../p4/steps.mjs";
@@ -31,7 +31,7 @@ async function first(browser, zh, source, steps) {
 		await shot(s.page, "failure");
 		console.error(
 			await s.page
-				.locator(".inspector, .cm-activeLineGutter,.pane-title h2")
+				.locator(".inspector, .cm-activeLineGutter,.tab")
 				.allTextContents(),
 		);
 		throw e;
@@ -48,7 +48,7 @@ async function liveSteps(browser, zh, source, steps) {
 		await shot(live.page, "failure");
 		console.error(
 			await live.page
-				.locator(".inspector,.cm-activeLineGutter,.pane-title h2")
+				.locator(".inspector,.cm-activeLineGutter,.tab")
 				.allTextContents(),
 			await live.page.evaluate(() => syncTrace.replies.slice(-3)),
 		);
@@ -58,6 +58,7 @@ async function liveSteps(browser, zh, source, steps) {
 	}
 }
 export async function acceptance(browser) {
+	await mkdir("out/r/p3", { recursive: true });
 	const dir = await mkdtemp("/tmp/leaf-p3-browser-"),
 		zh = join(dir, "zh"),
 		en = join(dir, "en"),
@@ -86,7 +87,7 @@ export async function acceptance(browser) {
 		result.passed = Object.keys(steps).length === 8;
 	} finally {
 		await writeFile(
-			"out/p7/p3/acceptance.json",
+			"out/r/p3/acceptance.json",
 			JSON.stringify(result, null, 2),
 		);
 		await rm(dir, { recursive: true, force: true });

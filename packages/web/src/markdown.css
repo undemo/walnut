@@ -2,9 +2,9 @@
 	padding: 0;
 }
 .answer blockquote {
-	border-left: 3px solid #71927d;
+	border-left: 3px solid var(--accent);
 	padding-left: 10px;
-	color: #405c50;
+	color: var(--ink-2);
 }
 .answer {
 	min-width: 0;
@@ -27,7 +27,7 @@
 	white-space: pre-wrap;
 }
 .answer code {
-	background: #f1f4f3;
+	background: var(--bg-card-head);
 	padding: 1px 3px;
 	border-radius: 3px;
 }
@@ -38,7 +38,7 @@
 }
 .answer pre {
 	padding: 9px;
-	background: #f1f4f3;
+	background: var(--bg-card-head);
 	border-radius: 5px;
 }
 .answer pre code {
@@ -52,13 +52,13 @@
 .answer th,
 .answer td {
 	padding: 4px 7px;
-	border: 1px solid #d6ded8;
+	border: 1px solid var(--seam-bar);
 	min-width: 5em;
 }
 .answer a,
 .agent button.reference,
 .agent-patch button.path {
-	color: #155bb5;
+	color: var(--accent);
 	text-decoration: underline;
 	text-underline-offset: 2px;
 }
@@ -79,10 +79,10 @@
 	position: fixed;
 	z-index: 50;
 	padding: 9px 15px;
-	background: white;
-	color: #254638;
-	border: 1px solid #c0cfc5;
+	background: var(--bg-card);
+	color: var(--ink-2);
+	border: 1px solid var(--seam-bar);
 	border-radius: 5px;
-	box-shadow: 0 2px 10px #1232;
+	box-shadow: var(--seam-shadow);
 	cursor: pointer;
 }

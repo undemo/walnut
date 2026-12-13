@@ -38,15 +38,11 @@ function Entry({
 }
 export function Inspector({ workspace: w }: { workspace: WorkspaceView }) {
 	const { items, saved, snapshot, message } = useStore(w.locations.state);
-	if (!items.length && !saved && !message) return null;
+	if (!items.length && !saved && !message) return <p>暂无定位记录</p>;
 	return (
-		<aside className="inspector" aria-label="锚点检查器">
+		<aside className="inspector" aria-label="定位详情">
 			{message && <output>{message}</output>}
-			{(items.length > 0 || saved) && (
-				<div className="actions">
-					<h3>锚点检查器</h3>
-				</div>
-			)}
+
 			{items.map((item, index) => (
 				<Entry key={item.anchor.blockId} w={w} item={item} index={index} />
 			))}

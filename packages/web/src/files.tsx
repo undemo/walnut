@@ -41,18 +41,33 @@ function Branch({ dir, ...tree }: Tree & { dir: string }) {
 			);
 		});
 }
+const creations = [
+	["file", "新建文件", "＋"],
+	["directory", "新建文件夹", "⊞"],
+] as const;
 function Toolbar({ workspace: ws }: Props) {
 	const input = useRef<HTMLInputElement>(null);
 	return (
-		<div className="file-actions">
-			<button type="button" onClick={() => create(ws, "", "file")}>
-				新建文件
-			</button>
-			<button type="button" onClick={() => create(ws, "", "directory")}>
-				新建文件夹
-			</button>
-			<button type="button" onClick={() => input.current?.click()}>
-				上传
+		<div className="file-actions subhead">
+			<span>文件树</span>
+			{creations.map(([kind, label, glyph]) => (
+				<button
+					key={kind}
+					type="button"
+					title={label}
+					aria-label={label}
+					onClick={() => create(ws, "", kind)}
+				>
+					{glyph}
+				</button>
+			))}
+			<button
+				type="button"
+				title="上传"
+				aria-label="上传"
+				onClick={() => input.current?.click()}
+			>
+				↑
 			</button>
 			<input
 				hidden

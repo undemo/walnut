@@ -1,13 +1,20 @@
-import type { PreviewFrame } from "@leaf/protocol";
+import { Sheet } from "./pdf/Sheet.tsx";
+import "./pdf/view.css";
 import {
-	memo,
+	type CSSProperties,
+	Fragment,
 	type RefObject,
 	useLayoutEffect,
 	useRef,
+	useState,
 	useSyncExternalStore,
 } from "react";
 import { useStore } from "zustand";
 import { gestures } from "./gestures.ts";
+import { toggleSeam, useNavigation } from "./pdf/navigation.ts";
+import { PdfSelection } from "./pdf/Selection.tsx";
+import { label } from "./shell/keys.ts";
+import { useStudio } from "./shell/workspace.ts";
 import type { WorkspaceView } from "./store.ts";
 
 function pixelScale(): 1 | 2 | 3 {
@@ -24,99 +31,6 @@ function observeDensity(onChange: () => void) {
 	query.addEventListener("change", changed);
 	return () => query.removeEventListener("change", changed);
 }
-type Page = PreviewFrame["pages"][number];
-type SheetProps = Page & { workspace: WorkspaceView; scale: number };
-function pageImage({ index, width, height }: Page) {
-	const image = new Image();
-	image.draggable = false;
-	image.alt = `第 ${index} 页`;
-	image.width = Math.round(width);
-	image.height = Math.round(height);
-	image.dataset.page = String(index);
-	image.setAttribute("elementtiming", `leaf-page-${index}`);
-	return image;
-}
-async function displayImage(
-	box: HTMLElement,
-	image: HTMLImageElement,
-	ratio: string,
-	hash: string,
-	valid: () => boolean,
-) {
-	const old = box.querySelector("img");
-	const decodeFirst = !old || !box.classList.contains("visible");
-	if (decodeFirst) await image.decode();
-	if (!valid()) return;
-	if (!decodeFirst && old?.dataset.hash)
-		box.style.backgroundImage = `url("${old.src}")`;
-	box.style.aspectRatio = ratio;
-	box.replaceChildren(image);
-	try {
-		if (!decodeFirst) await image.decode();
-		if (box.firstChild !== image) return;
-		image.dataset.hash = hash;
-		box.style.backgroundImage = "";
-	} catch (error) {
-		if (box.firstChild === image && old) box.replaceChildren(old);
-		throw error;
-	}
-}
-function loadSheet(
-	box: HTMLDivElement,
-	{ workspace, scale, ...page }: SheetProps,
-) {
-	const { index, hash, width, height } = page,
-		image = pageImage(page);
-	const ratio = `${width} / ${height}`;
-	if (!box.firstChild) box.style.aspectRatio = ratio;
-	let current = true;
-	const valid = () => current && workspace.matches(index, hash) === true;
-	const error = () => {
-		if (valid()) workspace.note(`第 ${index} 页图像加载失败`);
-	};
-	image.onload = () => {
-		if (
-			!valid() ||
-			pixelScale() !== scale ||
-			(box.firstChild && image.naturalWidth + 1 < width * scale)
-		)
-			return;
-		void displayImage(box, image, ratio, hash, valid)
-			.then(() => {
-				if (valid()) workspace.locations.progress();
-			})
-			.catch(error);
-	};
-	image.onerror = error;
-	image.src = workspace.rpc.pageUrl(hash, scale);
-	workspace.requested(index, hash, scale);
-	return () => {
-		current = false;
-	};
-}
-const Sheet = memo(function Sheet({
-	workspace,
-	hash,
-	index,
-	width,
-	height,
-	scale,
-}: SheetProps) {
-	const host = useRef<HTMLDivElement>(null);
-	useLayoutEffect(() => {
-		const box = host.current;
-		if (box)
-			return loadSheet(box, {
-				workspace,
-				hash,
-				index,
-				width,
-				height,
-				scale,
-			});
-	}, [workspace, hash, index, width, height, scale]);
-	return <div className="sheet" ref={host} data-sheet={index} />;
-});
 function observePages(panel: HTMLElement) {
 	const observer = new IntersectionObserver(
 		(entries) => {
@@ -133,7 +47,7 @@ function currentPage(panel: HTMLElement) {
 	const rect = panel.getBoundingClientRect();
 	const x = rect.left + rect.width / 2,
 		y = rect.top + rect.height / 2;
-	for (const offset of [0, -8, 8]) {
+	for (const offset of [0, -24, 24]) {
 		const sheet = document
 			.elementFromPoint(x, y + offset)
 			?.closest<HTMLElement>("[data-sheet]");
@@ -141,20 +55,45 @@ function currentPage(panel: HTMLElement) {
 	}
 	return undefined;
 }
-function PreviewTitle({
-	workspace,
-	box,
-	count,
-}: {
-	workspace: WorkspaceView;
-	box: boolean;
-	count: number | undefined;
-}) {
+function Scale() {
+	const { state, run } = useStudio();
+	const zoom = useStore(state, (s) => s.zoom);
 	return (
-		<div className="pane-title">
-			<h2>
-				PDF 预览 <small>{count !== undefined && `${count} 页`}</small>
-			</h2>
+		<span className="zoom">
+			<button
+				type="button"
+				aria-label="缩小 PDF"
+				onClick={() => run("zoomOut")}
+			>
+				−
+			</button>
+			<button type="button" aria-label="适宽" onClick={() => run("resetZoom")}>
+				{zoom}%
+			</button>
+			<button type="button" aria-label="放大 PDF" onClick={() => run("zoomIn")}>
+				+
+			</button>
+		</span>
+	);
+}
+export function PdfTools() {
+	const { ws: workspace, state } = useStudio();
+	const box = useStore(workspace.locations.state, (s) => s.box);
+	const count = useStore(workspace.store, (s) => s.frame?.pages.length);
+	const page = useStore(state, (s) => s.page);
+	const trial = useStore(state, (s) => s.trial);
+	const errors = useStore(state, (s) => s.errors.length);
+	return (
+		<div className="pdf-tools">
+			{trial ? (
+				<small className="trial-info">试读 · 仍为原稿</small>
+			) : errors > 0 ? (
+				<small className="trial-info">部分页面可能未更新</small>
+			) : null}
+			<small>
+				{count ? `${Math.min(page, count)} / ${count}` : "正在编译…"}
+			</small>
+			<Scale />
 			<button
 				type="button"
 				aria-pressed={box}
@@ -174,12 +113,47 @@ function usePageLayers(panel: RefObject<HTMLDivElement | null>, count: number) {
 	}, [count, panel]);
 }
 
-export function Preview({ workspace }: { workspace: WorkspaceView }) {
-	const frame = useStore(workspace.store, (s) => s.frame);
-	const box = useStore(workspace.locations.state, (s) => s.box);
-	const scale = useSyncExternalStore(observeDensity, pixelScale);
+function useScale(panel: RefObject<HTMLDivElement | null>) {
+	const { state, ws } = useStudio();
+	const zoom = useStore(state, (s) => s.zoom);
+	const density = useSyncExternalStore(observeDensity, pixelScale);
+	const width = useStore(ws.store, (s) => s.frame?.pages[0]?.width);
+	const [scale, set] = useState(density);
+	useLayoutEffect(() => {
+		const box = panel.current;
+		if (!box || !width) return;
+		let timer: ReturnType<typeof setTimeout>;
+		const update = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				const image = box.querySelector(".sheet");
+				if (!image) return;
+				const ratio =
+					(devicePixelRatio * image.getBoundingClientRect().width) / width;
+				const target = ratio >= 2.5 ? 3 : ratio >= 1.5 ? 2 : 1;
+				set(
+					zoom === 100
+						? density
+						: zoom > 100
+							? (Math.max(density, target) as 1 | 2 | 3)
+							: target,
+				);
+			}, 160);
+		};
+		const observer = new ResizeObserver(update);
+		observer.observe(box);
+		update();
+		return () => {
+			observer.disconnect();
+			clearTimeout(timer);
+		};
+	}, [zoom, width, panel, density]);
+	return scale;
+}
+function usePages(workspace: WorkspaceView, count: number) {
 	const panel = useRef<HTMLDivElement>(null);
-	usePageLayers(panel, frame?.pages.length ?? 0);
+	usePageLayers(panel, count);
+	const scale = useScale(panel);
 	useLayoutEffect(() => {
 		const node = panel.current;
 		const detach = node && gestures(node, workspace);
@@ -192,24 +166,75 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 			workspace.visiblePage = () => undefined;
 		};
 	}, [workspace, scale]);
+	return { panel, scale };
+}
+function Sheets({
+	workspace,
+	scale,
+}: {
+	workspace: WorkspaceView;
+	scale: number;
+}) {
+	const studio = useStudio();
+	const frame = useStore(workspace.store, (s) => s.frame);
+	const seam = useStore(studio.state, (s) => s.seam);
 	return (
-		<section>
-			<PreviewTitle
-				workspace={workspace}
-				box={box}
-				count={frame?.pages.length}
-			/>
-			<div className={box ? "pages selecting" : "pages"} ref={panel}>
-				{frame?.pages.map((page) => (
-					<Sheet
-						key={page.index}
-						workspace={workspace}
-						{...page}
-						scale={scale}
-					/>
-				))}
-				{!frame && <p>正在编译…</p>}
-			</div>
+		frame?.pages.map((page, i) => (
+			<Fragment key={page.index}>
+				<Sheet workspace={workspace} {...page} scale={scale} />
+				{i + 1 < frame.pages.length && (
+					<button
+						type="button"
+						data-seam={page.index}
+						className="seam"
+						aria-label={`固定页缝 ${page.index}`}
+						aria-pressed={seam === page.index}
+						onClick={() => toggleSeam(studio, page.index)}
+					>
+						{seam === page.index && "已固定 · Esc"}
+					</button>
+				)}
+			</Fragment>
+		)) ?? <p>正在编译…</p>
+	);
+}
+function Resume() {
+	const { prefs, state, run } = useStudio();
+	const keys = useStore(prefs.state, (s) => s.keys);
+	const paused = useStore(state, (s) => s.paused);
+	return (
+		paused && (
+			<button className="resume" type="button" onClick={() => run("forward")}>
+				跟回本段 <kbd>{label("forward", keys)}</kbd>
+			</button>
+		)
+	);
+}
+export function Preview({ workspace }: { workspace: WorkspaceView }) {
+	const count = useStore(workspace.store, (s) => s.frame?.pages.length ?? 0);
+	const { state, prefs } = useStudio();
+	const invert = useStore(prefs.state, (s) => s.invert);
+	const box = useStore(workspace.locations.state, (s) => s.box);
+	const { panel, scale } = usePages(workspace, count);
+	const { seam, enabled } = useNavigation(panel);
+	const zoom = useStore(state, (s) => s.zoom);
+	return (
+		<section className={invert ? "pdf invert" : "pdf"} aria-label="PDF 预览">
+			<PdfSelection />
+			{enabled && !seam && <Resume />}
+			<section
+				tabIndex={-1}
+				aria-label="PDF 页面"
+				className={box ? "pages selecting" : "pages"}
+				ref={panel}
+				style={{ "--zoom": `${zoom}%` } as CSSProperties}
+				onScroll={(e) => {
+					const page = currentPage(e.currentTarget);
+					if (page && page !== state.getState().page) state.setState({ page });
+				}}
+			>
+				<Sheets workspace={workspace} scale={scale} />
+			</section>
 		</section>
 	);
 }

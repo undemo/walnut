@@ -3,14 +3,15 @@ import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { go } from "../browser.mjs";
 import { frame, ready, tap } from "../p3/ui.mjs";
+import { sourceTab } from "../p4/steps.mjs";
 import { click, wait } from "../p6/steps.mjs";
 
 export const shot = (page, name) =>
-	page.screenshot({ path: `out/p7/${name}.png`, scale: "css" });
-export const tree = (page, path) => page.getByTitle(path, { exact: true });
+	page.screenshot({ path: `out/r/p7/${name}.png`, scale: "css" });
+export const tree = (page, path) => page.locator(`[data-file="${path}"]`);
 export const source = ({ root }, path) => readFile(`${root}/${path}`, "utf8");
 export const active = (page, path) =>
-	page.locator(".original h2").filter({ hasText: path }).waitFor();
+	page.locator(`.original[data-path="${path}"]`).waitFor();
 export const editor = (page) => page.locator(".original .cm-content");
 export const asset = (name) => `fixtures/assets/${name}`;
 
@@ -121,10 +122,11 @@ export async function restore(ctx, path) {
 	await entry.click();
 	result.restores.push({ id, kind, scope: path ?? "project" });
 	if (path) {
-		const file = page.locator(`[data-path="${path}"]`);
+		const file = page.locator(`.comparison [data-path="${path}"]`);
 		await file.locator("summary").click();
 		await click(file, "回滚文件");
 	} else await click(page, "回滚项目");
 	await page.getByRole("button", { name: "撤销", exact: true }).waitFor();
-	await click(page, "项目文件");
+	await sourceTab(page);
+	await click(page, "文件");
 }

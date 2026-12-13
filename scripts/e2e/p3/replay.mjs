@@ -181,7 +181,7 @@ async function run(name) {
 }
 for (const name of ["zh-thesis", "en-ieee"]) await run(name);
 await writeFile(
-	`out/p3/stage2/regions-${profile}.json`,
+	`out/r/p3/stage2/regions-${profile}.json`,
 	JSON.stringify(rows, null, 2),
 );
 assert.ok(rows.filter((r) => r.pass).length >= 27);

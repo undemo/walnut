@@ -11,7 +11,7 @@ if [ "${1:-} ${2:-}" = "just dev" ]; then
         -e OPENROUTER_API_KEY dev "$@"
 fi
 if [ "${1:-} ${2:-}" = "just e2e" ]; then
-    paper=$(mktemp -d /tmp/leaf-p7-host-XXXXXX)
+    paper=$(mktemp -d /tmp/leaf-r-host-XXXXXX)
     trap 'rmdir "$paper"' EXIT
     docker compose run --build --rm -T -v "$paper:$paper" -e LEAF_E2E_DIR="$paper" dev "$@"
     exit

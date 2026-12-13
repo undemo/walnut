@@ -12,6 +12,7 @@
 		"@codemirror/view": "6.44.3",
 		"@leaf/protocol": "workspace:*",
 		"codemirror": "6.0.2",
+		"dockview-react": "8.11.1",
 		"katex": "0.16.22",
 		"marked": "18.4.1",
 		"react": "19.2.1",

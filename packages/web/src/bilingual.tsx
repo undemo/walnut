@@ -1,5 +1,6 @@
 import { type AlignmentEntry, texPath } from "@leaf/protocol";
 
+import { useState } from "react";
 import { useStore } from "zustand";
 import { label } from "./bilingual-editor.ts";
 import type { BilingualView } from "./bilingual-view.ts";
@@ -205,6 +206,7 @@ function Menu({ ui, row, available }: Selected) {
 }
 export function BilingualPanel({ ui }: Props) {
 	const { data, shown, current, error } = useStore(ui.state);
+	const [open, setOpen] = useState<boolean>();
 	if (!shown) return null;
 	const row =
 		data?.entries.find((e) => e.zh?.id === current || e.en?.id === current) ??
@@ -213,7 +215,14 @@ export function BilingualPanel({ ui }: Props) {
 		(e) => e !== row && (e.activity === "review" || e.activity === "failed"),
 	);
 	return (
-		<div className="bilingual">
+		<details
+			className="bilingual"
+			open={open ?? !data?.shadow}
+			onToggle={(e) => setOpen(e.currentTarget.open)}
+		>
+			<summary>
+				双语 · {row ? label(row, !!data?.available) : "初始化"}　更多
+			</summary>
 			<Init ui={ui} />
 			{error && <p role="alert">{error}</p>}
 			{row && <Menu row={row} ui={ui} available={!!data?.available} />}
@@ -228,6 +237,6 @@ export function BilingualPanel({ ui }: Props) {
 				</button>
 			))}
 			<Glossary ui={ui} />
-		</div>
+		</details>
 	);
 }

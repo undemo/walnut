@@ -1,0 +1,155 @@
+.pdf {
+	position: relative;
+	background: var(--bg-pdf-well);
+}
+
+.pdf-tools {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+	font-size: 0.94em;
+}
+.pdf-note,
+.micro {
+	position: absolute;
+	z-index: 4;
+	padding: 4px;
+	font-size: 0.9em;
+}
+.pdf-note {
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 6px 12px;
+	animation: fade-out 3s forwards;
+	pointer-events: none;
+}
+@keyframes fade-out {
+	85% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+.pages {
+	height: 100%;
+	overflow: auto;
+	background: var(--bg-pdf-well);
+	padding: 14px 36px;
+	overflow-anchor: none;
+}
+.sheet {
+	display: block;
+	width: var(--zoom);
+	height: auto;
+	background: white;
+	margin: 0 auto;
+	border-radius: 5px;
+	box-shadow: var(--seam-shadow);
+	position: relative;
+	contain: layout paint;
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+}
+.sheet img {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.sheet.visible img {
+	will-change: transform;
+}
+.selecting .sheet {
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+}
+.pdf-box,
+.pdf-flash {
+	position: absolute;
+	pointer-events: none;
+	background: rgba(var(--accent-rgb), 0.16);
+	outline: 2px solid var(--accent);
+}
+.pdf-flash {
+	animation: leaf-flash 1.2s ease-out both;
+}
+@keyframes leaf-flash {
+	0%,
+	40% {
+		background: var(--tok-mark-bg);
+		outline-color: var(--tok-mark-bar);
+	}
+	100% {
+		opacity: 0;
+	}
+}
+[data-mode="dark"] .pdf.invert .sheet img {
+	filter: invert(0.88) hue-rotate(180deg);
+}
+
+.pages:focus {
+	outline: none;
+}
+.zoom {
+	background: var(--bg-card);
+	border-radius: var(--r-pill);
+	border: 1px solid var(--seam-ring);
+	display: flex;
+}
+.zoom button {
+	padding: 1px 6px;
+	font-size: 0.9em;
+}
+.pages .seam {
+	display: block;
+	width: var(--zoom);
+	height: 42px;
+	margin: auto;
+	position: relative;
+	color: var(--accent);
+	font-size: 0.88em;
+}
+.seam:before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	border-top: 1px dashed rgba(var(--accent-rgb), 0.34);
+}
+.pages .seam:is(:hover, [aria-pressed="true"]) {
+	background: var(--accent-soft);
+}
+.seam[aria-pressed="true"]:before {
+	display: none;
+}
+.resume {
+	position: absolute;
+	right: 20px;
+	bottom: 18px;
+	background: var(--bg-card);
+	border: 1px solid var(--seam-ring);
+	border-radius: 18px;
+	box-shadow: var(--float-shadow);
+	z-index: 3;
+	padding: 7px 14px;
+	color: var(--accent);
+}
+.trial-info {
+	color: var(--warn-ink);
+	background: var(--warn-bg);
+	border-radius: 12px;
+	padding: 1px 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 11em;
+}
+.pdf-flash.aligned {
+	border-top: 2px solid var(--accent);
+}

@@ -94,7 +94,7 @@ try {
 	const doc = await rpc.call("doc.open", { path });
 	for (let i = 0; i < 20; i++) rows.push(await round(doc));
 	await writeFile(
-		`out/p3/stage2/jumps-${process.argv[2]}.json`,
+		`out/r/p3/stage2/jumps-${process.argv[2]}.json`,
 		JSON.stringify(rows, null, 2),
 	);
 } finally {

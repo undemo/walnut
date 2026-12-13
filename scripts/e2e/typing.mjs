@@ -133,10 +133,10 @@ export async function typing(page, source, network, capture = screenshot) {
 	await watchSheets(page);
 	const edits = await firstKeys(page, source);
 	const keys = await burst(page);
-	await page.getByText("调试记录", { exact: true }).click();
+	await page.getByText("调试", { exact: true }).click();
 	await page.locator("footer ol li").first().waitFor();
 	await capture(page, "02-typing");
-	await page.getByText("调试记录", { exact: true }).click();
+	await page.getByText("调试", { exact: true }).click();
 	await page.locator(".cm-content").focus();
 	const requests = network.images
 		.slice(from)

@@ -1,4 +1,5 @@
 import type {
+	Block,
 	DocState,
 	DocUpdates,
 	FileEntry,
@@ -12,13 +13,20 @@ import { createStore } from "zustand/vanilla";
 import { AgentView } from "./agent-view.ts";
 import { BilingualView } from "./bilingual-view.ts";
 import { DocumentSession } from "./document.ts";
+import { lens } from "./editor/lens.ts";
 import { HistoryView } from "./history-view.ts";
 import { Locations } from "./locations.ts";
+import type { Heading } from "./outline/model.ts";
 
 interface State {
+	blocks: Block[];
+	headings: Heading[];
+	cursor: number;
+	currentVersion: number;
 	files: FileEntry[];
 	active: DocumentSession | null;
 	frame: PreviewFrame | null;
+	editing: boolean;
 	log: string[];
 	error: string;
 }
@@ -26,8 +34,13 @@ interface State {
 export class WorkspaceView {
 	readonly store = createStore<State>(() => ({
 		files: [],
+		blocks: [],
+		headings: [],
+		cursor: 0,
+		currentVersion: 0,
 		active: null,
 		frame: null,
+		editing: false,
 		log: [],
 		error: "",
 	}));
@@ -46,14 +59,19 @@ export class WorkspaceView {
 	private changed(doc: DocumentSession, edit: boolean) {
 		if (edit) {
 			this.locations.edited();
+			if (!doc.path.startsWith(".leaf/zh/") && !this.store.getState().editing)
+				this.store.setState({ editing: true });
 			this.history.dismiss();
 		}
+		if (doc.synced && doc === this.store.getState().active)
+			this.store.setState({ currentVersion: doc.version });
 		if (doc.synced) this.dirty.delete(doc.path);
 		else this.dirty.add(doc.path);
 		this.locations.progress();
 	}
 	private focus = 0;
-	private mainFile?: FilePath;
+	mainFile?: FilePath;
+	activateSource = () => {};
 	visiblePage: () => number | undefined = () => undefined;
 	matches(index: number, hash: string) {
 		return this.store
@@ -93,6 +111,11 @@ export class WorkspaceView {
 			this.fault,
 			() => this.visiblePage(),
 			(edit) => this.changed(session, edit),
+			(cursor) => {
+				if (this.store.getState().active === session)
+					this.store.setState({ cursor });
+			},
+			lens(this),
 		);
 		return session;
 	}
@@ -136,13 +159,24 @@ export class WorkspaceView {
 	session(path: FilePath, source = path) {
 		return (this.sessions.get(path) ?? this.load(path, source)).ready;
 	}
+	private activate(active: DocumentSession) {
+		this.store.setState({
+			active,
+			...(active === this.store.getState().active
+				? {}
+				: { blocks: [], headings: [] }),
+			currentVersion: active.version,
+			cursor: active.view.state.selection.main.head,
+		});
+		this.activateSource();
+	}
 	async open(path: FilePath, line?: number) {
 		this.locations.cancel();
 		const ticket = ++this.focus;
 		try {
 			const active = await this.session(path);
 			if (ticket !== this.focus) return;
-			this.store.setState({ active });
+			this.activate(active);
 			if (line !== undefined) requestAnimationFrame(() => active.jump(line));
 		} catch (err) {
 			this.fault(err);
@@ -164,7 +198,7 @@ export class WorkspaceView {
 		};
 		if (!active.synced || active.version !== loc.version)
 			throw Error("源码已更新，请重试");
-		this.store.setState({ active });
+		this.activate(active);
 		if (!active.view.dom.isConnected)
 			await new Promise<void>((resolve) =>
 				requestAnimationFrame(() => resolve()),
@@ -189,6 +223,7 @@ export class WorkspaceView {
 		const entry = `#${frame.revision}.${frame.seq} ${frame.stage} · 总计 ${t.totalMs.toFixed(1)} ms · 排队 ${t.queueMs.toFixed(1)} · 引擎 ${t.engineMs.toFixed(1)}${raster}`;
 		this.store.setState((s) => ({
 			frame,
+			editing: false,
 			log: [entry, ...s.log].slice(0, 80),
 		}));
 		this.locations.progress();

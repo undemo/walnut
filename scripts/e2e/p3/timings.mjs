@@ -98,7 +98,7 @@ async function one(page, source, add) {
 }
 const profile = process.argv[2],
 	host = process.env.BROWSER_HOST,
-	dir = `out/p3/browser/${profile}`;
+	dir = `out/r/p3/browser/${profile}`;
 const project = await mkdtemp("/tmp/leaf-browser-timing-"),
 	rows = [];
 await cp("fixtures/zh-thesis", project, { recursive: true });
