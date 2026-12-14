@@ -3,7 +3,6 @@ use gix::{AttributeStack, ObjectId, worktree::stack::state::attributes::Source};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    os::unix::fs::MetadataExt,
     path::Path,
 };
 
@@ -71,6 +70,20 @@ pub(crate) struct Stamp {
     pub executable: bool,
 }
 impl Stamp {
+    #[cfg(windows)]
+    pub(crate) fn from_file(file: &fs::File) -> Result<Self> {
+        let (inode, size, modified, changed) = crate::ffi::file_info(file)?;
+        // Windows FILETIME counts 100 ns intervals since 1601. Node uses Unix nanoseconds.
+        let nanos = |ticks: i64| (i128::from(ticks) - 116_444_736_000_000_000) * 100;
+        Ok(Self {
+            inode,
+            size,
+            mtime_ns: nanos(modified),
+            ctime_ns: nanos(changed),
+            executable: false,
+        })
+    }
+
     pub(crate) fn fingerprint(&self) -> String {
         format!(
             "{}/{}/{}/{}",
@@ -78,8 +91,11 @@ impl Stamp {
         )
     }
 }
+#[cfg(unix)]
 impl From<&fs::Metadata> for Stamp {
     fn from(m: &fs::Metadata) -> Self {
+        use std::os::unix::fs::MetadataExt;
+
         let nanos = |s: i64, ns: i64| i128::from(s) * 1_000_000_000 + i128::from(ns);
         Self {
             inode: m.ino(),
@@ -175,7 +191,7 @@ impl Scan {
                 if !kind.is_file() {
                     return Err(Error::Unavailable(path));
                 }
-                self.record(path, &entry.metadata()?, tracked, rules)?;
+                self.record(path, &entry, tracked, rules)?;
             }
         }
         Ok(())
@@ -184,10 +200,11 @@ impl Scan {
     fn record(
         &mut self,
         path: String,
-        m: &fs::Metadata,
+        entry: &fs::DirEntry,
         tracked: &Files,
         rules: &mut AttributeStack<'_>,
     ) -> Result<()> {
+        let m = entry.metadata()?;
         let mut attrs = rules.selected_attribute_matches([
             "filter",
             "working-tree-encoding",
@@ -210,7 +227,11 @@ impl Scan {
                     !s.is_unspecified() && !s.is_unset()
                 });
             }
-            self.files.insert(path, Stamp::from(m));
+            #[cfg(unix)]
+            let stamp = Stamp::from(&m);
+            #[cfg(windows)]
+            let stamp = Stamp::from_file(&fs::File::open(entry.path())?)?;
+            self.files.insert(path, stamp);
         }
         Ok(())
     }

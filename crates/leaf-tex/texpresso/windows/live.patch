@@ -1,0 +1,2381 @@
+diff --git a/src/common/texlive_provider.c b/src/common/texlive_provider.c
+index 24d4d29..09ef75f 100644
+--- a/src/common/texlive_provider.c
++++ b/src/common/texlive_provider.c
+@@ -8,6 +8,24 @@
+ 
+ #define LOG 0
+ 
++static ssize_t read_line(char **line, size_t *cap, FILE *file)
++{
++  size_t n = 0;
++  int c;
++  while ((c = fgetc(file)) != EOF) {
++    if (n + 1 >= *cap) {
++      *cap = *cap ? 2 * *cap : 256;
++      *line = realloc(*line, *cap);
++    }
++    if (c == '\r') continue;
++    (*line)[n++] = c == '\\' ? '/' : c;
++    if (c == '\n') break;
++  }
++  if (!n) return -1;
++  (*line)[n] = 0;
++  return n;
++}
++
+ /// Structure representing a single hash table cell.
+ struct cell
+ {
+@@ -375,7 +393,7 @@ static void process_line(struct table *table, char *path)
+   ssize_t len;
+ 
+   // Read each line from the file
+-  while ((len = getline(&line, &cap, f)) != -1)
++  while ((len = read_line(&line, &cap, f)) != -1)
+   {
+     if (len == 0)
+       continue;
+@@ -449,7 +467,7 @@ static bool list_texlive_files(void)
+     return 0;
+   }
+ 
+-  while ((len = getline(&line, &cap, p)) != -1)
++  while ((len = read_line(&line, &cap, p)) != -1)
+   {
+     if (LOG)
+     {
+diff --git a/src/common/utils.c b/src/common/utils.c
+index cfcbb15..4982294 100644
+--- a/src/common/utils.c
++++ b/src/common/utils.c
+@@ -1,7 +1,8 @@
+ #include "common.h"
+ #include <dirent.h>
+ #include <errno.h>
+-#include <execinfo.h>
++#include <windows.h>
++#include <direct.h>
+ #include <stdarg.h>
+ #include <stdbool.h>
+ #include <string.h>
+@@ -11,41 +12,18 @@
+ #ifdef __APPLE__
+ # include <sys/syslimits.h>
+ #else
+-# include <linux/limits.h>
++# include <limits.h>
+ #endif
+ 
+ int logging = 0;
+ #define BT_BUF_SIZE 100
+ 
+-/**
+- * @brief Prints a backtrace to stderr.
+- *
+- * This function captures the current call stack and prints it to the standard error output.
+- * It uses the `backtrace` and `backtrace_symbols` functions to retrieve and format the stack trace.
+- */
+ void print_backtrace(void)
+ {
+-    int nptrs;
+-    void *buffer[BT_BUF_SIZE];
+-    char **strings;
+-
+-    nptrs = backtrace(buffer, BT_BUF_SIZE);
+-    fprintf(stderr, "backtrace() returned %d addresses\n", nptrs);
+-
+-    /* The call backtrace_symbols_fd(buffer, nptrs, STDOUT_FILENO)
+-       would produce similar output to the following: */
+-
+-    strings = backtrace_symbols(buffer, nptrs);
+-    if (strings == NULL)
+-    {
+-        perror("backtrace_symbols");
+-        exit(EXIT_FAILURE);
+-    }
+-
+-    for (int j = 0; j < nptrs; j++)
+-        fprintf(stderr, "%s\n", strings[j]);
+-
+-    free(strings);
++    void *frames[BT_BUF_SIZE];
++    int count = CaptureStackBackTrace(0, BT_BUF_SIZE, frames, NULL);
++    for (int i = 0; i < count; i++)
++        fprintf(stderr, "%p\n", frames[i]);
+ }
+ 
+ /**
+@@ -95,7 +73,7 @@ static bool mkdir_path(char *path, char *base)
+     *p = '\0';
+ 
+     // Attempt to create the directory and check if it exists or succeeds
+-    bool ok = mkdir(path, S_IRWXU) == 0 || errno == EEXIST;
++    bool ok = _mkdir(path) == 0 || errno == EEXIST;
+ 
+     // Restore the slash character
+     *p = '/';
+@@ -109,7 +87,7 @@ static bool mkdir_path(char *path, char *base)
+   }
+ 
+   // Attempt to create the final component of the path
+-  if (mkdir(path, S_IRWXU) == 0 || errno == EEXIST)
++  if (_mkdir(path) == 0 || errno == EEXIST)
+     return 1; // Success!
+ 
+   // Log error and return
+@@ -139,11 +117,11 @@ static int cache_base_init(void)
+     }
+   }
+   // Check HOME environment
+-  else if ((var = getenv("HOME")) && var[0])
++  else if ((var = getenv("LOCALAPPDATA")) && var[0])
+   {
+     // Append .cache/texpresso if possible
+     if (snprintf(cache_path_buffer, sizeof(cache_path_buffer),
+-                 "%s/.cache/texpresso", var) >= sizeof(cache_path_buffer))
++                 "%s/texpresso", var) >= sizeof(cache_path_buffer))
+     {
+       fprintf(stderr, "Error: overflow: $HOME/.cache/texpresso is too long.");
+       return -1;
+@@ -159,8 +137,10 @@ static int cache_base_init(void)
+   }
+ 
+   // Normalize and create the path
++  for (char *p = cache_path_buffer; *p; p++)
++    if (*p == '\\') *p = '/';
+   normalize_path(cache_path_buffer);
+-  if (!mkdir_path(cache_path_buffer, cache_path_buffer))
++  if (!mkdir_path(cache_path_buffer, cache_path_buffer + 2))
+   {
+     fprintf(stderr, "Error: cannot access cache directory: %s.",
+             cache_path_buffer);
+diff --git a/src/dvi/dvi_resmanager.c b/src/dvi/dvi_resmanager.c
+index f702dfa..d52a3f7 100644
+--- a/src/dvi/dvi_resmanager.c
++++ b/src/dvi/dvi_resmanager.c
+@@ -29,8 +29,6 @@
+ #include FT_FREETYPE_H
+ #include "mydvi.h"
+ #include "fz_util.h"
+-#include <sys/wait.h>
+-#include <sys/file.h>
+ #include <unistd.h>
+ 
+ typedef struct cell_dvi_font cell_dvi_font;
+@@ -184,10 +182,11 @@ tectonic_hooks_open_file(fz_context *ctx, void *env, dvi_reskind kind, const cha
+         exts[0] = "";
+ 
+       char name_with_ext[1024];
+-      char *pext = stpcpy(name_with_ext, name);
++      strcpy(name_with_ext, name);
++      char *pext = name_with_ext + strlen(name);
+       for (const char **ext = exts; *ext; ++ext)
+       {
+-        stpcpy(pext, *ext);
++        strcpy(pext, *ext);
+         const char *path = tectonic_get_file_path(name_with_ext);
+         if (path)
+         {
+@@ -326,10 +325,11 @@ texlive_hooks_open_file(fz_context *ctx, void *env, dvi_reskind kind, const char
+         exts[0] = "";
+ 
+       char name_with_ext[1024];
+-      char *pext = stpcpy(name_with_ext, name);
++      strcpy(name_with_ext, name);
++      char *pext = name_with_ext + strlen(name);
+       for (const char **ext = exts; *ext; ++ext)
+       {
+-        stpcpy(pext, *ext);
++        strcpy(pext, *ext);
+         const char *path = texlive_file_path(name_with_ext, NULL);
+         if (path)
+         {
+diff --git a/src/engine/engine/xetex-ext.c b/src/engine/engine/xetex-ext.c
+index 11d8ade..54caecb 100644
+--- a/src/engine/engine/xetex-ext.c
++++ b/src/engine/engine/xetex-ext.c
+@@ -68,6 +68,19 @@ authorization from the copyright holders.
+ static UBreakIterator* brkIter = NULL;
+ static int brkLocaleStrNum = 0;
+ 
++void leaf_reset_layout(int keep_fonts)
++{
++    if (brkIter) ubrk_close(brkIter);
++    brkIter = NULL;
++    brkLocaleStrNum = 0;
++    for (int i = keep_fonts + 1; i <= font_ptr; i++) {
++        if (font_layout_engine[i])
++            release_font_engine(font_layout_engine[i], font_area[i]);
++        if (font_mapping[i])
++            TECkit_DisposeConverter((TECkit_Converter)font_mapping[i]);
++    }
++}
++
+ void
+ linebreak_start(int f, int32_t localeStrNum, uint16_t* text, int32_t textLength)
+ {
+@@ -546,7 +559,7 @@ loadOTfont(PlatformFontRef fontRef, XeTeXFont font, Fixed scaled_size, char* cp1
+                 if (*cp3 != '=')
+                     goto bad_option;
+                 ++cp3;
+-                language = xmalloc(cp2 - cp3 + 1);
++                language = (malloc)(cp2 - cp3 + 1);
+                 language[cp2 - cp3] = '\0';
+                 memcpy(language, cp3, cp2 - cp3);
+                 goto next_option;
+diff --git a/src/engine/engine/xetex-ini.c b/src/engine/engine/xetex-ini.c
+index 061e9d2..4ec94fd 100644
+--- a/src/engine/engine/xetex-ini.c
++++ b/src/engine/engine/xetex-ini.c
+@@ -3863,9 +3863,11 @@ tt_run_engine(const char *dump_name, const char *input_file_name, time_t build_d
+     synctex_init_command();
+     start_input(input_file_name);
+     history = HISTORY_SPOTLESS;
+-    main_control();
+-    final_cleanup();
+-    close_files_and_terminate();
++    do {
++        main_control();
++        final_cleanup();
++        close_files_and_terminate();
++    } while (leaf_next_run());
+ 
+     tt_cleanup();
+ 
+diff --git a/src/engine/engine/xetex-io.c b/src/engine/engine/xetex-io.c
+index d04fd7a..15e7290 100644
+--- a/src/engine/engine/xetex-io.c
++++ b/src/engine/engine/xetex-io.c
+@@ -86,8 +86,10 @@ firstByteMark[7] = {
+ void
+ set_input_file_encoding(UFILE* f, int32_t mode, int32_t encodingData)
+ {
+-    if ((f->encodingMode == ICUMAPPING) && (f->conversionData != NULL))
+-        ucnv_close((UConverter*)(f->conversionData));
++    if (f->encodingMode == ICUMAPPING && f->conversionData != NULL) {
++        leaf_external_inputs--;
++        ucnv_close((UConverter*)f->conversionData);
++    }
+     f->conversionData = 0;
+ 
+     switch (mode) {
+@@ -115,6 +117,7 @@ set_input_file_encoding(UFILE* f, int32_t mode, int32_t encodingData)
+                     f->encodingMode = RAW;
+                 } else {
+                     f->encodingMode = ICUMAPPING;
++                    leaf_external_inputs++;
+                     f->conversionData = cnv;
+                 }
+                 free(name);
+@@ -363,8 +366,10 @@ u_close(UFILE* f)
+ 
+     ttstub_input_close (f->handle);
+ 
+-    if (f->encodingMode == ICUMAPPING && f->conversionData != NULL)
+-        ucnv_close ((UConverter*) f->conversionData);
++    if (f->encodingMode == ICUMAPPING && f->conversionData != NULL) {
++        leaf_external_inputs--;
++        ucnv_close((UConverter*)f->conversionData);
++    }
+ 
+     free (f);
+ }
+diff --git a/src/engine/engine/xetex-xetex0.c b/src/engine/engine/xetex-xetex0.c
+index 002056f..6fab019 100644
+--- a/src/engine/engine/xetex-xetex0.c
++++ b/src/engine/engine/xetex-xetex0.c
+@@ -16922,10 +16922,11 @@ main_control(void)
+ {
+     int32_t t;
+ 
+-    if (LOCAL(every_job) != TEX_NULL)
++    if (!leaf_resuming && LOCAL(every_job) != TEX_NULL)
+         begin_token_list(LOCAL(every_job), EVERY_JOB_TEXT);
+ 
+ big_switch: /* big_switch */
++    leaf_boundary(total_pages, font_ptr);
+     get_x_token();
+ 
+ reswitch:
+@@ -17178,6 +17179,7 @@ reswitch:
+         break;
+ 
+     case HMODE + PAR_END:
++        leaf_paragraph();
+         if (align_state < 0)
+             off_save();
+         end_graf();
+@@ -18424,7 +18426,7 @@ close_files_and_terminate(void)
+ {
+     int32_t k;
+ 
+-    terminate_font_manager();
++    if (in_initex_mode) terminate_font_manager();
+ 
+     for (k = 0; k <= 15; k++) {
+         if (write_open[k])
+diff --git a/src/engine/layout/xetex-XeTeXLayoutInterface.cpp b/src/engine/layout/xetex-XeTeXLayoutInterface.cpp
+index e73af34..bd8b1e7 100644
+--- a/src/engine/layout/xetex-XeTeXLayoutInterface.cpp
++++ b/src/engine/layout/xetex-XeTeXLayoutInterface.cpp
+@@ -108,6 +108,28 @@ typedef std::pair<int, unsigned int> GlyphId;
+ typedef std::map<GlyphId, int>  ProtrusionFactor;
+ ProtrusionFactor leftProt, rightProt;
+ 
++struct LeafProtrusion {
++    ProtrusionFactor left, right;
++};
++
++extern "C" void *leaf_layout_save()
++{
++    return new LeafProtrusion{leftProt, rightProt};
++}
++
++extern "C" void leaf_layout_load(void *ptr)
++{
++    const auto &saved = *static_cast<LeafProtrusion *>(ptr);
++    leftProt = saved.left;
++    rightProt = saved.right;
++    sGlyphBoxes.clear();
++}
++
++extern "C" void leaf_layout_drop(void *ptr)
++{
++    delete static_cast<LeafProtrusion *>(ptr);
++}
++
+ void
+ set_cp_code(int fontNum, unsigned int code, int side, int value)
+ {
+@@ -1135,5 +1157,7 @@ ttxl_font_get_point_size(XeTeXFont font)
+ const char *
+ ttxl_platfont_get_desc(PlatformFontRef fontRef)
+ {
+-    return XeTeXFontMgr::GetFontManager()->getPlatformFontDesc(fontRef).c_str();
++    static std::string description;
++    description = XeTeXFontMgr::GetFontManager()->getPlatformFontDesc(fontRef);
++    return description.c_str();
+ }
+diff --git a/src/engine/main/main.c b/src/engine/main/main.c
+index 628b84b..352e6dd 100644
+--- a/src/engine/main/main.c
++++ b/src/engine/main/main.c
+@@ -1,8 +1,6 @@
+-#ifdef __APPLE__
+-# include <sys/syslimits.h>
+-#else
+-# include <linux/limits.h>
+-#endif
++#include <limits.h>
++#include <fcntl.h>
++#include <io.h>
+ 
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -117,7 +115,7 @@ static void release_id(txp_file_id id)
+   if (cell < 0 || cell >= 16)
+     abort();
+   int offset = id & 63;
+-  if ((allocated[cell] & (1 << offset)) == 0)
++  if ((allocated[cell] & ((uint64_t)1 << offset)) == 0)
+     abort();
+   allocated[cell] &= ~((uint64_t)1 << offset);
+ }
+@@ -217,6 +215,7 @@ ttbc_input_handle_t *ttstub_input_open(const char *path,
+     txp_input_file *input = calloc(1, sizeof(txp_input_file));
+     if (!input)
+       abort();
++    leaf_external_inputs++;
+     input->id = -1;
+     input->file = f;
+ 
+@@ -336,6 +335,7 @@ ttbc_input_handle_t *ttstub_input_open(const char *path,
+     txp_input_file *input = calloc(1, sizeof(txp_input_file));
+     if (!input)
+       abort();
++    leaf_external_inputs++;
+     input->id = -1;
+     input->file = f;
+ 
+@@ -362,6 +362,7 @@ int ttstub_input_close(ttbc_input_handle_t *handle)
+     txp_input *input = input_as_txp(handle);
+     if (input->id == -1)
+     {
++      leaf_external_inputs--;
+       int result = fclose(input->file);
+       free(input);
+       return result;
+@@ -1043,6 +1044,14 @@ int main(int argc, char **argv)
+   else
+     fprintf(stderr, "Using Tectonic.\n");
+ 
++  FILE *channel = NULL;
++  if (use_texpresso) {
++    _setmode(0, _O_BINARY);
++    _setmode(1, _O_BINARY);
++    channel = _fdopen(_dup(1), "wb");
++    _dup2(2, 1);
++  }
++
+   // Generate format if necessary
+   format_name = "xelatex.ini";
+   if (!validate_format() && !bootstrap_format())
+@@ -1054,17 +1063,7 @@ int main(int argc, char **argv)
+   // Initialize TeXpresso if necessary
+   if (use_texpresso)
+   {
+-    const char *texpresso_fd = getenv("TEXPRESSO_FD");
+-    int fd = 0;
+-    if (texpresso_fd)
+-      while (*texpresso_fd >= '0' && *texpresso_fd <= '9')
+-        fd = fd * 10 + *texpresso_fd++ - '0';
+-    if (!fd || !texpresso_fd || *texpresso_fd)
+-    {
+-      fprintf(stderr, "Flag -texpresso is for internal use only.\n");
+-      return 1;
+-    }
+-    texpresso = txp_connect(fdopen(fd, "r+"));
++    texpresso = txp_connect(channel);
+     if (!texpresso)
+     {
+       fprintf(stderr, "Failed to connect to TeXpresso.\n");
+diff --git a/src/engine/main/texpresso_protocol.c b/src/engine/main/texpresso_protocol.c
+index 3096732..657b1a4 100644
+--- a/src/engine/main/texpresso_protocol.c
++++ b/src/engine/main/texpresso_protocol.c
+@@ -23,7 +23,9 @@ enum tag
+   T_CLOS = FOURCC('C', 'L', 'O', 'S'),
+   T_DONE = FOURCC('D', 'O', 'N', 'E'),
+   T_FLSH = FOURCC('F', 'L', 'S', 'H'),
+-  T_FORK = FOURCC('F', 'O', 'R', 'K'),
++  T_MARK = FOURCC('M', 'A', 'R', 'K'),
++  T_IDLE = FOURCC('I', 'D', 'L', 'E'),
++  T_LOAD = FOURCC('L', 'O', 'A', 'D'),
+   T_GPIC = FOURCC('G', 'P', 'I', 'C'),
+   T_OPRD = FOURCC('O', 'P', 'R', 'D'),
+   T_OPWR = FOURCC('O', 'P', 'W', 'R'),
+@@ -63,7 +65,7 @@ txp_client *txp_connect(FILE *file)
+     ppanic("Cannot flush");
+ 
+   char buf[12];
+-  read_exact(file, buf, 12);
++  read_exact(stdin, buf, 12);
+   if (memcmp (buf, "TEXPRESSOS01", 12) != 0)
+     ppanic("Invalid handshake");
+   fprintf(stderr, "texpresso: handshake success\n");
+@@ -103,7 +105,7 @@ static void txp_io_send_u32(txp_client *io, uint32_t i)
+ static uint32_t txp_io_recv_u32(txp_client *io)
+ {
+   uint8_t buf[4];
+-  read_exact(io->file, buf, 4);
++  read_exact(stdin, buf, 4);
+   return (buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24));
+ }
+ 
+@@ -145,6 +147,7 @@ static void txp_io_flush(txp_client *io)
+ 
+ static enum tag txp_io_recv_tag(txp_client *io)
+ {
++  txp_io_flush(io);
+   while (1)
+   {
+     enum tag t = txp_io_recv_u32(io);
+@@ -245,7 +248,7 @@ char *txp_open(txp_client *io,
+         fprintf(stderr, "Cannot allocate filename (length: %d)\n", size);
+         exit(1);
+       }
+-      read_exact(io->file, buf, size);
++      read_exact(stdin, buf, size);
+       buf[size] = 0;
+       return buf;
+     }
+@@ -269,15 +272,12 @@ size_t txp_read(txp_client *io,
+     enum tag t = txp_io_recv_tag(io);
+     switch (t)
+     {
+-      case T_FORK:
+-        txp_fork(io);
+-        continue;
+       case T_READ:
+       {
+         uint32_t size = txp_io_recv_u32(io);
+         if (size > len)
+           exit(1);
+-        read_exact(io->file, buf, size);
++        read_exact(stdin, buf, size);
+         return size;
+       }
+       default:
+@@ -340,16 +340,27 @@ void txp_close(txp_client *io, txp_file_id file)
+   txp_io_check_done(io);
+ }
+ 
+-pid_t txp_fork(txp_client *io)
++void txp_mark(txp_client *io, uint32_t id, uint32_t oldest)
++{
++  txp_io_send_tag(io, T_MARK);
++  txp_io_send_u32(io, id);
++  txp_io_send_u32(io, oldest);
++  txp_io_check_done(io);
++}
++
++uint32_t txp_idle(txp_client *io)
+ {
+-  io->generation += 1;
+-  txp_flush(io);
++  txp_io_send_tag(io, T_IDLE);
++  enum tag t = txp_io_recv_tag(io);
++  if (t != T_LOAD) panic_tag(t);
++  txp_bump_generation(io);
++  return txp_io_recv_u32(io);
++}
+ 
+-  int fd = fileno(io->file);
+-  if (fd == -1)
+-    ppanic("fork_with_channel: fileno");
+-  pid_t result = texpresso_fork_with_channel(fd, xetex_tokens);
+-  return result;
++void txp_loaded(txp_client *io, uint32_t id)
++{
++  txp_io_send_u32(io, id);
++  txp_io_flush(io);
+ }
+ 
+ bool txp_gpic(txp_client *io,
+diff --git a/src/engine/main/texpresso_protocol.h b/src/engine/main/texpresso_protocol.h
+index dd403db..6ca485f 100644
+--- a/src/engine/main/texpresso_protocol.h
++++ b/src/engine/main/texpresso_protocol.h
+@@ -46,7 +46,7 @@ enum txp_open_mode
+   TXP_WRITE
+ };
+ 
+-extern pid_t texpresso_fork_with_channel(int fd, uint32_t time);
++
+ 
+ // File descriptors and client identifiers
+ typedef int32_t txp_file_id;
+@@ -90,8 +90,9 @@ bool txp_gpic(txp_client *client, const char *path, int typ, int page, float *bo
+ // Cache bounds of graphic object (spic)
+ void txp_spic(txp_client *client, const char *path, int typ, int page, const float *bounds);
+ 
+-// Fork the client
+-pid_t txp_fork(txp_client *client);
++void txp_mark(txp_client *client, uint32_t id, uint32_t oldest);
++uint32_t txp_idle(txp_client *client);
++void txp_loaded(txp_client *client, uint32_t id);
+ 
+ // File mtime
+ uint32_t txp_mtime(txp_client *client, txp_file_id file);
+diff --git a/src/frontend/driver.c b/src/frontend/driver.c
+index 9337b08..23df9b5 100644
+--- a/src/frontend/driver.c
++++ b/src/frontend/driver.c
+@@ -28,11 +28,7 @@
+ #include "logo.h"
+ #include "driver.h"
+ 
+-#ifdef __APPLE__
+-#include <sys/syslimits.h>
+-#else
+-#include <linux/limits.h>
+-#endif
++#include "worker.h"
+ 
+ /* Custom SDL events  */
+ 
+@@ -56,20 +52,6 @@ void schedule_event(enum custom_events ev)
+   }
+ }
+ 
+-static void signal_usr1(int sig)
+-{
+-  (void)sig;
+-
+-  static volatile int barrier = 0;
+-
+-  if (!barrier)
+-  {
+-    barrier = 1;
+-    schedule_event(SCAN_EVENT);
+-    barrier = 0;
+-  }
+-}
+-
+ /* Misc routines */
+ 
+ static char *last_index(char *path, char needle)
+@@ -84,19 +66,6 @@ static char *last_index(char *path, char needle)
+   return result;
+ }
+ 
+-static bool get_executable_path(char path[PATH_MAX])
+-{
+-#ifdef __APPLE__
+-  uint32_t size = PATH_MAX;
+-  char exe_path[PATH_MAX];
+-  if (_NSGetExecutablePath(exe_path, &size) != 0)
+-    return 0;
+-#else
+-  char *exe_path = "/proc/self/exe";
+-#endif
+-  return realpath(exe_path, path);
+-}
+-
+ static bool should_reload_binary(void)
+ {
+   return 0;
+@@ -144,7 +113,7 @@ int main(int argc, const char **argv)
+ 
+   char exe_path[PATH_MAX];
+ 
+-  if (!get_executable_path(exe_path) && !realpath(argv[0], exe_path))
++  if (!worker_init(exe_path))
+   {
+     perror("finding executable path");
+     abort();
+@@ -245,14 +214,15 @@ int main(int argc, const char **argv)
+     if (argv[i][0] == '-' && argv[i][1] == 'I' && argv[i][2] == '\0')
+     {
+       i += 1;
+-      p = stpcpy(p, argv[i]) + 1;
++      strcpy(p, argv[i]);
++      p += strlen(p) + 1;
+     }
+   }
+   *p = '\0';
+ 
+   // Move to TeX document directory
+   char doc_path[PATH_MAX];
+-  if (!realpath(doc_arg, doc_path))
++  if (!_fullpath(doc_path, doc_arg, sizeof(doc_path)))
+   {
+     if (stream_mode)
+     {
+@@ -270,6 +240,8 @@ int main(int argc, const char **argv)
+     }
+   }
+ 
++  for (char *p = doc_path; *p; p++)
++    if (*p == '\\') *p = '/';
+   char *doc_name = last_index(doc_path, '/');
+   if (doc_path == doc_name) abort();
+   doc_name[-1] = '\x00';
+@@ -289,6 +261,7 @@ int main(int argc, const char **argv)
+   bool init = 0;
+ 
+   //Initialize SDL
++  SDL_SetMainReady();
+   if (init == 0 && SDL_Init(SDL_INIT_VIDEO) < 0)
+   {
+     fprintf(stderr, "SDL could not initialize! SDL_Error: %s\n", SDL_GetError());
+@@ -296,7 +269,7 @@ int main(int argc, const char **argv)
+   }
+ 
+   custom_event = SDL_RegisterEvents(1);
+-  signal(SIGUSR1, signal_usr1);
++
+ 
+   //Create window
+   char window_title[128] = "TeXpresso ";
+diff --git a/src/frontend/editor.c b/src/frontend/editor.c
+index 89e8dc3..8634a1c 100644
+--- a/src/frontend/editor.c
++++ b/src/frontend/editor.c
+@@ -384,29 +384,29 @@ static void output_json_string(FILE *f, const char *ptr, int len)
+             fprintf(f, "\\u%04X", c);
+             continue;
+         }
+-        putc_unlocked('\\', f);
++        putc('\\', f);
+       }
+       else
+       {
+         switch (c)
+         {
+           case '"': case '\\': case '/':
+-            putc_unlocked('\\', f);
++            putc('\\', f);
+             break;
+         }
+       }
+-      putc_unlocked(c, f);
++      putc(c, f);
+     }
+     else if ((c & 0xe0) == 0xc0)
+     {
+       // 2-byte sequence
+       if (ptr + 1 < lim && (ptr[1] & 0xc0) == 0x80)
+       {
+-        putc_unlocked(c, f);
+-        putc_unlocked(ptr[1], f);
++        putc(c, f);
++        putc(ptr[1], f);
+       }
+       else
+-        putc_unlocked('?', f);  // Invalid UTF-8
++        putc('?', f);  // Invalid UTF-8
+       ptr += 1;
+     }
+     else if ((c & 0xf0) == 0xe0)
+@@ -414,12 +414,12 @@ static void output_json_string(FILE *f, const char *ptr, int len)
+       // 3-byte sequence
+       if (ptr + 2 < lim && (ptr[1] & 0xc0) == 0x80 && (ptr[2] & 0xc0) == 0x80)
+       {
+-        putc_unlocked(c, f);
+-        putc_unlocked(ptr[1], f);
+-        putc_unlocked(ptr[2], f);
++        putc(c, f);
++        putc(ptr[1], f);
++        putc(ptr[2], f);
+       }
+       else
+-        putc_unlocked('?', f);  // Invalid UTF-8
++        putc('?', f);  // Invalid UTF-8
+       ptr += 2;
+     }
+     else if ((c & 0xf8) == 0xf0)
+@@ -428,17 +428,17 @@ static void output_json_string(FILE *f, const char *ptr, int len)
+       if (ptr + 3 < lim && (ptr[1] & 0xc0) == 0x80 && (ptr[2] & 0xc0) == 0x80 &&
+           (ptr[3] & 0xc0) == 0x80)
+       {
+-        putc_unlocked(c, f);
+-        putc_unlocked(ptr[1], f);
+-        putc_unlocked(ptr[2], f);
+-        putc_unlocked(ptr[3], f);
++        putc(c, f);
++        putc(ptr[1], f);
++        putc(ptr[2], f);
++        putc(ptr[3], f);
+       }
+       else
+-        putc_unlocked('?', f);  // Invalid UTF-8
++        putc('?', f);  // Invalid UTF-8
+       ptr += 3;
+     }
+     else
+-      putc_unlocked('?', f);  // Invalid UTF-8 start byte
++      putc('?', f);  // Invalid UTF-8 start byte
+   }
+ }
+ 
+@@ -450,20 +450,20 @@ static void output_sexp_string(FILE *f, const char *ptr, int len)
+     switch (c)
+     {
+       case '\t':
+-        putc_unlocked('\\', f);
++        putc('\\', f);
+         c = 't';
+         break;
+       case '\r':
+-        putc_unlocked('\\', f);
++        putc('\\', f);
+         c = 'r';
+         break;
+       case '\n':
+         c = 'n';
+       case '"':
+       case '\\':
+-        putc_unlocked('\\', f);
++        putc('\\', f);
+     }
+-    putc_unlocked(c, f);
++    putc(c, f);
+   }
+ }
+ 
+diff --git a/src/frontend/engine_tex.c b/src/frontend/engine_tex.c
+index 4711a68..a236bda 100644
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -29,13 +29,9 @@
+ #include <unistd.h>
+ #include <string.h>
+ #include <fcntl.h>
+-#include <sys/wait.h>
+-#include <sys/syscall.h>
+-#include <errno.h>
+-#include <poll.h>
+ #include <sys/stat.h>
+-#include <sys/socket.h>
+-#include <signal.h>
++#include "worker.h"
++#include "snapshot.h"
+ #include "engine.h"
+ #include "incdvi.h"
+ #include "mydvi.h"
+@@ -43,11 +39,6 @@
+ #include "synctex.h"
+ #include "editor.h"
+ 
+-typedef struct
+-{
+-  fileentry_t *entry;
+-  int position;
+-} fence_t;
+ 
+ typedef struct
+ {
+@@ -57,16 +48,15 @@ typedef struct
+ 
+ typedef struct
+ {
+-  int pid, fd;
+-  int trace_len;
+-  mark_t snap;
+-  int page; /* Completed physical pages at this checkpoint. */
++  int fd, trace_len;
+ } process_t;
+ 
+-enum
+-{
+-  MAX_PROCESS = 32
+-};
++typedef struct {
++  uint32_t id;
++  int trace_len;
++  mark_t log;
++  bool aux_dirty;
++} checkpoint;
+ 
+ struct tex_engine
+ {
+@@ -83,24 +73,15 @@ struct tex_engine
+   log_t *log;
+ 
+   channel_t *c;
+-  process_t processes[MAX_PROCESS];
++  worker child;
++  bool idle;
+   int process_count;
+-  /* Invalidated checkpoints remain parked until the first replacement page ships. */
+-  process_t retired[MAX_PROCESS];
+-  int retired_count, retired_page;
+-  struct pollfd exiting[MAX_PROCESS];
+-  int exiting_count;
+-  int inventory;
+-  int cursor_trace;
+-  bool retain_resume;
+-  fence_t initial_paragraph;
+-  int snapshot_budget_kib, snapshot_cost_kib;
+-  unsigned fork_count;
++  process_t active;
++  checkpoint marks[LEAF_MARKS];
++  int mark_count;
+ 
+   trace_entry_t *trace;
+   int trace_cap;
+-  fence_t fences[16];
+-  int fence_pos;
+   mark_t restart;
+ 
+   incdvi_t *dvi;
+@@ -126,7 +107,7 @@ static process_t *get_process(struct tex_engine *t)
+ {
+   if (t->process_count == 0)
+     mabort();
+-  return &t->processes[t->process_count-1];
++  return &t->active;
+ }
+ 
+ // Useful routines
+@@ -150,173 +131,23 @@ TXP_ENGINE_DEF_CLASS;
+ 
+ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q);
+ 
+-// Launching processes
+-
+-static pid_t exec_xelatex_generic(char **args, int *fd)
+-{
+-  int sockets[2];
+-  if (socketpair(PF_UNIX, SOCK_STREAM, 0, sockets) != 0)
+-  {
+-    perror("exec_xelatex socketpair");
+-    mabort();
+-  }
+-
+-  char buf[30];
+-  snprintf(buf, 30, "%d", sockets[1]);
+-  setenv("TEXPRESSO_FD", buf, 1);
+-
+-#ifdef __APPLE__
+-  static int env_init = 0;
+-  if (!env_init)
+-  {
+-    env_init = 1;
+-    setenv("OBJC_DISABLE_INITIALIZE_FORK_SAFETY", "YES", 1);
+-  }
+-
+-  pid_t pid = fork();
+-#else
+-  pid_t pid = vfork();
+-#endif
+-
+-  if (pid == -1)
+-  {
+-    perror("exec_xelatex vfork");
+-    mabort();
+-  }
+-
+-  if (pid == 0)
+-  {
+-    /* CHILD */
+-    if (close(sockets[0]) != 0)
+-      mabort();
+-    // Redirect stdout to stderr
+-    dup2(STDERR_FILENO, STDOUT_FILENO);
+-    execvp(args[0], args);
+-    _exit(2);
+-  }
+-
+-  /* PARENT */
+-  if (close(sockets[1]) != 0)
+-    mabort();
+-  *fd = sockets[0];
+-  return pid;
+-}
+-
+-static pid_t exec_xelatex(char *engine_path, bool use_texlive, const char *filename, int *fd)
+-{
+-  char *args[] = {
+-    engine_path,
+-    (use_texlive ? "-texlive" : "-tectonic"),
+-    "-texpresso",
+-    (char*)filename,
+-    NULL
+-  };
+-
+-  pid_t pid = exec_xelatex_generic(args, fd);
+-  fprintf(stderr, "[process] launched pid %d (using %s)\n", pid, engine_path);
+-  return pid;
+-}
+-
+-/* Kernel wait states cannot distinguish a checkpoint from the worker chosen
+- * to resume. Export the frontend's actual ownership for memory accounting. */
+-static void record_checkpoints(struct tex_engine *self)
+-{
+-  if (self->inventory < 0) return;
+-  int row[3 + MAX_PROCESS] = { getpid(), 0, 0 };
+-  for (int i = 0; i < self->process_count; i++) {
+-    process_t *p = &self->processes[i];
+-    if (p->fd < 0) continue;
+-    if (i == self->process_count - 1) row[1] = p->pid;
+-    else row[3 + row[2]++] = p->pid;
+-  }
+-  for (int i = 0; i < self->retired_count; i++)
+-    row[3 + row[2]++] = -self->retired[i].pid;
+-  if (pwrite(self->inventory, row, sizeof(row), 0) != (ssize_t)sizeof(row))
+-    mabort("write checkpoint inventory");
+-}
+-
+-static int open_inventory(void)
+-{
+-  const char *dir = getenv("LEAF_EXPORT_DIR");
+-  const char *enabled = getenv("LEAF_CHECKPOINT_ACCOUNTING");
+-  if (!dir || !enabled || strcmp(enabled, "1") != 0) return -1;
+-  char path[PATH_MAX];
+-  if (snprintf(path, sizeof(path), "%s/checkpoint-pids", dir) >= (int)sizeof(path))
+-    mabort("checkpoint inventory path too long");
+-  int fd = open(path, O_CREAT | O_TRUNC | O_CLOEXEC | O_WRONLY, 0600);
+-  if (fd < 0) mabort("open checkpoint inventory");
+-  return fd;
+-}
+-
+-/* A signalled child can remain resident after its channel has closed. Reserve
+- * capacity before creating a worker, including those still exiting. */
+-static void reserve_worker(struct tex_engine *self)
+-{
+-  while (self->process_count + self->retired_count + self->exiting_count >= MAX_PROCESS) {
+-    if (!self->exiting_count)
+-      mabort("no worker slot available");
+-    int ready = poll(self->exiting, self->exiting_count, -1);
+-    if (ready < 0 && errno == EINTR) continue;
+-    if (ready < 0) mabort("poll pidfds");
+-    for (int i = self->exiting_count - 1; i >= 0; i--) {
+-      if (!self->exiting[i].revents) continue;
+-      close(self->exiting[i].fd);
+-      self->exiting[i] = self->exiting[--self->exiting_count];
+-    }
+-  }
+-}
+-
+ static void prepare_process(fz_context *ctx, struct tex_engine *self)
+ {
+-  if (self->process_count == 0)
+-  {
+-    self->deferred.active = false;
+-    log_rollback(ctx, self->log, self->restart);
+-    reserve_worker(self);
+-    self->process_count = 1;
+-    process_t *p = get_process(self);
+-    p->pid = exec_xelatex(self->engine_path, self->use_texlive, self->name, &p->fd);
+-    p->trace_len = 0;
+-    record_checkpoints(self);
+-    if (!channel_handshake(self->c, p->fd))
+-      mabort();
+-  }
+-}
+-
+-// Terminating processes
+-
+-static void close_process(struct tex_engine *self, process_t *p)
+-{
+-  if (p->fd != -1)
+-  {
+-    int fd = syscall(SYS_pidfd_open, p->pid, 0);
+-    if (fd >= 0)
+-      self->exiting[self->exiting_count++] = (struct pollfd){ .fd = fd, .events = POLLIN };
+-    else if (errno != ESRCH)
+-      mabort("pidfd_open");
+-    kill(p->pid, SIGTERM);
+-    close(p->fd);
+-    p->fd = -1;
+-  }
+-}
+-
+-static void release_retired(struct tex_engine *self)
+-{
+-  while (self->retired_count)
+-    close_process(self, &self->retired[--self->retired_count]);
+-  record_checkpoints(self);
++  if (self->process_count) return;
++  self->child = worker_start(self->engine_path, self->name);
++  self->active = (process_t){.fd = self->child.reader};
++  self->process_count = 1;
++  self->idle = false;
++  if (!channel_handshake(self->c, self->child.reader, self->child.writer))
++    mabort("worker handshake");
+ }
+ 
+ static void pop_process(fz_context *ctx, struct tex_engine *self)
+ {
+-  process_t *p = get_process(self);
+-  close_process(self, p);
++  worker_stop(&self->child);
+   channel_reset(self->c);
+-  self->process_count -= 1;
+-  record_checkpoints(self);
+-  mark_t mark =
+-    self->process_count > 0 ? get_process(self)->snap : self->restart;
+-  log_rollback(ctx, self->log, mark);
++  self->process_count = self->mark_count = 0;
++  log_rollback(ctx, self->log, self->restart);
+ }
+ 
+ static void clear_convergence_stash(fz_context *ctx, struct tex_engine *self)
+@@ -335,115 +166,11 @@ static void clear_convergence_stash(fz_context *ctx, struct tex_engine *self)
+   self->finishing = false;
+ }
+ 
+-/* When the last worker exits, a solitary checkpoint becomes the sole owner
+- * of the shared TeX format. Drop it before that memory becomes private. */
+-static void drop_lone_checkpoint(struct tex_engine *self)
+-{
+-  process_t *lone = NULL;
+-  for (int i = 0; i + 1 < self->process_count; i++) {
+-    if (self->processes[i].fd < 0) continue;
+-    if (lone) return;
+-    lone = &self->processes[i];
+-  }
+-  if (!lone) return;
+-  close_process(self, lone);
+-  self->processes[0] = *get_process(self);
+-  self->process_count = 1;
+-  record_checkpoints(self);
+-}
+-
+-static bool read_query(struct tex_engine *self, channel_t *t, query_t *q)
+-{
+-  process_t *p = get_process(self);
+-  bool result = channel_read_query(t, p->fd, q);
+-  if (!result)
+-  {
+-    fprintf(stderr, "[process] terminating process\n");
+-    release_retired(self);
+-    drop_lone_checkpoint(self);
+-    close_process(self, get_process(self));
+-    record_checkpoints(self);
+-  }
+-  return result;
+-}
+-
+-/* smaps_rollup separates private pages from the large shared TeX format.
+- * Sample an older checkpoint after its successor has had time to break COW. */
+-static int snapshot_cost(int pid, int previous)
+-{
+-  char path[64], line[128];
+-  snprintf(path, sizeof(path), "/proc/%d/smaps_rollup", pid);
+-  FILE *input = fopen(path, "r");
+-  if (!input) return previous;
+-  int total = 0, kib;
+-  while (fgets(line, sizeof(line), input))
+-    if (sscanf(line, "Private_Clean: %d", &kib) == 1 ||
+-        sscanf(line, "Private_Dirty: %d", &kib) == 1)
+-      total += kib;
+-  fclose(input);
+-  return total ? total : previous;
+-}
+-
+-/* The live process at the end of the stack is not a resumable predecessor. */
+-static int cursor_predecessor(const struct tex_engine *self)
+-{
+-  for (int i = self->process_count - 2; i >= 0; i--)
+-    if (self->processes[i].trace_len <= self->cursor_trace)
+-      return i;
+-  return -1;
+-}
+-
+-static void budget_snapshots(struct tex_engine *self)
+-{
+-  if (++self->fork_count % 8 == 0 && self->process_count >= 3) {
+-    /* Recently forked neighbours still share most pages. Older, spaced
+-     * checkpoints include COW pages that become private after eviction. */
+-    int last = self->process_count - 2;
+-    int cost = self->snapshot_cost_kib;
+-    int early = snapshot_cost(self->processes[last / 3].pid, cost);
+-    int late = snapshot_cost(self->processes[2 * last / 3].pid, cost);
+-    int observed = fz_maxi(early, late);
+-    self->snapshot_cost_kib = fz_maxi(observed, (3 * cost + observed) / 4);
+-  }
+-  /* Leave one eighth for ownership changes between samples. */
+-  int usable = self->snapshot_budget_kib * 7 / 8;
+-  int limit = fz_maxi(2, 1 + usable / fz_maxi(512, self->snapshot_cost_kib));
+-  limit = fz_mini(MAX_PROCESS, limit);
+-  while (self->retired_count && self->retired_count + self->process_count >= limit)
+-    close_process(self, &self->retired[--self->retired_count]);
+-  while (self->process_count >= limit) {
+-    int victim = 0;
+-    int cursor = cursor_predecessor(self);
+-    /* Protect the cursor predecessor and spread retained checkpoints across
+-     * physical pages. Use source trace distance to break same-page ties. */
+-    int best = INT_MAX, best_pages = INT_MAX;
+-    for (int i = 1; i < self->process_count - 1; i++) {
+-      if (i == cursor) continue;
+-      int span = self->processes[i + 1].trace_len - self->processes[i - 1].trace_len;
+-      int pages = self->processes[i + 1].page - self->processes[i - 1].page;
+-      if (pages < best_pages || (pages == best_pages && span < best)) {
+-        victim = i;
+-        best = span;
+-        best_pages = pages;
+-      }
+-    }
+-    close_process(self, &self->processes[victim]);
+-    self->process_count--;
+-    memmove(self->processes + victim, self->processes + victim + 1,
+-            (self->process_count - victim) * sizeof(process_t));
+-  }
+-}
+-
+-// Engine class implementation
+-
+ static void engine_destroy(txp_engine *_self, fz_context *ctx)
+ {
+   SELF;
+-  while (self->process_count > 0)
+-    pop_process(ctx, self);
+-  release_retired(self);
+-  for (int i = 0; i < self->exiting_count; i++) close(self->exiting[i].fd);
+-  if (self->inventory >= 0) close(self->inventory);
++  if (self->process_count) pop_process(ctx, self);
++  channel_free(self->c);
+   incdvi_free(ctx, self->dvi);
+   synctex_free(ctx, self->stex);
+   fz_free(ctx, self->name);
+@@ -511,8 +238,8 @@ static void record_seen(struct tex_engine *self, fileentry_t *entry, int seen, i
+   process_t *p = get_process(self);
+ 
+   if (p->trace_len > 0 && self->trace[p->trace_len-1].entry == entry &&
+-      (self->process_count <= 1 ||
+-      self->processes[self->process_count - 2].trace_len != p->trace_len))
++      (!self->mark_count ||
++       self->marks[self->mark_count - 1].trace_len != p->trace_len))
+   {
+     self->trace[p->trace_len-1].time = time;
+     entry->seen = seen;
+@@ -578,57 +305,6 @@ lookup_path(struct tex_engine *self, const char *path, char buf[1024], struct st
+   return fs_path;
+ }
+ 
+-static bool need_snapshot(fz_context *ctx, struct tex_engine *self, int time)
+-{
+-  // Fences are pending: don't snapshot now
+-  if (self->fence_pos != -1)
+-    return 0;
+-
+-  int process = self->process_count - 1;
+-
+-  int last_time;
+-
+-  if (process > 0)
+-  {
+-    // There is already some snapshot, stop if no new event has been traced
+-    if (self->processes[process].trace_len == self->processes[process-1].trace_len)
+-      return 0;
+-
+-    /* A page checkpoint serves the first edit before a paragraph fence is known. */
+-    if (incdvi_output_started(self->dvi))
+-      return incdvi_page_count(self->dvi) > self->processes[process-1].page;
+-    last_time = self->trace[self->processes[process-1].trace_len - 1].time;
+-
+-    // TODO Alternative
+-    // Checking that some new event happened avoid entering an infinite fork
+-    // loop when last event is old, but nothing new is registered, therefore
+-    // causing an infinite loop.
+-    // A better solution might be to record a fork as an event.
+-    // This could be done for instance in READ, when trying to fork again.
+-  }
+-  else
+-  {
+-    #ifdef __APPLE__
+-    // Workaround for macOS
+-    // Due to limitations in the implementation of fork on macOS, it is not
+-    // possible to load system fonts after fork (without exec). This breaks
+-    // TeXpresso sooner or later, and there is no obvious solution besides
+-    // implementing XeTeX snapshotting without fork.
+-    // The second best thing is to hopefully load all system fonts before the
+-    // first fork.
+-    // Therefore we delay forking until output started, hopping that all fonts
+-    // have been specified at this point.
+-    if (!incdvi_output_started(self->dvi))
+-      return 0;
+-    #endif
+-
+-    // No snapshot, measure time since root process started
+-    last_time = 0;
+-  }
+-
+-  return time > 500 + last_time;
+-}
+-
+ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+ {
+   process_t *p = get_process(self);
+@@ -752,13 +428,13 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+         fprintf(stderr, "[info] writing %s\n", q->open.path);
+         if (strcmp(q->open.path, "stdout") == 0)
+         {
+-          if (self->st.stdout.entry != NULL)
++          if (self->st.console.entry != NULL)
+           {
+             fprintf(stderr, "[error] two stdouts!\n");
+             mabort();
+           }
+-          log_filecell(ctx, self->log, &self->st.stdout);
+-          self->st.stdout.entry = e;
++          log_filecell(ctx, self->log, &self->st.console);
++          self->st.console.entry = e;
+         }
+         else
+         {
+@@ -816,8 +492,6 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+     }
+     case Q_READ:
+     {
+-      if (self->retired_count && incdvi_page_count(self->dvi) > self->retired_page)
+-        release_retired(self);
+       check_fid(q->read.fid);
+       fileentry_t *e = self->st.table[q->read.fid].entry;
+       if (e == NULL) mabort();
+@@ -838,61 +512,10 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       if (n > data->len - q->read.pos)
+         n = data->len - q->read.pos;
+ 
+-      /* Limit this read to the paragraph start before XeTeX buffers its text. */
+-      fence_t *initial = &self->initial_paragraph;
+-      if (self->fence_pos < 0 && e == initial->entry &&
+-          q->read.pos <= initial->position && initial->position < q->read.pos + n)
+-      {
+-        self->fences[0] = *initial;
+-        self->fence_pos = 0;
+-      }
+-      int fork = 0;
+-      if (self->fence_pos >= 0 &&
+-          self->fences[self->fence_pos].entry == e &&
+-          self->fences[self->fence_pos].position < q->read.pos + n)
+-      {
+-        if (n < 0)
+-          mabort();
+-        n = self->fences[self->fence_pos].position - q->read.pos;
+-        // Weird that n can be negative at this point?!
+-        fork = (n == 0);
+-        if (n < 0)
+-          mabort("n:%d fence_pos:%d read_pos:%d\n", (int)n, self->fences[self->fence_pos].position, q->read.pos);
+-      }
+-      if (fork)
+-      {
+-        a.tag = A_FORK;
+-        if (initial->entry == e && initial->position == q->read.pos) {
+-          self->cursor_trace = p->trace_len;
+-          initial->entry = NULL;
+-        }
+-        self->fence_pos -= 1;
+-      }
+-      else if (self->retain_resume || need_snapshot(ctx, self, q->time))
+-      {
+-        a.tag = A_FORK;
+-      }
+-      else
+-      {
+-        memmove(channel_get_buffer(self->c, n), data->data + q->read.pos, n);
+-        a.tag = A_READ;
+-        a.read.size = n;
+-      }
+-      if (a.tag == A_FORK) {
+-        self->retain_resume = false;
+-        budget_snapshots(self);
+-        record_checkpoints(self);
+-        reserve_worker(self);
+-        p = get_process(self);
+-        p->page = incdvi_page_count(self->dvi);
+-      }
+-      if (0)
+-      {
+-        if (fork)
+-          fprintf(stderr, "read = fork\n");
+-        else
+-          fprintf(stderr, "read = %d\n", (int)n);
+-      }
++      if (!n) record_seen(self, e, INT_MAX, q->time);
++      memmove(channel_get_buffer(self->c, n), data->data + q->read.pos, n);
++      a.tag = A_READ;
++      a.read.size = n;
+       channel_write_answer(self->c, p->fd, &a);
+       break;
+     }
+@@ -902,13 +525,13 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+ 
+       if (q->apnd.fid == -1)
+       {
+-        e = self->st.stdout.entry;
++        e = self->st.console.entry;
+         if (e == NULL)
+         {
+           e = filesystem_lookup_or_create(ctx, self->fs, "stdout");
+           log_fileentry(ctx, self->log, e);
+-          log_filecell(ctx, self->log, &self->st.stdout);
+-          self->st.stdout.entry = e;
++          log_filecell(ctx, self->log, &self->st.console);
++          self->st.console.entry = e;
+           if (e->saved.data == NULL)
+           {
+             e->saved.data = fz_new_buffer(ctx, 1024);
+@@ -954,7 +577,7 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       }
+       else if (self->st.log.entry == e)
+         editor_append(BUF_LOG, output_data(e), pos);
+-      else if (self->st.stdout.entry == e)
++      else if (self->st.console.entry == e)
+         editor_append(BUF_OUT, output_data(e), pos);
+       else
+         self->aux_dirty = true;
+@@ -975,17 +598,15 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       if (0)
+         fprintf(stderr, "[info] closing %s\n", e->path);
+ 
+-      if (self->st.stdout.entry == e)
++      if (self->st.console.entry == e)
+       {
+-        log_filecell(ctx, self->log, &self->st.stdout);
+-        self->st.stdout.entry = NULL;
++        log_filecell(ctx, self->log, &self->st.console);
++        self->st.console.entry = NULL;
+       }
+ 
+       if (self->st.document.entry == e)
+       {
+         fprintf(stderr, "[info] finished output\n");
+-        drop_lone_checkpoint(self);
+-        p = get_process(self);
+         // log_filecell(ctx, log, &st->document);
+         // st->document.entry = NULL;
+       }
+@@ -1005,6 +626,7 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       check_fid(q->clos.fid);
+       fileentry_t *e = self->st.table[q->clos.fid].entry;
+       if (e == NULL || e->saved.level < FILE_READ) mabort();
++      record_seen(self, e, INT_MAX, q->time);
+       a.tag = A_SIZE;
+       a.size.size = entry_data(e)->len;
+       if (LOG)
+@@ -1017,6 +639,7 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       check_fid(q->clos.fid);
+       fileentry_t *e = self->st.table[q->clos.fid].entry;
+       if (e == NULL || e->saved.level < FILE_READ) mabort();
++      record_seen(self, e, INT_MAX, q->time);
+       a.tag = A_MTIM;
+       a.mtim.mtime = e->fs_stat.st_mtime;
+       if (LOG)
+@@ -1032,19 +655,6 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       if (LOG)
+         fprintf(stderr, "[info] file %s seen: %d -> %d\n", e->path, e->seen, q->seen.pos);
+       if (e->saved.level < FILE_READ) mabort();
+-      if (self->fence_pos >= 0 &&
+-          self->fences[self->fence_pos].entry == e &&
+-          self->fences[self->fence_pos].position < q->seen.pos)
+-      {
+-        fprintf(stderr,
+-                "Seen position invalid wrt fence:\n"
+-                "  file %s, seen: %d -> %d\n"
+-                "  fence #%d position: %d\n",
+-                e->path, e->seen, q->seen.pos,
+-                self->fence_pos,
+-                self->fences[self->fence_pos].position);
+-        mabort();
+-      }
+       if (e->debug_rollback_invalidation != -1 &&
+           q->seen.pos >= e->debug_rollback_invalidation)
+         mabort();
+@@ -1089,17 +699,20 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+       break;
+     }
+ 
+-    case Q_CHLD:
++    case Q_IDLE:
++      self->idle = true;
++      break;
++    case Q_MARK:
+     {
+-      channel_reset(self->c);
+-      self->process_count += 1;
+-      process_t *p2 = get_process(self);
+-      p->snap = log_snapshot(ctx, self->log);
+-      p2->page = p->page;
+-      p2->fd = q->chld.fd;
+-      p2->pid = q->chld.pid;
+-      p2->trace_len = p->trace_len;
+-      record_checkpoints(self);
++      int drop = 0;
++      while (drop < self->mark_count && self->marks[drop].id < q->mark.oldest)
++        drop++;
++      self->mark_count -= drop;
++      memmove(self->marks, self->marks + drop, self->mark_count * sizeof(checkpoint));
++      if (q->mark.id)
++        self->marks[self->mark_count++] = (checkpoint){
++          q->mark.id, p->trace_len, log_snapshot(ctx, self->log), self->aux_dirty
++        };
+       a.tag = A_DONE;
+       channel_write_answer(self->c, p->fd, &a);
+       break;
+@@ -1107,85 +720,30 @@ static void answer_query(fz_context *ctx, struct tex_engine *self, query_t *q)
+   }
+ }
+ 
+-static int output_length(fileentry_t *entry)
+-{
+-  if (!entry || !entry->saved.data)
+-    return 0;
+-  else
+-    return entry->saved.data->len;
+-}
+-
+ static void revert_trace(trace_entry_t *te)
+ {
+   te->entry->seen = te->seen;
+ }
+ 
+-static void discard_suffix(fz_context *ctx, struct tex_engine *self, int trace)
+-{
+-  int top = self->process_count - 1;
+-  bool park = !self->retired_count && self->processes[0].trace_len <= trace &&
+-              self->processes[0].fd >= 0;
+-  /* A superseded branch has no pending first page. A cold restart shares
+-   * no COW lineage with checkpoints from the invalidated suffix. */
+-  if (self->retired_count) release_retired(self);
+-  for (int i = top; i >= 0; i--) {
+-    process_t *p = &self->processes[i];
+-    /* A killed worker at exactly the target trace cannot resume. */
+-    if (p->fd >= 0 && p->trace_len <= trace) break;
+-    /* Stop the active branch and unblock the retained parent's waitpid.
+-     * Park intermediate checkpoints until rendering can proceed on that parent. */
+-    if (park && i < top && i > 0 && self->processes[i-1].trace_len > trace && p->fd >= 0) {
+-      self->retired[self->retired_count++] = *p;
+-      p->fd = -1;
+-    }
+-    pop_process(ctx, self);
+-  }
+-}
+-
+-static void rollback_processes(fz_context *ctx, struct tex_engine *self, int reverted, int trace)
++static void rollback_processes(fz_context *ctx, struct tex_engine *self, int reverted)
+ {
+   self->deferred.active = false;
+   clear_convergence_stash(ctx, self);
+-
+-  fprintf(
+-    stderr,
+-    "rolling back to position %d\nbefore rollback: %d bytes of output\n",
+-    trace,
+-    output_length(self->st.document.entry)
+-  );
+-  if (self->fence_pos < 0)
+-  {
+-    fprintf(stderr, "No fences, assuming process finished\n");
+-    // if (self->process_count > 0)
+-    //   mabort();
+-  }
+-
+-  fprintf(stderr, "Last trace entries:\n");
+-  for (int i = get_process(self)->trace_len - 1, j = fz_maxi(i - 10, 0); i > j; i--)
+-  {
+-    fprintf(stderr, "- %s@%d, %dms\n",
+-            self->trace[i].entry->path,
+-            self->trace[i].seen,
+-            self->trace[i].time);
+-  }
+-
+-  fprintf(stderr, "Snapshots:\n");
+-  for  (int i = 0; i < self->process_count; ++i)
+-  {
+-    process_t *p = &self->processes[i];
+-    fprintf(stderr, "- position %d, time %dms\n", p->trace_len,
+-            p->trace_len == 0 ? 0 : self->trace[p->trace_len - 1].time);
++  while (self->mark_count && self->marks[self->mark_count - 1].trace_len > reverted)
++    self->mark_count--;
++
++  int trace_len = 0;
++  if (self->idle && self->mark_count) {
++    checkpoint mark = self->marks[self->mark_count - 1];
++    log_rollback(ctx, self->log, mark.log);
++    self->active.trace_len = trace_len = mark.trace_len;
++    self->aux_dirty = mark.aux_dirty;
++    if (!channel_restore(self->c, self->active.fd, mark.id))
++      mabort("checkpoint restore failed");
++    self->idle = false;
++  } else {
++    pop_process(ctx, self);
+   }
+-
+-  int previous = self->process_count;
+-  discard_suffix(ctx, self, trace);
+-  /* Keep the earliest resumable read on this physical page. Otherwise
+-   * rotating edits consume successively older checkpoints until a cold start. */
+-  int i = self->process_count - 1;
+-  self->retain_resume = i >= 0 && self->process_count < previous &&
+-      (i == 0 || self->processes[i-1].page < self->processes[i].page);
+-
+-  int trace_len = self->process_count == 0 ? 0 : get_process(self)->trace_len;
+   while (reverted > trace_len)
+   {
+     reverted--;
+@@ -1214,79 +772,10 @@ static void rollback_processes(fz_context *ctx, struct tex_engine *self, int rev
+   }
+   else
+     synctex_rollback(ctx, self->stex, 0);
+-  self->retired_page = incdvi_page_count(self->dvi);
+-  editor_truncate(BUF_OUT, output_data(self->st.stdout.entry));
++  editor_truncate(BUF_OUT, output_data(self->st.console.entry));
+   editor_truncate(BUF_LOG, output_data(self->st.log.entry));
+ }
+ 
+-static bool possible_fence(trace_entry_t *te)
+-{
+-  if (te->seen == INT_MAX || te->seen == -1)
+-    return 0;
+-  if (te->entry->saved.level > FILE_READ)
+-    return 0;
+-  return 1;
+-}
+-
+-static int compute_fences(fz_context *ctx, struct tex_engine *self, int trace, int offset)
+-{
+-  self->fence_pos = -1;
+-
+-  if (trace <= 0)
+-    return trace;
+-
+-  if (get_process(self)->trace_len <= trace)
+-    mabort();
+-
+-  self->fence_pos = 0;
+-
+-  fileentry_t *entry = self->trace[trace].entry;
+-  bool near_cursor = entry->cursor_fence > 0 && entry->cursor_fence - 1 <= offset;
+-  offset = near_cursor ? entry->cursor_fence - 1 : (offset - 64) & ~(64 - 1);
+-  if (offset < self->trace[trace].seen)
+-    offset = self->trace[trace].seen;
+-  if (offset == -1)
+-    offset = 0;
+-
+-  self->fences[0].entry = self->trace[trace].entry;
+-  self->fences[0].position = offset;
+-  if (near_cursor) { self->cursor_trace = trace; return trace; }
+-
+-  int process = self->process_count - 1;
+-  int delta = 50;
+-  int time = self->trace[trace].time - 10;
+-
+-  fprintf(stderr,
+-          "[fence] placing fence %d at trace position %d, file %s, offset %d\n",
+-          self->fence_pos, trace, self->fences[self->fence_pos].entry->path,
+-          self->fences[self->fence_pos].position);
+-
+-  int target_process = self->process_count - 1;
+-  while (target_process >= 0 && self->processes[target_process].trace_len > trace)
+-    target_process -= 1;
+-  int target_trace = target_process >= 0 ? self->processes[target_process].trace_len : -1;
+-  while (trace > target_trace && self->fence_pos < 15)
+-  {
+-    if (self->trace[trace].time <= time && possible_fence(&self->trace[trace]))
+-    {
+-      self->fence_pos += 1;
+-      self->fences[self->fence_pos].entry = self->trace[trace].entry;
+-      self->fences[self->fence_pos].position = self->trace[trace].seen;
+-      if (self->fences[self->fence_pos].position == -1)
+-        self->fences[self->fence_pos].position = 0;
+-      time -= delta;
+-      delta *= 2;
+-      fprintf(stderr, "[fence] placing fence %d at trace position %d, file %s, offset %d\n",
+-              self->fence_pos, trace,
+-              self->fences[self->fence_pos].entry->path,
+-              self->fences[self->fence_pos].position);
+-    }
+-    trace -= 1;
+-  }
+-
+-  return trace;
+-}
+-
+ static int engine_page_count(txp_engine *_self)
+ {
+   SELF;
+@@ -1339,8 +828,8 @@ static bool engine_step(txp_engine *_self, fz_context *ctx, bool restart_if_need
+       return 0;
+     if (!channel_has_pending_query(self->c, fd, 10))
+       return 0;
+-    if (!read_query(self, self->c, &q))
+-      return 0;
++    if (!channel_read_query(self->c, fd, &q))
++      mabort("worker exited before IDLE");
+     answer_query(ctx, self, &q);
+     channel_flush(self->c, fd);
+     return 1;
+@@ -1443,28 +932,7 @@ static bool rollback_end(fz_context *ctx, struct tex_engine *self, int *tracep,
+ 
+   process_t *p = get_process(self);
+ 
+-  // Check if nothing changed
+-  if (trace_len == p->trace_len)
+-  {
+-    if (!self->rollback.flush)
+-      return false;
+-    if (p->fd > -1)
+-    {
+-      ask_t a;
+-      a.tag = C_FLSH;
+-      channel_write_ask(self->c, p->fd, &a);
+-      channel_flush(self->c, p->fd);
+-      return false;
+-    }
+-    if (trace_len > 0)
+-    {
+-      trace_len -= 1;
+-      revert_trace(&self->trace[trace_len]);
+-    }
+-    if (trace_len > 0)
+-      self->rollback.offset = self->trace[trace_len].seen;
+-  }
+-
++  if (trace_len == p->trace_len) return false;
+   fprintf(stderr, "[change] rewinded trace from %d to %d entries\n",
+           get_process(self)->trace_len, trace_len);
+ 
+@@ -1476,64 +944,9 @@ static bool rollback_end(fz_context *ctx, struct tex_engine *self, int *tracep,
+   return true;
+ }
+ 
+-// Return false if some contents had not been observed: caller should recheck
+-// for changed contents.
+-// Return true otherwise (process is ready to be flushed).
+-static bool process_pending_messages(fz_context *ctx, struct tex_engine *self)
+-{
+-  // If the process is marked ready to flush, seen messages have already been
+-  // consumed
+-  if (self->rollback.flush)
+-    return 1;
+-
+-  process_t *p = get_process(self);
+-
+-  // If process is dead, nothing has been missed
+-  if (p->fd == -1)
+-    return 1;
+-
+-  // Synchronize with the child process:
+-  // - kill if stuck
+-  // - check pending SEEN messages to update vision of the process
+-  int nothing_seen = 1;
+-  do {
+-    if (!channel_has_pending_query(self->c, p->fd, 10))
+-    {
+-      fprintf(stderr, "[kill] worker might be stuck, killing\n");
+-      // The process hasn't answered in 10ms
+-      // It might be stuck in long computation or a loop, kill it to start from the previous one.
+-      drop_lone_checkpoint(self);
+-      close_process(self, get_process(self));
+-      record_checkpoints(self);
+-      break;
+-    }
+-    // Process only pending SEEN to have an updated view on process state
+-    switch (channel_peek_query(self->c, p->fd))
+-    {
+-      case Q_SEEN:
+-        {
+-          query_t q;
+-          if (!read_query(self, self->c, &q))
+-          {
+-            break;
+-          }
+-          answer_query(ctx, self, &q);
+-          nothing_seen = 0;
+-          continue;
+-        }
+-      default:
+-        break;
+-    }
+-  } while(0);
+-
+-  self->rollback.flush = 1;
+-  return nothing_seen;
+-}
+-
+ static void rollback_add_change(fz_context *ctx, struct tex_engine *self, fileentry_t *e, int changed)
+ {
+   int trace_len = self->rollback.trace_len;
+-  // if (changed > 0) changed--;
+ 
+   // No transaction opened: legitimate when begin was a no-op (no worker).
+   if (trace_len == NOT_IN_TRANSACTION)
+@@ -1543,13 +956,8 @@ static void rollback_add_change(fz_context *ctx, struct tex_engine *self, fileen
+    * An unopened include cannot have stale data buffered in the worker. */
+   if (e->seen < 0) return;
+ 
+-  if (e->seen < changed && trace_len == get_process(self)->trace_len)
+-  {
+-    // A pending message might update e->seen
+-    if (process_pending_messages(ctx, self))
+-      return;
+-    trace_len = self->rollback.trace_len = get_process(self)->trace_len;
+-  }
++  // An active worker may still have pending SEEN messages.
++  if (!self->idle) changed = 0;
+   if (e->seen < changed)
+     return;
+ 
+@@ -1667,20 +1075,6 @@ static void engine_finish_convergence(txp_engine *_self, fz_context *ctx)
+   if (converged)
+   {
+     fprintf(stderr, "[rerun] aux byte-stable, convergence reached\n");
+-    // Finishing left the latest process dead (fd=-1) at the top of the
+-    // snapshot stack. Strip dead processes so get_process() returns a
+-    // live snapshot the next user edit can roll back into.
+-    while (self->process_count > 0 && get_process(self)->fd == -1)
+-      pop_process(ctx, self);
+-    if (self->process_count == 0)
+-    {
+-      reset_seen_for_respawn(self);
+-      incdvi_reset(self->dvi);
+-      synctex_rollback(ctx, self->stex, 0);
+-      editor_truncate(BUF_OUT, output_data(self->st.stdout.entry));
+-      editor_truncate(BUF_LOG, output_data(self->st.log.entry));
+-      prepare_process(ctx, self);
+-    }
+     self->aux_dirty = false;
+     return;
+   }
+@@ -1709,7 +1103,7 @@ static void engine_finish_convergence(txp_engine *_self, fz_context *ctx)
+   reset_seen_for_respawn(self);
+   incdvi_reset(self->dvi);
+   synctex_rollback(ctx, self->stex, 0);
+-  editor_truncate(BUF_OUT, output_data(self->st.stdout.entry));
++  editor_truncate(BUF_OUT, output_data(self->st.console.entry));
+   editor_truncate(BUF_LOG, output_data(self->st.log.entry));
+ 
+   prepare_process(ctx, self);
+@@ -1738,21 +1132,20 @@ static void engine_detect_changes(txp_engine *_self, fz_context *ctx)
+ static bool engine_end_changes(txp_engine *_self, fz_context *ctx)
+ {
+   SELF;
+-  int reverted, trace, offset;
++  int reverted;
+ 
+-  if (!rollback_end(ctx, self, &reverted, &offset))
++  if (!rollback_end(ctx, self, &reverted, NULL))
+     return false;
+ 
+   struct timespec located, restored;
+   clock_gettime(CLOCK_MONOTONIC, &located);
+-  trace = reverted >= 0 ? compute_fences(ctx, self, reverted, offset) : 0;
+-  rollback_processes(ctx, self, reverted, trace);
++  rollback_processes(ctx, self, reverted);
+   clock_gettime(CLOCK_MONOTONIC, &restored);
+   if (getenv("LEAF_EXPORT_DIR"))
+     printf("[\"leaf-rollback\",%lld,%lld,%d,%d]\n",
+            located.tv_sec * 1000000000LL + located.tv_nsec,
+            restored.tv_sec * 1000000000LL + restored.tv_nsec,
+-           self->process_count, incdvi_page_count(self->dvi));
++           self->mark_count, incdvi_page_count(self->dvi));
+ 
+   return true;
+ }
+@@ -1762,7 +1155,7 @@ static txp_engine_status engine_get_status(txp_engine *_self)
+   SELF;
+   if (self->process_count == 0)
+     return DOC_TERMINATED;
+-  return get_process(self)->fd > -1 ? DOC_RUNNING : DOC_TERMINATED;
++  return self->idle ? DOC_TERMINATED : DOC_RUNNING;
+ }
+ 
+ static float engine_scale_factor(txp_engine *_self)
+@@ -1809,29 +1202,13 @@ txp_engine *txp_create_tex_engine(fz_context *ctx,
+   self->inclusion_path = fz_strdup(ctx, inclusion_path ? inclusion_path : "");
+   state_init(&self->st);
+   self->fs = filesystem_new(ctx);
+-  const char *path = getenv("LEAF_CURSOR_PATH");
+-  const char *offset = getenv("LEAF_CURSOR_BYTE");
+-  if (path && offset) {
+-    self->initial_paragraph.entry = filesystem_lookup_or_create(ctx, self->fs, path);
+-    self->initial_paragraph.position = atoi(offset);
+-  }
+   self->log = log_new(ctx);
+   self->trace = NULL;
+   self->trace_cap = 0;
+-  self->fence_pos = -1;
+   self->restart = log_snapshot(ctx, self->log);
+   self->c = channel_new();
+   self->process_count = 0;
+-  const char *budget = getenv("LEAF_SNAPSHOT_BUDGET_MIB");
+-  self->snapshot_budget_kib = (budget ? fz_clampi(atoi(budget), 0, 1536) : 64) * 1024;
+-  self->snapshot_cost_kib = 2048;
+-  self->cursor_trace = 0;
+-  self->retain_resume = false;
+-  self->fork_count = 0;
+-  self->retired_count = 0;
+-  self->exiting_count = 0;
+-  self->inventory = open_inventory();
+-  record_checkpoints(self);
++  self->mark_count = 0;
+ 
+   self->dvi = incdvi_new(ctx, hooks);
+   self->use_texlive = use_texlive;
+diff --git a/src/frontend/main.c b/src/frontend/main.c
+index 7005509..1382d3a 100644
+--- a/src/frontend/main.c
++++ b/src/frontend/main.c
+@@ -25,7 +25,7 @@
+ #include <SDL2/SDL.h>
+ #include <string.h>
+ #include <time.h>
+-#include <poll.h>
++#include "worker.h"
+ #include <stdio.h>
+ #include <unistd.h>
+ #include <errno.h>
+@@ -54,18 +54,14 @@ static bool should_reload_binary(void)
+   return pstate->should_reload_binary();
+ }
+ 
+-#ifdef __APPLE__
+-# define st_time(a) st_##a##timespec
+-#else
+-# define st_time(a) st_##a##tim
+-#endif
++
+ 
+ static bool is_more_recent(uint64_t *time, char *candidate)
+ {
+   struct stat st;
+-  if (stat(candidate, &st) == 0 && st.st_time(c).tv_sec > *time)
++  if (stat(candidate, &st) == 0 && st.st_ctime > *time)
+   {
+-    *time = st.st_time(c).tv_sec;
++    *time = st.st_ctime;
+     return 1;
+   }
+   return 0;
+@@ -87,9 +83,9 @@ static void find_engine(char engine_path[4096], const char *exec_path)
+   uint64_t time = 0;
+   if (basename)
+   {
+-    strcpy(basename, "texpresso-xetex");
++    strcpy(basename, "texpresso-xetex.exe");
+     if (!is_more_recent(&time, engine_path))
+-      strcpy(engine_path, "texpresso-xetex");
++      strcpy(engine_path, "texpresso-xetex.exe");
+   }
+ }
+ 
+@@ -363,76 +359,9 @@ static void ui_mouse_wheel(fz_context *ctx, ui_state *ui, float dx, float dy, in
+ 
+ /* Stdin polling */
+ 
+-static int SDLCALL poll_stdin_thread_main(void *data)
+-{
+-  int *pipes = data;
+-  char c;
+-  int n;
+-
+-  while (1)
+-  {
+-    n = read(pipes[0], &c, 1);
+-    if (n == -1)
+-    {
+-      if (errno == EINTR)
+-        continue;
+-      return 1;
+-    }
+-
+-    if (n == 0)
+-      return 1;
+-
+-    if (c == 'q')
+-      return 0;
+-
+-    if (c != 'c')
+-      abort();
+-
+-    struct pollfd fds[2];
+-    fds[0].fd = STDIN_FILENO;
+-    fds[0].events = POLLRDNORM;
+-    fds[0].revents = 0;
+-    fds[1].fd = pipes[0];
+-    fds[1].events = POLLRDNORM;
+-    fds[1].revents = 0;
+-
+-    while (1)
+-    {
+-      n = poll(fds, 2, -1);
+-      if (n == -1)
+-      {
+-        if (errno == EINTR)
+-          continue;
+-        return 1;
+-      }
+-      if ((fds[0].revents & POLLRDNORM) != 0)
+-        schedule_event(STDIN_EVENT);
+-      break;
+-    }
+-  }
+-}
+-
+ static bool poll_stdin(void)
+ {
+-  struct pollfd fd;
+-  fd.fd = STDIN_FILENO;
+-  fd.events = POLLRDNORM;
+-  fd.revents = 0;
+-  return (poll(&fd, 1, 0) == 1) && ((fd.revents & POLLRDNORM) != 0);
+-}
+-
+-static void wakeup_poll_thread(int poll_stdin_pipe[2], char c)
+-{
+-  while (1)
+-  {
+-    int n = write(poll_stdin_pipe[1], &c, 1);
+-    if (n == 1)
+-      break;
+-    if (n == -1 && errno == EINTR)
+-      continue;
+-    perror("write(poll_stdin_pipe, _, _)");
+-    break;
+-  }
++  return pipe_ready(STDIN_FILENO, 0);
+ }
+ 
+ /* Command interpreter */
+@@ -1374,16 +1303,6 @@ bool texpresso_main(struct persistent_state *ps)
+   prot_parser cmd_parser;
+   prot_initialize(&cmd_parser, (ps->protocol == EDITOR_JSON));
+ 
+-  // Start watching stdin
+-  int poll_stdin_pipe[2];
+-  if (pipe(poll_stdin_pipe) == -1)
+-  {
+-    perror("pipe");
+-    abort();
+-  }
+-
+-  SDL_Thread *poll_stdin_thread =
+-    SDL_CreateThread(poll_stdin_thread_main, "poll_stdin_thread", poll_stdin_pipe);
+   bool stdin_eof = 0;
+   int rerun_count = 0;
+   const char *export_root = getenv("LEAF_EXPORT_DIR");
+@@ -1544,27 +1463,13 @@ bool texpresso_main(struct persistent_state *ps)
+       {
+         if (advance)
+           continue;
+-        /* A completed headless export resumes on the next protocol message.
+-         * Wait on its descriptor directly instead of round-tripping through
+-         * the SDL input thread and the dummy driver's event timer. */
+-        if (!stdin_eof && export_dir && progressive && !export_pending &&
+-            !ps->rerun_enabled && send(get_status, ui->eng) == DOC_TERMINATED &&
+-            SDL_GetCurrentVideoDriver() && !strcmp(SDL_GetCurrentVideoDriver(), "dummy"))
+-        {
+-          struct pollfd input = { .fd = STDIN_FILENO, .events = POLLIN };
+-          if (poll(&input, 1, -1) > 0 && (input.revents & POLLIN)) continue;
+-          if (input.revents & POLLHUP) stdin_eof = true;
+-        }
+-        if (!stdin_eof)
+-          wakeup_poll_thread(poll_stdin_pipe, 'c');
+-
+         bool rerun_eligible = ps->rerun_enabled
+                               && rerun_count < MAX_RERUNS
+                               && aux_ready;
+         if (rerun_eligible)
+           has_event = SDL_WaitEventTimeout(&e, T_IDLE_MS);
+         else
+-          has_event = SDL_WaitEvent(&e);
++          has_event = SDL_WaitEventTimeout(&e, 10);
+         if (!has_event)
+         {
+           if (rerun_eligible)
+@@ -1576,8 +1481,7 @@ bool texpresso_main(struct persistent_state *ps)
+             schedule_event(RELOAD_EVENT);
+             continue;
+           }
+-          fprintf(stderr, "SDL_WaitEvent error: %s\n", SDL_GetError());
+-          break;
++          continue;
+         }
+       }
+ 
+@@ -1878,13 +1782,6 @@ bool texpresso_main(struct persistent_state *ps)
+     }
+   }
+ 
+-  {
+-    int status = 0;
+-    wakeup_poll_thread(poll_stdin_pipe, 'q');
+-    SDL_WaitThread(poll_stdin_thread, &status);
+-    close(poll_stdin_pipe[0]);
+-    close(poll_stdin_pipe[1]);
+-  }
+ 
+   SDL_DelEventWatch(repaint_on_resize, &repaint_on_resize_env);
+ 
+diff --git a/src/frontend/myabort.c b/src/frontend/myabort.c
+index b237b37..b857ff5 100644
+--- a/src/frontend/myabort.c
++++ b/src/frontend/myabort.c
+@@ -23,7 +23,6 @@
+  */
+ 
+ #include "myabort.h"
+-#include <execinfo.h>
+ #include <stdlib.h>
+ #include <stdio.h>
+ 
+diff --git a/src/frontend/sprotocol.c b/src/frontend/sprotocol.c
+index ba71106..d6754ca 100644
+--- a/src/frontend/sprotocol.c
++++ b/src/frontend/sprotocol.c
+@@ -27,8 +27,7 @@
+ #include <string.h>
+ #include <unistd.h>
+ #include <errno.h>
+-#include <poll.h>
+-#include <sys/socket.h>
++#include "worker.h"
+ 
+ #define PACK(a,b,c,d) ((d << 24) | (c << 16) | (b << 8) | a)
+ #define BUF_SIZE 4096
+@@ -43,55 +42,14 @@ struct channel_s
+     char buffer[BUF_SIZE];
+     int pos;
+   } output;
+-  int passed_fd;
++  int writer;
+   char *buf;
+   int buf_size;
+ };
+ 
+ static ssize_t read_(channel_t *t, int fd, void *data, size_t len)
+ {
+-  char msg_control[CMSG_SPACE(1 * sizeof(int))] = {0,};
+-  int32_t pid;
+-  struct iovec iov = { .iov_base = data, .iov_len = len };
+-  struct msghdr msg = {
+-    .msg_iov = &iov, .msg_iovlen = 1,
+-    .msg_controllen = sizeof(msg_control),
+-  };
+-  msg.msg_control = &msg_control;
+-
+-  ssize_t recvd;
+-  do { recvd = recvmsg(fd, &msg, 0); } 
+-  while (recvd == -1 && errno == EINTR);
+-
+-  if (recvd == -1)
+-  {
+-    if (errno == ECONNRESET)
+-    {
+-      fprintf(stderr, "sprotocol:read_: ECONNRESET\n");
+-      fflush(stderr);
+-      return 0;
+-    }
+-    perror("recvmsg");
+-    mabort();
+-  }
+-
+-  struct cmsghdr *cm = CMSG_FIRSTHDR(&msg);
+-
+-  if (cm != NULL)
+-  {
+-    int *fds0 = (int*)CMSG_DATA(cm);
+-    int nfds = (cm->cmsg_len - CMSG_LEN(0)) / sizeof(int);
+-
+-    if (nfds != 1)
+-      abort();
+-
+-    if (t->passed_fd != -1)
+-      abort();
+-      //close(t->passed_fd);
+-    t->passed_fd = fds0[0];
+-  }
+-
+-  return recvd;
++  return read(fd, data, len);
+ }
+ 
+ static int buffered_read_at_least(channel_t *t, int fd, char *buf, int atleast, int size)
+@@ -156,7 +114,7 @@ static void cflush(channel_t *c, int fd)
+ {
+   int pos = c->output.pos;
+   if (pos == 0) return;
+-  write_all(fd, c->output.buffer, pos);
++  write_all(c->writer, c->output.buffer, pos);
+   c->output.pos = 0;
+ }
+ 
+@@ -189,10 +147,11 @@ static bool refill_at_least(channel_t *c, int fd, int at_least)
+ #define HND_SERVER "TEXPRESSOS01"
+ #define HND_CLIENT "TEXPRESSOC01"
+ 
+-bool channel_handshake(channel_t *c, int fd)
++bool channel_handshake(channel_t *c, int fd, int writer)
+ {
++  c->writer = writer;
+   char answer[LEN(HND_CLIENT)];
+-  write_all(fd, HND_SERVER, LEN(HND_SERVER));
++  write_all(c->writer, HND_SERVER, LEN(HND_SERVER));
+   if (!read_all(c, fd, answer, LEN(HND_CLIENT)))
+     return 0;
+   c->input.len = c->input.pos = 0;
+@@ -217,7 +176,8 @@ const char *query_to_string(enum query q)
+     CASE(Q,SEEN);
+     CASE(Q,GPIC);
+     CASE(Q,SPIC);
+-    CASE(Q,CHLD);
++    CASE(Q,MARK);
++    CASE(Q,IDLE);
+     CASE(Q,MTIM);
+   }
+ }
+@@ -231,7 +191,7 @@ const char *answer_to_string(enum answer q)
+     CASE(A,SIZE);
+     CASE(A,MTIM);
+     CASE(A,READ);
+-    CASE(A,FORK);
++    CASE(A,LOAD);
+     CASE(A,OPEN);
+     CASE(A,GPIC);
+   }
+@@ -252,7 +212,6 @@ channel_t *channel_new(void)
+   c->buf = malloc(256);
+   if (!c->buf) mabort();
+   c->buf_size = 256;
+-  c->passed_fd = -1;
+   return c;
+ }
+ 
+@@ -328,7 +287,7 @@ static void write_bytes(channel_t *t, int fd, void *buf, int size)
+   cflush(t, fd);
+ 
+   if (size > BUF_SIZE)
+-    write_all(fd, buf, size);
++    write_all(t->writer, buf, size);
+   else
+   {
+     memcpy(t->output.buffer, buf, size);
+@@ -420,8 +379,9 @@ void log_query(FILE *f, query_t *r)
+               r->spic.cache.bounds[0], r->spic.cache.bounds[1],
+               r->spic.cache.bounds[2], r->spic.cache.bounds[3]);
+       return;
+-    case Q_CHLD:
+-      fprintf(f, "CHLD(pid:%d, fd:%d)\n", r->chld.pid, r->chld.fd);
++    case Q_MARK:
++    case Q_IDLE:
++      fprintf(f, "%s\n", query_to_string(r->tag));
+       return;
+   }
+   mabort();
+@@ -431,23 +391,7 @@ bool channel_has_pending_query(channel_t *t, int fd, int timeout)
+ {
+   if (t->input.pos != t->input.len) return 1;
+ 
+-  struct pollfd pfd;
+-  int n;
+-  while(1)
+-  {
+-    pfd.fd = fd;
+-    pfd.events = POLLRDNORM;
+-    pfd.revents = 0;
+-    n = poll(&pfd, 1, timeout);
+-    if (!(n == -1 && errno == EINTR))
+-      break;
+-  }
+-
+-  if (n == -1)
+-    pabort();
+-  if (n == 0)
+-    return 0;
+-  return 1;
++  return pipe_ready(fd, timeout);
+ }
+ 
+ enum query channel_peek_query(channel_t *t, int fd)
+@@ -536,15 +480,12 @@ bool channel_read_query(channel_t *t, int fd, query_t *r)
+         r->spic.cache.bounds[3] = read_f32(t, fd);
+         break;
+       }
+-    case Q_CHLD:
+-      {
+-        r->chld.pid = read_u32(t, fd);
+-        if (t->passed_fd == -1)
+-          abort();
+-        r->chld.fd = t->passed_fd;
+-        t->passed_fd = -1;
+-        break;
+-      }
++    case Q_IDLE:
++      break;
++    case Q_MARK:
++      r->mark.id = read_u32(t, fd);
++      r->mark.oldest = read_u32(t, fd);
++      break;
+     default:
+     {
+       fprintf(stderr, "unexpected tag: %c%c%c%c\n",
+@@ -586,7 +527,8 @@ void channel_write_answer(channel_t *t, int fd, answer_t *a)
+       break;
+     case A_PASS:
+       break;
+-    case A_FORK:
++    case A_LOAD:
++      write_u32(t, fd, a->size.size);
+       break;
+     case A_READ:
+       write_u32(t, fd, a->read.size);
+@@ -618,6 +560,15 @@ void channel_flush(channel_t *t, int fd)
+   cflush(t, fd);
+ }
+ 
++bool channel_restore(channel_t *t, int fd, uint32_t id)
++{
++  answer_t load = {.tag = A_LOAD, .size.size = id};
++  channel_write_answer(t, fd, &load);
++  channel_flush(t, fd);
++  uint32_t loaded;
++  return try_read_u32(t, fd, &loaded) && loaded == id;
++}
++
+ void channel_reset(channel_t *t)
+ {
+   t->input.pos = t->input.len = 0;
+diff --git a/src/frontend/sprotocol.h b/src/frontend/sprotocol.h
+index c987310..18f0981 100644
+--- a/src/frontend/sprotocol.h
++++ b/src/frontend/sprotocol.h
+@@ -60,7 +60,8 @@ enum query {
+   Q_SEEN = PACK('S','E','E','N'),
+   Q_GPIC = PACK('G','P','I','C'),
+   Q_SPIC = PACK('S','P','I','C'),
+-  Q_CHLD = PACK('C','H','L','D'),
++  Q_MARK = PACK('M','A','R','K'),
++  Q_IDLE = PACK('I','D','L','E'),
+ };
+ 
+ enum txp_file_kind
+@@ -128,9 +129,8 @@ typedef struct {
+       int pos;
+     } seen;
+     struct {
+-      int fd;
+-      int pid;
+-    } chld;
++      uint32_t id, oldest;
++    } mark;
+     struct {
+       char *path;
+       int type, page;
+@@ -150,7 +150,7 @@ enum answer {
+   A_SIZE = PACK('S','I','Z','E'),
+   A_MTIM = PACK('M','T','I','M'),
+   A_READ = PACK('R','E','A','D'),
+-  A_FORK = PACK('F','O','R','K'),
++  A_LOAD = PACK('L','O','A','D'),
+   A_OPEN = PACK('O','P','E','N'),
+   A_GPIC = PACK('G','P','I','C'),
+ };
+@@ -204,7 +204,7 @@ typedef struct {
+ channel_t *channel_new(void);
+ void channel_free(channel_t *c);
+ 
+-bool channel_handshake(channel_t *c, int fd);
++bool channel_handshake(channel_t *c, int fd, int writer);
+ bool channel_has_pending_query(channel_t *t, int fd, int timeout);
+ enum query channel_peek_query(channel_t *t, int fd);
+ bool channel_read_query(channel_t *t, int fd, query_t *r);
+@@ -213,6 +213,7 @@ void channel_write_answer(channel_t *t, int fd, answer_t *a);
+ void *channel_get_buffer(channel_t *t, size_t n);
+ void channel_flush(channel_t *t, int fd);
+ void channel_reset(channel_t *t);
++bool channel_restore(channel_t *t, int fd, uint32_t id);
+ 
+ void log_query(FILE *f, query_t *q);
+ #endif /*!SPROTOCOL_H*/
+diff --git a/src/frontend/state.c b/src/frontend/state.c
+index 95c6c42..1541ff1 100644
+--- a/src/frontend/state.c
++++ b/src/frontend/state.c
+@@ -215,18 +215,6 @@ void state_init(state_t *st)
+   memset(st, 0, sizeof(state_t));
+ }
+ 
+-static bool
+-same_time(struct timespec a, struct timespec b)
+-{
+-  return (a.tv_sec == b.tv_sec) && (a.tv_nsec == b.tv_nsec);
+-}
+-
+-#ifndef __APPLE__
+-# define st_time(a) st_##a##tim
+-#else
+-# define st_time(a) st_##a##timespec
+-#endif
+-
+ bool stat_same(struct stat *st1, struct stat *st2)
+ {
+   return st1->st_dev     == st2->st_dev &&
+@@ -237,9 +225,5 @@ bool stat_same(struct stat *st1, struct stat *st2)
+          st1->st_gid     == st2->st_gid &&
+          st1->st_rdev    == st2->st_rdev &&
+          st1->st_size    == st2->st_size &&
+-         st1->st_blksize == st2->st_blksize &&
+-         st1->st_blocks  == st2->st_blocks &&
+-         same_time(st1->st_time(a), st2->st_time(a)) &&
+-         same_time(st1->st_time(m), st2->st_time(m)) &&
+-         same_time(st1->st_time(c), st2->st_time(c));
++         st1->st_mtime == st2->st_mtime;
+ }
+diff --git a/src/frontend/state.h b/src/frontend/state.h
+index 9a9629b..ca90c8f 100644
+--- a/src/frontend/state.h
++++ b/src/frontend/state.h
+@@ -73,7 +73,7 @@ typedef struct filecell_s {
+ 
+ typedef struct {
+   filecell_t table[MAX_FILES];
+-  filecell_t stdout, document, synctex, log;
++  filecell_t console, document, synctex, log;
+ } state_t;
+ 
+ void state_init(state_t *st);

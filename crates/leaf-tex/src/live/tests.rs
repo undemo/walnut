@@ -2,6 +2,7 @@
 use super::*;
 use crate::{TexError, engine::PreviewEngine};
 use leaf_core::TextRange;
+#[cfg(unix)]
 use rustix::process::{Pid, Signal, kill_process_group};
 use std::{fs, path::PathBuf};
 use tempfile::TempDir;
@@ -90,6 +91,34 @@ fn superseded_revision_cannot_publish_and_external_changes_use_latest_files() ->
     Ok(())
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_reuses_a_checkpoint_across_repeated_edits() -> Result<(), TexError> {
+    let _guard = exclusive();
+    let root = small()?;
+    let mut live = Live::new(root.path(), 72)?;
+    let initial = live.update(&[], &CancelToken::default())?;
+    let mut hashes = vec![initial.pages[0].hash.clone()];
+    for (revision, text) in [(2, "Edited."), (3, "Original."), (4, "Edited.")] {
+        live.set_source(revision, "body.tex", text, 1, None)?;
+        let mut resumed = false;
+        let frame = live.finish(&CancelToken::default(), &mut |event| {
+            if let LiveEvent::Frame { trace, .. } = event {
+                resumed = trace.iter().any(|entry| {
+                    entry[0] == "leaf-rollback" && entry[3].as_u64().is_some_and(|n| n > 0)
+                });
+            }
+        })?;
+        assert!(resumed);
+        hashes.push(frame.pages[0].hash.clone());
+    }
+    assert_ne!(hashes[0], hashes[1]);
+    assert_eq!(hashes[0], hashes[2]);
+    assert_eq!(hashes[1], hashes[3]);
+    Ok(())
+}
+
+#[cfg(unix)]
 #[test]
 fn process_crash_restarts_from_latest_mirror_and_releases_exports() -> Result<(), TexError> {
     let _guard = exclusive();
@@ -203,6 +232,7 @@ fn promoted_session_resumes_at_cursor_with_converged_citation() -> Result<(), Te
     Ok(())
 }
 
+#[cfg(unix)]
 #[test]
 fn stalled_child_is_rebuilt_and_late_candidate_cannot_promote() -> Result<(), TexError> {
     let _guard = exclusive();

@@ -14,7 +14,8 @@ import {
 } from "@leaf/protocol";
 import type { Logger } from "pino";
 import { z } from "zod";
-import { ignoreRules } from "../workspace/batch.ts";
+import { ignoreRules, target } from "../workspace/batch.ts";
+import { windows } from "../workspace/paths.ts";
 import type { Workspace } from "../workspace/workspace.ts";
 
 const snapshot = z.object({ created: z.boolean(), entry: historyEntry });
@@ -186,6 +187,7 @@ export class HistoryService {
 		});
 	}
 	list({ path, cursor, limit }: Params<"history.list">) {
+		if (windows && path) target(this.ws.root, path);
 		return this.enqueue(async () =>
 			methods["history.list"].result.parse(
 				await this.active.list(path, cursor, limit),
@@ -193,6 +195,7 @@ export class HistoryService {
 		);
 	}
 	diff({ from, to, path }: Params<"history.diff">) {
+		if (windows && path) target(this.ws.root, path);
 		return this.enqueue(async () => {
 			const view =
 				from === "current" || to === "current"
@@ -249,6 +252,7 @@ export class HistoryService {
 		inverse: boolean,
 	) {
 		const { entry, scope, currentTree } = request;
+		if (windows && scope !== "project") target(this.ws.root, scope.path);
 		// With the entire post-edit tree pinned, the file preimage also reverses a removed paragraph.
 		const plan = await this.active.plan(
 			view,

@@ -1,6 +1,12 @@
-//! One `XeTeX` frontend and its forked checkpoints share a process group.
+//! The frontend and its workers live in a single Unix process group or Windows job.
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub(super) use windows::now;
+
 use super::replies::Replies;
 use crate::TexError;
+#[cfg(unix)]
 use rustix::{
     process::{Pid, Signal, kill_process_group},
     time::{ClockId, clock_gettime},
@@ -9,26 +15,40 @@ use serde_json::Value;
 use std::{
     fs,
     io::{BufRead, BufReader, Write},
-    os::unix::process::CommandExt,
     path::Path,
-    process::{Child, ChildStdin, Command, Stdio},
+    process::{Command, Stdio},
     sync::mpsc::{self, Receiver},
     thread,
 };
 use tempfile::TempDir;
 
+#[cfg(unix)]
+use std::{os::unix::process::CommandExt, process::Child};
+
+pub(super) fn temp_root() -> std::path::PathBuf {
+    #[cfg(unix)]
+    return "/dev/shm".into();
+    #[cfg(windows)]
+    std::env::temp_dir()
+}
+
+#[cfg(unix)]
 pub(super) fn now() -> i64 {
     let t = clock_gettime(ClockId::Monotonic);
     t.tv_sec * 1_000_000_000 + t.tv_nsec
 }
 
 pub(super) struct Process {
+    #[cfg(unix)]
     child: Child,
+    #[cfg(windows)]
+    _job: windows::Job,
     input: mpsc::Sender<Vec<u8>>,
     pub(super) rx: Receiver<Result<Vec<Value>, TexError>>,
     pub(super) output: std::sync::Arc<TempDir>,
     pub(super) serial: u32,
     pub(super) replies: Replies,
+    #[cfg(unix)]
     suspended: bool,
 }
 
@@ -39,33 +59,45 @@ impl Process {
         visible: usize,
         cursor: Option<(&str, usize)>,
     ) -> Result<Self, TexError> {
-        let output = tempfile::tempdir_in("/dev/shm")?;
+        let output = tempfile::tempdir_in(temp_root())?;
         fs::create_dir(output.path().join("1"))?;
-        let mut cmd = command(root, output.path(), dpi, visible, cursor);
-        let mut child = cmd.spawn()?;
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| TexError::Live("missing stdout".into()))?;
-        let input = child
-            .stdin
-            .take()
-            .ok_or_else(|| TexError::Live("missing stdin".into()))?;
+        let cmd = command(root, output.path(), dpi, visible, cursor);
+        #[cfg(unix)]
+        let (child, input, stdout) = {
+            let mut cmd = cmd;
+            let mut child = cmd.spawn()?;
+            let stdout = child
+                .stdout
+                .take()
+                .ok_or_else(|| TexError::Live("missing stdout".into()))?;
+            let input = child
+                .stdin
+                .take()
+                .ok_or_else(|| TexError::Live("missing stdin".into()))?;
+            (child, input, stdout)
+        };
+        #[cfg(windows)]
+        let (job, input, stdout) = windows::start(&cmd, root)?;
         let (tx, rx) = mpsc::channel();
         let input = writer(input, tx.clone());
         let replies = Replies::default();
         reader(stdout, tx, replies.clone());
         Ok(Self {
+            #[cfg(unix)]
             child,
+            #[cfg(windows)]
+            _job: job,
             replies,
             input,
             rx,
             output: std::sync::Arc::new(output),
             serial: 1,
+            #[cfg(unix)]
             suspended: false,
         })
     }
     pub(super) fn send(&mut self, cmd: &Value) -> Result<u32, TexError> {
+        #[cfg(unix)]
         if self.suspended {
             self.signal(Signal::CONT);
             self.suspended = false;
@@ -82,6 +114,7 @@ impl Process {
             .send(bytes)
             .map_err(|_| TexError::Live("engine input closed".into()))
     }
+    #[cfg(unix)]
     fn signal(&self, signal: Signal) {
         if let Ok(raw) = i32::try_from(self.child.id())
             && let Some(pid) = Pid::from_raw(raw)
@@ -89,14 +122,21 @@ impl Process {
             let _ = kill_process_group(pid, signal);
         }
     }
+    #[cfg(unix)]
     pub(super) fn suspend(&mut self) {
         self.suspended = true;
         self.signal(Signal::STOP);
     }
+    #[cfg(all(windows, test))]
+    pub(super) fn pid(&self) -> u32 {
+        self._job.pid
+    }
+    #[cfg(unix)]
     pub(super) fn pid(&self) -> u32 {
         self.child.id()
     }
 }
+#[cfg(unix)]
 impl Drop for Process {
     fn drop(&mut self) {
         // No checkpoint can be resumed once its owning session starts teardown.
@@ -115,13 +155,16 @@ fn command(
     visible: usize,
     cursor: Option<(&str, usize)>,
 ) -> Command {
-    let mut cmd = Command::new(
-        std::env::var_os("LEAF_TEXPRESSO")
-            .unwrap_or_else(|| "/texpresso/live2/build/texpresso".into()),
-    );
+    #[cfg(unix)]
+    let default = "/texpresso/live2/build/texpresso";
+    #[cfg(windows)]
+    let default = "texpresso.exe";
+    let mut cmd =
+        Command::new(std::env::var_os("LEAF_TEXPRESSO").unwrap_or_else(|| default.into()));
+    #[cfg(unix)]
+    cmd.process_group(0);
     cmd.args(["-texlive", "-json", "-lines", "main.tex"])
         .current_dir(root)
-        .process_group(0)
         .env("SDL_VIDEODRIVER", "dummy")
         .env("LEAF_TILES", "1")
         .env("LEAF_QOI", "1")
@@ -140,7 +183,7 @@ fn command(
 }
 
 fn writer(
-    mut pipe: ChildStdin,
+    mut pipe: impl Write + Send + 'static,
     errors: mpsc::Sender<Result<Vec<Value>, TexError>>,
 ) -> mpsc::Sender<Vec<u8>> {
     // A stalled child may stop consuming a full pipe. Keep cancellation and the
@@ -158,7 +201,7 @@ fn writer(
 }
 
 fn reader(
-    stdout: std::process::ChildStdout,
+    stdout: impl std::io::Read + Send + 'static,
     tx: mpsc::Sender<Result<Vec<Value>, TexError>>,
     replies: Replies,
 ) {

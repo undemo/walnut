@@ -5,7 +5,11 @@ use leaf_vcs::{
     Source, View, ignore_update,
 };
 
-use std::{fs, os::unix::fs::symlink, path::Path, process::Command};
+#[cfg(windows)]
+use std::os::windows::fs::symlink_dir as symlink;
+use std::{fs, path::Path};
+#[cfg(unix)]
+use std::{os::unix::fs::symlink, process::Command};
 use tempfile::{TempDir, tempdir};
 
 fn project() -> (TempDir, History) {
@@ -177,15 +181,20 @@ fn project_boundary_and_special_files() {
     assert!(matches!(parent.scan(), Err(Error::Unavailable(_))));
     symlink(dir.path(), root.join("link")).unwrap();
     assert!(matches!(h.scan(), Err(Error::Unavailable(_))));
-    fs::remove_file(root.join("link")).unwrap();
-    assert!(
-        Command::new("mkfifo")
-            .arg(root.join("pipe"))
-            .status()
-            .unwrap()
-            .success()
-    );
-    assert!(matches!(h.scan(), Err(Error::Unavailable(_))));
+    #[cfg(windows)]
+    fs::remove_dir(root.join("link")).unwrap();
+    #[cfg(unix)]
+    {
+        fs::remove_file(root.join("link")).unwrap();
+        assert!(
+            Command::new("mkfifo")
+                .arg(root.join("pipe"))
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert!(matches!(h.scan(), Err(Error::Unavailable(_))));
+    }
     let extra = dir.path().join("other");
     fs::create_dir(&extra).unwrap();
     fs::write(extra.join(".git"), "gitdir: ../.git").unwrap();

@@ -5,7 +5,6 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
-	realpathSync,
 	renameSync,
 	rmSync,
 	writeFileSync,
@@ -27,6 +26,7 @@ import {
 import writeAtomic from "write-file-atomic";
 import { z } from "zod";
 import { inventory } from "../workspace/files.ts";
+import { projectRoot, validName, windows } from "../workspace/paths.ts";
 import type { Catalog } from "./agent.ts";
 import { importArchive } from "./archive.ts";
 import { loadTable, shadow } from "./bilingual/storage.ts";
@@ -59,6 +59,7 @@ function eligible(dir: string) {
 	return (
 		info(dir)?.isDirectory() &&
 		info(join(dir, "main.tex"))?.isFile() &&
+		(!windows || readdirSync(dir).includes("main.tex")) &&
 		!info(join(dir, ".leaf"))?.isSymbolicLink() &&
 		!info(join(dir, ".git"))?.isSymbolicLink()
 	);
@@ -90,7 +91,7 @@ export class Library {
 	) {
 		this.move = move;
 		if (models) this.catalog = Promise.resolve(models);
-		this.root = realpathSync(root);
+		this.root = projectRoot(root);
 		mkdirSync(join(this.root, ".walnut"), { recursive: true });
 		this.discover();
 		this.covers = new Covers(
@@ -104,6 +105,7 @@ export class Library {
 		for (const item of readdirSync(this.root, { withFileTypes: true })) {
 			if (
 				item.name.startsWith(".") ||
+				!validName(item.name) ||
 				!item.isDirectory() ||
 				!eligible(join(this.root, item.name))
 			)
@@ -113,7 +115,12 @@ export class Library {
 	}
 	path(id: ProjectId) {
 		const name = this.names.get(id);
-		if (name && eligible(join(this.root, name))) return join(this.root, name);
+		if (
+			name &&
+			(!windows || readdirSync(this.root).includes(name)) &&
+			eligible(join(this.root, name))
+		)
+			return join(this.root, name);
 		throw new LeafError("file_unavailable", "找不到项目，请刷新项目库");
 	}
 	private dataPath(id: ProjectId | "labels", kind = "json") {

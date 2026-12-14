@@ -4,7 +4,11 @@ use leaf_vcs::{
     Revision::{Commit, Current},
     Source,
 };
-use std::{error::Error as StdError, fs, os::unix::fs::symlink};
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
+#[cfg(windows)]
+use std::os::windows::fs::symlink_file as symlink;
+use std::{error::Error as StdError, fs};
 type Result = std::result::Result<(), Box<dyn StdError>>;
 
 #[test]

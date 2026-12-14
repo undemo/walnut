@@ -139,7 +139,8 @@ function replacement(
 		throw new LeafError("version_conflict", "磁盘原文已变化");
 	return {
 		...write(path, next.replaceAll("\n", disk.newline), stamp),
-		executable: !!(lstatSync(full).mode & 0o111),
+		executable:
+			process.platform !== "win32" && !!(lstatSync(full).mode & 0o111),
 	};
 }
 

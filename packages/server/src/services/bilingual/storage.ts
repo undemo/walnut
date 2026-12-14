@@ -16,8 +16,9 @@ import {
 } from "@leaf/protocol";
 import { parse, stringify } from "smol-toml";
 import { z } from "zod";
-import { type Batch, expected } from "../../workspace/batch.ts";
+import { type Batch, expected, target } from "../../workspace/batch.ts";
 import { diskText } from "../../workspace/document.ts";
+import { pathKey, windows } from "../../workspace/paths.ts";
 import type { Workspace } from "../../workspace/workspace.ts";
 import type { HistoryService } from "../history.ts";
 import { manuscript } from "../outline.ts";
@@ -60,7 +61,14 @@ function read(root: string, path: string) {
 export function loadTable(root: string) {
 	try {
 		const raw = read(root, align);
-		if (raw !== undefined) return table.parse(JSON.parse(raw));
+		if (raw === undefined) return;
+		const state = table.parse(JSON.parse(raw));
+		if (windows)
+			for (const path of Object.keys(state.files)) {
+				target(root, path);
+				target(root, shadow(texPath.parse(path)));
+			}
+		return state;
 	} catch {
 		throw new LeafError("bilingual_io", "无法读取对齐表，请检查文件或回滚");
 	}
@@ -206,7 +214,8 @@ export async function createFiles(
 			? [...manuscript(ws)].filter((p) => !existing?.files[p])
 			: input.drafts?.map((d) => d.path);
 	if (existing && !paths?.length) return [];
-	if (!paths?.length || new Set(paths).size !== paths.length) conflict();
+	if (!paths?.length || new Set(paths.map(pathKey)).size !== paths.length)
+		conflict();
 	if (paths.some((p) => expected(ws.root, shadow(p)))) conflict();
 	const { state } = await history.status();
 	if (state !== "ready")

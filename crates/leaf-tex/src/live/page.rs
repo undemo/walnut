@@ -38,7 +38,7 @@ impl LivePage {
         let dst = tempfile::Builder::new()
             .prefix("leaf-page-")
             .suffix(&format!(".{suffix}"))
-            .tempfile_in("/dev/shm")?
+            .tempfile_in(super::process::temp_root())?
             .into_temp_path();
         std::fs::rename(source, &dst)?;
         Ok(Self {

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+out=${1:-"$here/../../../out/win/ucrt64"}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+source_dir=$(mktemp -d)
+trap 'rm -rf "$source_dir"' EXIT
+cd "$source_dir"
+
+commit=e8df7709077b2f86f6e16e6c86ceefb86de06f8d
+curl -fsSL "https://codeload.github.com/let-def/texpresso/tar.gz/$commit" |
+    tar xz --strip-components=1
+for patch in "$here"/patches/*.patch; do git apply "$patch"; done
+cp "$here"/leaf*.h src/frontend/
+cp -R "$here/windows" .
+git apply windows/live.patch
+make -f windows/Makefile -j6
+cp texpresso.exe texpresso-xetex.exe "$out/"

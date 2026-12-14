@@ -1,5 +1,6 @@
 use super::{Live, LiveEvent};
 use crate::{CancelToken, TexError, engine::PreviewFrame};
+#[cfg(unix)]
 use rustix::process::{Pid, setpriority_pgrp, test_kill_process_group};
 use std::{
     path::Path,
@@ -84,6 +85,7 @@ impl Live {
         self.reap(false)?;
         let mut retired = std::mem::replace(self, candidate.session);
         self.retiring = std::mem::take(&mut retired.retiring);
+        #[cfg(unix)]
         let group = retired
             .process
             .as_ref()
@@ -95,11 +97,15 @@ impl Live {
         self.retiring.push(thread::spawn(move || {
             let _ = wait.recv_timeout(deadline.saturating_duration_since(Instant::now()));
             // Reaping dozens of page tables competes with the next input on two cores.
+            #[cfg(unix)]
             if let Some(pid) = group {
                 let _ = setpriority_pgrp(Some(pid), 19);
             }
             drop(retired);
-            wait_for_exit(group)
+            #[cfg(unix)]
+            return wait_for_exit(group);
+            #[cfg(windows)]
+            Ok(())
         }));
         Ok(())
     }
@@ -134,6 +140,7 @@ impl Candidate {
     }
 }
 
+#[cfg(unix)]
 fn wait_for_exit(group: Option<Pid>) -> Result<(), TexError> {
     let Some(group) = group else {
         return Ok(());

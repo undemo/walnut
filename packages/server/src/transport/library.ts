@@ -8,10 +8,16 @@ import {
 } from "@leaf/protocol";
 import { ZodError, z } from "zod";
 import type { Library } from "../services/library.ts";
+import { validName } from "../workspace/paths.ts";
 import { uploadBody } from "./assets.ts";
 import { json, reply } from "./reply.ts";
 
-const named = z.strictObject({ name: projectName });
+const nameSchema = z
+	.string()
+	.refine(validName)
+	.pipe(projectName)
+	.refine(validName);
+const named = z.strictObject({ name: nameSchema });
 async function body(req: IncomingMessage): Promise<unknown> {
 	if (req.headers["content-type"] !== "application/json")
 		throw new LeafError("invalid_params", "请提交 JSON");
@@ -34,7 +40,7 @@ export async function libraryRequest(
 	res.setHeader("Cache-Control", "no-store");
 	try {
 		if (path === "/projects/zip" && req.method === "POST") {
-			const name = projectName.parse(url.searchParams.get("name"));
+			const name = nameSchema.parse(url.searchParams.get("name"));
 			const controller = new AbortController();
 			res.once("close", () => controller.abort());
 			const result = await library.importZip(

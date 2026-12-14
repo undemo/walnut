@@ -229,12 +229,21 @@ pub(super) fn input(
 ) -> Result<(), Error> {
     let (tag, file) = s.split_once(':').ok_or(Error::Format)?;
     let tag: u32 = number(tag)?;
+    #[cfg(windows)]
+    let file = file.strip_prefix(r"\\?\").unwrap_or(file);
+    #[cfg(windows)]
+    let root = root
+        .to_str()
+        .and_then(|s| s.strip_prefix(r"\\?\"))
+        .map_or(root, Path::new);
     let path = Path::new(file);
     let logical = path.strip_prefix(root).unwrap_or(path);
     let clean = logical
         .strip_prefix(".")
         .unwrap_or(logical)
         .to_string_lossy();
+    #[cfg(windows)]
+    let clean: std::borrow::Cow<'_, str> = clean.replace('\\', "/").into();
     if paths.contains(clean.as_ref()) {
         files.insert(tag, clean.into_owned());
     } else if tag == 1

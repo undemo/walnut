@@ -12,10 +12,23 @@ pub fn parse(log: &str, root: &Path) -> Vec<Diagnostic> {
                 .strip_prefix("error: ")
                 .map(|s| ("error", s))
                 .or_else(|| raw.strip_prefix("warning: ").map(|s| ("warning", s)))?;
-            let mut fields = body.splitn(3, ':');
-            let file = Path::new(fields.next()?);
-            let line: usize = fields.next()?.parse().ok()?;
-            let relative = file.strip_prefix(root).unwrap_or(file);
+            #[cfg(windows)]
+            let body = body.strip_prefix(r"\\?\").unwrap_or(body);
+            // The drive separator is part of the filename.
+            let start = if cfg!(windows) && matches!(body.as_bytes(), [_, b':', b'/' | b'\\', ..]) {
+                2
+            } else {
+                0
+            };
+            let separator = start + body[start..].find(':')?;
+            let file = Path::new(&body[..separator]);
+            let (number, message) = body[separator + 1..].split_once(':')?;
+            let line = number.parse().ok()?;
+            #[cfg(windows)]
+            let root_path = root.to_str()?.strip_prefix(r"\\?\").map_or(root, Path::new);
+            #[cfg(unix)]
+            let root_path = root;
+            let relative = file.strip_prefix(root_path).unwrap_or(file);
             let path = if relative.is_relative()
                 && !relative.starts_with("..")
                 && root.join(relative).is_file()
@@ -24,12 +37,14 @@ pub fn parse(log: &str, root: &Path) -> Vec<Diagnostic> {
             } else {
                 "main.tex".into()
             };
-            let message = fields.next()?.trim();
+            let message = message.trim();
             let (path, line) = if message.starts_with("File ended while scanning") {
                 runaway_location(log, root, &path, line).unwrap_or((path, line))
             } else {
                 (path, line)
             };
+            #[cfg(windows)]
+            let path = path.replace('\\', "/");
             Some(Diagnostic {
                 path,
                 line,

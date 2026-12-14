@@ -3,7 +3,6 @@ import {
 	linkSync,
 	lstatSync,
 	mkdirSync,
-	realpathSync,
 	renameSync,
 	rmdirSync,
 	unlinkSync,
@@ -17,34 +16,22 @@ import {
 	historyPath,
 	LeafError,
 } from "@leaf/protocol";
-import { fingerprint } from "./files.ts";
+import { directoryVersion, fingerprint } from "./files.ts";
+import { checkedPath, checkSpelling, windows } from "./paths.ts";
 
 type Write = NativeFileWrite & { to?: FilePath };
 export interface Batch {
 	writes: Write[];
 	folders?: {
 		create: { from?: FilePath; to: FilePath }[];
-		remove: Map<FilePath, bigint>;
+		remove: Map<FilePath, ReturnType<typeof directoryVersion>>;
 	};
 	revision: number;
 	before: HistoryEntry["id"] | null;
 }
 
 export function target(root: string, path: string) {
-	historyPath.parse(path);
-	let dir = root;
-	for (const part of path.split("/").slice(0, -1)) {
-		dir = join(dir, part);
-		const info = lstatSync(dir, { throwIfNoEntry: false });
-		if (
-			info &&
-			(!info.isDirectory() ||
-				realpathSync(dir) !== dir ||
-				lstatSync(join(dir, ".git"), { throwIfNoEntry: false }))
-		)
-			throw new LeafError("path_outside_project", "文件不在当前项目");
-	}
-	return join(root, path);
+	return checkedPath(root, historyPath.parse(path));
 }
 
 export function expected(root: string, path: string) {
@@ -54,7 +41,7 @@ export function expected(root: string, path: string) {
 	});
 	if (stat && !stat.isFile())
 		throw new LeafError("file_unavailable", "文件不可用");
-	return stat && `${fingerprint(stat)}/${stat.ctimeNs}`;
+	return stat && fingerprint(stat, true);
 }
 
 export function vacant(root: string, path: string) {
@@ -84,12 +71,12 @@ async function stage(root: string, w: Write, temps: Map<string, string>) {
 }
 
 function createFolders(root: string, folders: NonNullable<Batch["folders"]>) {
-	for (const [path, time] of folders.remove) {
+	for (const [path, version] of folders.remove) {
 		const st = lstatSync(target(root, path), {
 			bigint: true,
 			throwIfNoEntry: false,
 		});
-		if (!st?.isDirectory() || st.ctimeNs !== time)
+		if (!st?.isDirectory() || directoryVersion(st) !== version)
 			throw new LeafError("version_conflict", "目录已更新");
 	}
 	for (const { to } of folders.create) mkdirSync(vacant(root, to));
@@ -137,6 +124,14 @@ export async function publish(
 ) {
 	const temps = new Map<string, string>();
 	const written: Write[] = [];
+	if (windows) {
+		const names = new Map<string, string>();
+		for (const { to } of batch.folders?.create ?? []) checkSpelling(names, to);
+		for (const w of batch.writes) {
+			checkSpelling(names, w.path);
+			if (w.to) checkSpelling(names, w.to);
+		}
+	}
 	try {
 		for (const w of batch.writes) await stage(root, w, temps);
 		if (revision() !== batch.revision)
