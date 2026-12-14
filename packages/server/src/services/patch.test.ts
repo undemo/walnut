@@ -103,6 +103,16 @@ function change(ws: Workspace, before: string, insert: string) {
 	});
 }
 
+test("refreshing the review panel while accepting reads the committed status", async () => {
+	const { sessionId, propose, patches } = await setup();
+	const id = await propose("结果", "结论");
+	const [review, list] = await Promise.all([
+		patches.accept(id),
+		patches.list({ sessionId }),
+	]);
+	expect(review.outcome).toBe("accepted");
+	expect(list.items[0]?.patch.status).toBe("accepted");
+});
 test("accept once at the shifted location and reject without writing", async () => {
 	const { ws, patches, propose, history, sessionId, root, runtime } =
 		await setup();

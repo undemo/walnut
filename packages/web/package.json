@@ -11,6 +11,7 @@
 		"@codemirror/state": "6.7.6",
 		"@codemirror/view": "6.44.3",
 		"@leaf/protocol": "workspace:*",
+		"@lezer/highlight": "1.2.5",
 		"codemirror": "6.0.2",
 		"dockview-react": "8.11.1",
 		"katex": "0.16.22",

@@ -14,6 +14,7 @@ import type { Logger } from "pino";
 import type { Workspace } from "../../workspace/workspace.ts";
 import type { AgentService } from "../agent.ts";
 import type { HistoryService } from "../history.ts";
+import { manuscript } from "../outline.ts";
 import { FileSync } from "./file.ts";
 import {
 	align,
@@ -31,6 +32,7 @@ import { bind, moved, view } from "./view.ts";
 type Broadcast = <K extends Notice>(event: K, payload: Payload<K>) => void;
 type Progress = Payload<"bilingual.progress">;
 type Options = {
+	counter: { requests: number };
 	ws: Workspace;
 	agent: AgentService;
 	history: HistoryService;
@@ -47,7 +49,10 @@ export class BilingualService {
 	private ready: Promise<void>;
 	private error: LeafError | undefined;
 	private available = false;
+	retries = 3;
+	private scope: Set<FilePath> | undefined;
 	private seq = 0;
+	private refreshing = 0;
 	private starting = false;
 	private progress: Progress | undefined;
 	private controller: AbortController | undefined;
@@ -61,6 +66,21 @@ export class BilingualService {
 			options.broadcast("bilingual.glossary.changed", g),
 		);
 		this.ready = this.reload();
+		const rescan = () => {
+			if (!this.scope) return;
+			const next = manuscript(ws);
+			if (
+				next.size === this.scope.size &&
+				[...next].every((path) => this.scope?.has(path))
+			)
+				return;
+			this.scope = next;
+			this.notify(ws.mainFile);
+		};
+		ws.on("saved", (p) => {
+			if (this.scope?.has(p)) rescan();
+		});
+		ws.on("files", () => queueMicrotask(rescan));
 		ws.on("batch", (origin, writes) => {
 			if (
 				this.table &&
@@ -82,12 +102,27 @@ export class BilingualService {
 			const zh = e.path.startsWith(".leaf/zh/");
 			const path = zh ? texPath.parse(e.path.slice(9)) : e.path;
 			const file = this.files.get(path);
-			if (file)
-				void file.refresh(zh ? "zh" : "en", e.origin).catch((err) => {
-					if (!(err instanceof LeafError && err.code === "version_conflict"))
-						ws.emit("fault", err);
-				});
+			if (file) {
+				this.refreshing++;
+				void file
+					.refresh(zh ? "zh" : "en", e.origin)
+					.catch((err) => {
+						if (!(err instanceof LeafError && err.code === "version_conflict"))
+							ws.emit("fault", err);
+					})
+					.finally(() => {
+						this.refreshing--;
+					});
+			}
 		});
+	}
+	get busy() {
+		return (
+			this.refreshing > 0 ||
+			this.starting ||
+			this.progress?.state === "running" ||
+			this.queue.busy
+		);
 	}
 	close() {
 		this.epoch++;
@@ -104,6 +139,10 @@ export class BilingualService {
 		const epoch = this.epoch;
 		try {
 			this.table = loadTable(this.options.ws.root);
+			this.scope =
+				this.table?.direction === "en-to-zh"
+					? manuscript(this.options.ws)
+					: undefined;
 			if (this.table) {
 				await this.models();
 				if (epoch !== this.epoch) return;
@@ -131,8 +170,10 @@ export class BilingualService {
 		this.available = (await this.options.agent.models()).models.length > 0;
 		return this.available;
 	}
-	private model: Model = (system, user, signal) =>
-		this.options.agent.translate(system, user, signal, this.options.log);
+	private model: Model = (system, user, signal) => {
+		this.options.counter.requests++;
+		return this.options.agent.translate(system, user, signal, this.options.log);
+	};
 	private async attach(paths: FilePath[], fresh: boolean) {
 		const state = this.table,
 			epoch = this.epoch;
@@ -145,11 +186,14 @@ export class BilingualService {
 			this.files.set(
 				path,
 				new FileSync(snapshot, rows, {
+					log: this.options.log,
 					ws,
 					patches: agent.patches,
 					groups,
 					queue: this.queue,
 					model: this.model,
+					retries: () => this.retries,
+					included: () => !this.scope || this.scope.has(path),
 					terms: () => this.glossary.get().entries,
 					available: () => this.available,
 					moved: (text) => moved(this.files, path, text),
@@ -167,6 +211,15 @@ export class BilingualService {
 			path,
 			seq: ++this.seq,
 			available: this.available,
+			requests: this.options.counter.requests,
+			unfinished:
+				!!this.table &&
+				[...(this.scope ?? this.files.keys())].some(
+					(p) =>
+						!this.table?.files[p] ||
+						this.table.files[p]?.some((row) => row.untranslated),
+				),
+			pairedPath: file ? undefined : this.files.keys().next().value,
 			direction: this.table?.direction,
 			enVersion: file?.v.en.version ?? this.options.ws.version(path),
 			entries: file?.entries() ?? [],
@@ -188,7 +241,8 @@ export class BilingualService {
 		await this.file(path);
 		if (!this.options.ws.blocks.has(path))
 			throw new LeafError("file_unavailable", "源文件不可用");
-		await this.models();
+		if (!this.table) await this.models();
+		else if (this.scope) this.scope = manuscript(this.options.ws);
 		return this.snapshot(path);
 	}
 	async registered(path: FilePath) {
@@ -221,19 +275,22 @@ export class BilingualService {
 		try {
 			if (!(await this.models()))
 				throw new LeafError("model_unavailable", "未配置翻译模型凭据");
-			if (!this.table) {
-				const { ws, history } = this.options;
-				const paths = await createFiles(ws, history, input);
-				this.table = emptyTable(input.direction);
-				await this.attach(paths, true);
-			} else if (
-				this.table.direction !== input.direction ||
-				("drafts" in input && input.drafts)
+			if (
+				this.table &&
+				(this.table.direction !== input.direction ||
+					("drafts" in input && input.drafts))
 			)
 				throw new LeafError(
 					"init_conflict",
 					"当前项目已初始化，请按原方向续做",
 				);
+			if (!this.table || input.direction === "en-to-zh") {
+				const { ws, history } = this.options;
+				const paths = await createFiles(ws, history, input, this.table);
+				this.table ??= emptyTable(input.direction);
+				if (input.direction === "en-to-zh") this.scope = manuscript(ws);
+				if (paths.length) await this.attach(paths, true);
+			}
 			return this.start(input.direction);
 		} finally {
 			this.starting = false;
@@ -251,7 +308,7 @@ export class BilingualService {
 			controller = new AbortController();
 		this.controller = controller;
 		const entries = [...this.files.values()].flatMap((file) =>
-			file.candidates(),
+			this.scope && !this.scope.has(file.v.en.path) ? [] : file.candidates(),
 		);
 		const report = (
 			counts: Pick<Progress, "total" | "failed" | "accepted" | "skipped">,
@@ -268,6 +325,7 @@ export class BilingualService {
 		};
 		void initialize(entries, {
 			model: this.model,
+			retries: this.retries,
 			direction,
 			terms: this.glossary.get().entries,
 			queue: this.queue,

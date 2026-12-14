@@ -9,6 +9,7 @@ import type { Candidate, Engines, FullResult, LiveSession } from "./engines.ts";
 import { delivery, discard } from "./frames.ts";
 
 export class Revision {
+	readPdf: FullResult["readPdf"];
 	readonly accepted = performance.now();
 	readonly cancel = new Cancellation();
 	readonly finished = Promise.withResolvers<void>();
@@ -66,6 +67,9 @@ export class Convergence {
 		this.root = root;
 		this.log = log;
 	}
+	get busy() {
+		return !!this.token;
+	}
 	cancel() {
 		this.discardFrozen?.();
 		this.discardFrozen = undefined;
@@ -120,6 +124,7 @@ export class Convergence {
 	) {
 		if (!fallback) await job.finished.promise;
 		if (!current()) return;
+		job.readPdf = build.readPdf?.bind(build);
 		const packet = build.frame(),
 			data = delivery.parse(packet.data);
 		if (

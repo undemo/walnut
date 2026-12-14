@@ -17,10 +17,10 @@ import {
 import { parse, stringify } from "smol-toml";
 import { z } from "zod";
 import { type Batch, expected } from "../../workspace/batch.ts";
-import { texPaths } from "../../workspace/blocks.ts";
 import { diskText } from "../../workspace/document.ts";
 import type { Workspace } from "../../workspace/workspace.ts";
 import type { HistoryService } from "../history.ts";
+import { manuscript } from "../outline.ts";
 
 export const align = ".leaf/align.json",
 	dictionary = ".leaf/glossary.toml";
@@ -199,11 +199,13 @@ export async function createFiles(
 	ws: Workspace,
 	history: HistoryService,
 	input: Params<"bilingual.init">,
+	existing?: Table,
 ) {
 	const paths =
 		input.direction === "en-to-zh"
-			? texPaths(ws)
+			? [...manuscript(ws)].filter((p) => !existing?.files[p])
 			: input.drafts?.map((d) => d.path);
+	if (existing && !paths?.length) return [];
 	if (!paths?.length || new Set(paths).size !== paths.length) conflict();
 	if (paths.some((p) => expected(ws.root, shadow(p)))) conflict();
 	const { state } = await history.status();

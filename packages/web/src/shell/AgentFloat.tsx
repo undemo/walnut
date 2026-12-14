@@ -1,17 +1,14 @@
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { AgentPanel } from "../agent.tsx";
-import type { FloatBox } from "../settings/preferences.ts";
+import { type FloatBox, widths } from "../settings/preferences.ts";
 import { useStudio } from "./workspace.ts";
 
-function constrain(box: FloatBox | null) {
-	const width = Math.min(
-		innerWidth,
-		box?.width ?? Math.min(494, innerWidth * 0.75),
-	);
+function constrain(box: FloatBox | null, size: keyof typeof widths) {
+	const width = Math.min(innerWidth, box?.width ?? widths[size]);
 	const height = Math.min(
 		innerHeight,
-		box?.height ?? Math.min(610, innerHeight * 0.75),
+		box?.height ?? Math.min(widths[size] + 135, innerHeight * 0.82),
 	);
 	return {
 		width,
@@ -30,20 +27,21 @@ function constrain(box: FloatBox | null) {
 function resizeBox(box: FloatBox, dx: number, dy: number) {
 	return {
 		...box,
-		width: Math.min(innerWidth - box.left, Math.max(380, box.width + dx)),
+		width: Math.min(innerWidth - box.left, Math.max(340, box.width + dx)),
 		height: Math.min(innerHeight - box.top, Math.max(350, box.height + dy)),
 	};
 }
 function usePosition() {
 	const { state } = useStudio().prefs;
+	const size = useStore(state, (s) => s.size);
 	const saved = useStore(state, (s) => s.floatBox);
-	const [box, set] = useState(() => constrain(saved));
+	const [box, set] = useState(() => constrain(saved, size));
 	useLayoutEffect(() => {
-		const fit = () => set(constrain(saved));
+		const fit = () => set(constrain(saved, size));
 		fit();
 		window.addEventListener("resize", fit);
 		return () => window.removeEventListener("resize", fit);
-	}, [saved]);
+	}, [saved, size]);
 	function start(e: PointerEvent<HTMLElement>) {
 		if (e.button || !e.isPrimary || !(e.target instanceof Element)) return;
 		const resize = e.target.matches(".float-grip");
@@ -63,7 +61,7 @@ function usePosition() {
 				dy = event.clientY - e.clientY;
 			next = resize
 				? resizeBox(box, dx, dy)
-				: constrain({ ...box, left: box.left + dx, top: box.top + dy });
+				: constrain({ ...box, left: box.left + dx, top: box.top + dy }, size);
 			set(next);
 		};
 		el.onlostpointercapture = () => {

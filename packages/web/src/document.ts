@@ -4,8 +4,6 @@ import {
 	receiveUpdates,
 	sendableUpdates,
 } from "@codemirror/collab";
-import { StreamLanguage } from "@codemirror/language";
-import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { ChangeSet, EditorState } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import {
@@ -18,9 +16,9 @@ import {
 } from "@leaf/protocol";
 import { basicSetup } from "codemirror";
 import { flash, flashes, stripes } from "./bilingual-editor.ts";
+import { latex } from "./editor/code.ts";
 import { problems } from "./editor/errors.tsx";
 import { inline } from "./editor/Inline.tsx";
-import { mathPreview } from "./math.ts";
 import { patchMarks } from "./patch-marks.ts";
 
 const numberGutter = lineNumbers({
@@ -74,9 +72,8 @@ export class DocumentSession {
 					patchMarks.field,
 					stripes.field,
 					flashes.field,
-					mathPreview,
+					latex,
 					EditorView.lineWrapping,
-					StreamLanguage.define(stex),
 					collab({
 						startVersion: state.version,
 						clientID: crypto.randomUUID(),
@@ -155,11 +152,11 @@ export class DocumentSession {
 		);
 		this.select(line.from, line.from);
 	}
-	select(from: number, to: number) {
+	select(from: number, to: number, focus = true) {
 		this.view.dispatch({
 			selection: { anchor: from, head: to },
 			effects: EditorView.scrollIntoView(from, { y: "center" }),
 		});
-		this.view.focus();
+		if (focus) this.view.focus();
 	}
 }

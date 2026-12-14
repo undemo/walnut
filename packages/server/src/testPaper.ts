@@ -43,6 +43,17 @@ export async function stop(s: Awaited<ReturnType<typeof start>>) {
 	s.rpc.socket.close();
 	await s.server.close();
 }
+/** Build a wrapped ZIP in a temporary directory without committing. */
+export async function articleZip(root: string, source: string) {
+	const src = join(root, ".src");
+	const git = (...args: string[]) => execFileSync("git", ["-C", src, ...args]);
+	execFileSync("git", ["init", "-q", src]);
+	await writeFile(join(src, "paper.tex"), source);
+	git("add", ".");
+	const tree = git("write-tree").toString().trim();
+	return git("archive", "--format=zip", "--prefix=wrap/", tree);
+}
+
 export async function project() {
 	const root = await mkdtemp("/tmp/p6-zh-");
 	await writeFile(

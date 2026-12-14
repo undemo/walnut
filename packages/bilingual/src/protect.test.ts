@@ -91,3 +91,12 @@ test.each([
 ])("reject incomplete draft %s", (input) => {
 	expect(protect(input).complete).toBe(false);
 });
+
+test("keep nested text inside braces and preserve list paragraph boundaries", () => {
+	const wrapped = protect("\\caption[Short]{A \\emph{word}}");
+	expect(restore(wrapped, "⟦0⟧⟦1⟧词⟦2⟧⟦3⟧⟦4⟧⟦5⟧")).toBeUndefined();
+	expect(restore(protect("\\section{Title}"), "⟦0⟧⟦1⟧⟦2⟧标题")).toBeUndefined();
+	const list = protect("\\item A\n\nB");
+	expect(list.text).toBe("⟦0⟧ A⟦1⟧B");
+	expect(restore(list, "⟦0⟧ 甲⟦1⟧乙")).toBe("\\item 甲\n\n乙");
+});

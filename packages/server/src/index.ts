@@ -1,7 +1,15 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { lstatSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { defineHandlers, type Notice, type Payload } from "@leaf/protocol";
+import { join } from "node:path";
+import {
+	defineHandlers,
+	LeafError,
+	type Notice,
+	type Payload,
+	projectId,
+} from "@leaf/protocol";
 import { type Logger, pino } from "pino";
 import { WebSocket, WebSocketServer } from "ws";
 import { agentHandlers } from "./handlers/agent.ts";
@@ -13,17 +21,20 @@ import { previewHandlers } from "./handlers/preview.ts";
 import { projectHandlers } from "./handlers/project.ts";
 import { syncHandlers } from "./handlers/sync.ts";
 import { AgentService, type Catalog } from "./services/agent.ts";
+import { AssetService } from "./services/assets.ts";
 import { BilingualService } from "./services/bilingual/service.ts";
 import { nativeEngines } from "./services/engines.ts";
 import { FileService } from "./services/files.ts";
 import { HistoryService } from "./services/history.ts";
+import { Library } from "./services/library.ts";
+import { type Eviction, ProjectPool } from "./services/pool.ts";
 import { PreviewService } from "./services/preview.ts";
 import { SyncService } from "./services/sync.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
-/** Serve a single project until the caller closes its listening socket. */
+/** Launch an editor for a paper root or a library of independent paper directories. */
 export async function serve(
 	root: string,
 	port = 0,
@@ -31,34 +42,130 @@ export async function serve(
 	previewDelay?: number,
 	idleDelay?: number,
 	models?: Catalog,
+	eviction?: Eviction,
 ) {
-	const log = pino(),
-		workspace = new Workspace(root),
-		ws = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
-	void workspace.blocks;
+	const log = pino();
 	const options = { previewDelay, idleDelay, models };
-	const services = attachWorkspace(workspace, ws, log, options);
-	const { preview, history, agent, bilingual } = services;
+	const entries = new ProjectPool<ReturnType<typeof openProject>>(eviction);
+	const counters = new Map<string, { requests: number }>();
+	const main = lstatSync(join(root, "main.tex"), { throwIfNoEntry: false });
+	const library =
+		main && !main.isDirectory()
+			? undefined
+			: new Library(
+					root,
+					(path) => {
+						const current = entries.get(path);
+						current?.workspace.scan("poll");
+						return current?.preview;
+					},
+					async (from, to, move) => {
+						await entries.retire(from);
+						if (entries.get(from))
+							throw new LeafError(
+								"version_conflict",
+								"项目正在使用，请关闭编辑页并等后台任务完成后重试",
+							);
+						move();
+						const counter = counters.get(from);
+						if (counter) counters.set(to, counter);
+						counters.delete(from);
+					},
+					models,
+				);
+	if (!library)
+		await entries.acquire(root, () => openProject(root, log, options));
+	else entries.start((err) => log.error({ err }, "project.eviction"));
+	async function project(url: URL) {
+		const query = url.searchParams.get("project");
+		if (!library) return query === null ? entries.get(root) : undefined;
+		const id = projectId.safeParse(query);
+		if (!id.success) return;
+		const path = library.path(id.data);
+		return entries.acquire(path, () => {
+			library.path(id.data);
+			const counter = counters.get(path) ?? { requests: 0 };
+			counters.set(path, counter);
+			return openProject(
+				path,
+				log.child({ project: id.data }),
+				options,
+				counter,
+			);
+		});
+	}
 	const access = { token: randomBytes(32).toString("hex"), origin: "" };
-	const server = createServer(httpHandler(access, preview, log, workspace));
-	const connect = connection(workspace, services, log);
-	attachRpc(server, ws, access, connect, log);
+	const server = createServer(httpHandler(access, log, project, library));
+	attachRpc(server, access, project, log);
 	server.listen(port, host);
 	await once(server, "listening");
 	const address = server.address();
 	if (!address || typeof address === "string")
 		throw new Error("TCP 地址不可用");
 	access.origin = `http://127.0.0.1:${address.port}`;
+	const url = new URL(`/?token=${access.token}`, access.origin);
+	if (library) url.searchParams.set("library", "1");
 	return {
-		url: new URL(`/?token=${access.token}`, access.origin),
+		url,
 		close: async () => {
+			server.close();
+			await Promise.all([library?.covers.close(), entries.close()]);
+		},
+	};
+}
+
+function openProject(
+	root: string,
+	log: Logger,
+	options: ProjectOptions,
+	counter = { requests: 0 },
+) {
+	const workspace = new Workspace(root);
+	const ws = new WebSocketServer({
+		noServer: true,
+		maxPayload: 4 * 1024 * 1024,
+	});
+	void workspace.blocks;
+	const services = attachWorkspace(workspace, ws, log, options, counter);
+	const { preview, history, agent, bilingual } = services;
+	let pending = 0;
+	return {
+		lastUse: performance.now(),
+		hold() {
+			pending++;
+			return () => {
+				pending--;
+				this.lastUse = performance.now();
+			};
+		},
+		get busy() {
+			return (
+				pending > 0 ||
+				[...ws.clients].some(
+					(client) => client.readyState === WebSocket.OPEN,
+				) ||
+				preview.busy ||
+				agent.busy ||
+				bilingual.busy
+			);
+		},
+		workspace,
+		preview,
+		ws,
+		assets: new AssetService(workspace),
+		connect: connection(workspace, services, log),
+		close: async (idle = false) => {
+			if (idle) {
+				workspace.flush();
+				await history.checkpoint();
+				log.info("project.evicted");
+			}
 			for (const client of ws.clients) client.terminate();
 			ws.close();
 			bilingual.close();
 			await agent.close();
 			await history.close();
 			await workspace.close();
-			server.close();
 			await preview.close();
 		},
 	};
@@ -76,7 +183,7 @@ function connection(
 		client.once("close", () => preview.setScale(key, undefined));
 		return dispatcher(
 			defineHandlers({
-				...projectHandlers(workspace, history),
+				...projectHandlers(workspace, history, bilingual),
 				...agentHandlers(agent, workspace),
 				...historyHandlers(history),
 				...docHandlers(workspace, bilingual),
@@ -89,15 +196,17 @@ function connection(
 		);
 	};
 }
+interface ProjectOptions {
+	previewDelay: number | undefined;
+	idleDelay: number | undefined;
+	models: Catalog | undefined;
+}
 function attachWorkspace(
 	workspace: Workspace,
 	ws: WebSocketServer,
 	log: Logger,
-	options: {
-		previewDelay: number | undefined;
-		idleDelay: number | undefined;
-		models: Catalog | undefined;
-	},
+	options: ProjectOptions,
+	counter: { requests: number },
 ) {
 	const { previewDelay, idleDelay, models } = options;
 	const broadcast = broadcaster(ws);
@@ -120,6 +229,7 @@ function attachWorkspace(
 		models,
 	);
 	const bilingual = new BilingualService({
+		counter,
 		ws: workspace,
 		agent,
 		history,
@@ -171,22 +281,36 @@ function wireWorkspace(
 }
 function attachRpc(
 	server: Server,
-	ws: WebSocketServer,
 	access: Access,
-	connect: (client: WebSocket) => ReturnType<typeof dispatcher>,
+	project: (url: URL) => Promise<ReturnType<typeof openProject> | undefined>,
 	log: Logger,
 ) {
-	server.on("upgrade", (req, socket, head) => {
+	server.on("upgrade", async (req, socket, head) => {
 		const url = URL.parse(req.url ?? "/", access.origin);
-		if (!url || url.pathname !== "/rpc" || !allowed(req, url, access)) {
+		let current: ReturnType<typeof openProject> | undefined;
+		try {
+			if (url?.pathname === "/rpc" && allowed(req, url, access))
+				current = await project(url);
+		} catch (err) {
+			log.warn({ err }, "Project unavailable");
+		}
+		if (!current) {
 			socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
 			return;
 		}
+		if (socket.destroyed) return;
+		const instance = current;
+		const { ws, connect } = instance;
 		ws.handleUpgrade(req, socket, head, (client) => {
 			const dispatch = connect(client);
+			client.once("close", () => {
+				instance.lastUse = performance.now();
+			});
 			client.on("error", (err) => log.warn({ err }, "WebSocket"));
 			client.on("message", async (message) => {
-				const reply = await dispatch(message.toString());
+				const reply = await dispatch(message.toString()).finally(
+					instance.hold(),
+				);
 				if (client.readyState === WebSocket.OPEN)
 					client.send(JSON.stringify(reply));
 			});

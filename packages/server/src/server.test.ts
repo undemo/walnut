@@ -150,6 +150,7 @@ async function crashRecovery(
 ) {
 	const fallback = await latestFallback(rpc, wait, last, root);
 	await assertPng(rpc, fallback);
+	expect((await rpc.pdf(fallback.revision)).size).toBeGreaterThan(1000);
 	await editChapter(rpc, "务必", "需要");
 	const recovered = await wait(
 		(f) =>
@@ -184,7 +185,12 @@ it("publishes page ten, converges the same revision and recovers the latest edit
 		);
 		const first = await wait((f) => f.stage === "converged");
 		expect(first.pages).toHaveLength(20);
+		const pdf = await rpc.pdf(first.revision);
+		expect(pdf.type).toBe("application/pdf");
+		expect(await pdf.slice(0, 5).text()).toBe("%PDF-");
+		expect((await fetch(new URL("/pdf", server.url))).status).toBe(403);
 		await editChapter(rpc, "值得", "需要");
+		await expect(rpc.pdf(first.revision)).rejects.toThrow("预览已更新");
 		const live = await wait(
 			(f) =>
 				f.revision > first.revision &&

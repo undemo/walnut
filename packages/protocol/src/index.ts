@@ -10,5 +10,6 @@ export {
 	type Repository,
 	type RestoreRequest,
 } from "./history.ts";
+export * from "./library.ts";
 export * from "./location.ts";
 export * from "./methods.ts";

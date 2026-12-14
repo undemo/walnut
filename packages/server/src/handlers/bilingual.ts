@@ -3,6 +3,10 @@ import type { BilingualService } from "../services/bilingual/service.ts";
 
 export function bilingualHandlers(service: BilingualService) {
 	return {
+		"bilingual.configure": ({ retries }) => {
+			service.retries = retries;
+			return {};
+		},
 		"bilingual.init": (p) => service.init(p),
 		"bilingual.cancel": (p) => service.cancel(p.runId),
 		"bilingual.status": (p) => service.status(p.path),

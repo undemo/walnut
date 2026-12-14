@@ -122,6 +122,17 @@ export class RpcClient {
 			handlers.delete(handler);
 		};
 	}
+	/** Download the vector document only if its revision still matches the preview. */
+	async pdf(revision: number, signal?: AbortSignal) {
+		const url = new URL("/pdf", this.address);
+		url.search = this.address.search;
+		url.searchParams.set("revision", String(revision));
+		const response = await fetch(url, { signal: signal ?? null });
+		if (response.status === 409)
+			throw new Error("预览已更新，请等编译完成后再下载");
+		if (!response.ok) throw new Error("PDF 下载失败，请重试");
+		return response.blob();
+	}
 	fileUrl(path: FilePath, preview = false) {
 		const url = new URL("/file", this.address);
 		url.search = this.address.search;

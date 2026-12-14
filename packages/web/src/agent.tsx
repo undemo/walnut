@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { Conversation } from "./agent-messages.tsx";
 import type { AgentView } from "./agent-view.ts";
 import { drop } from "./file-actions.ts";
+import { ModelSelect, useModel } from "./settings/Model.tsx";
 import "./agent.css";
 type Props = { agent: AgentView };
 function Sessions({ agent }: Props) {
@@ -159,38 +159,21 @@ function Compose({ agent, model }: Props & { model: number }) {
 	);
 }
 
-function Models({
-	agent,
-	choice,
-	pick,
-}: Props & { choice: number; pick: (i: number) => void }) {
-	const models = useStore(agent.state, (s) => s.models);
-	return (
-		<select
-			aria-label="新会话模型"
-			value={choice}
-			onChange={(e) => pick(e.target.selectedIndex)}
-		>
-			{!models.length && <option>无可用模型</option>}
-			{models.map((m, i) => (
-				<option key={`${m.provider}/${m.id}`} value={i}>
-					{m.name}
-				</option>
-			))}
-		</select>
-	);
-}
 export function AgentPanel({ agent }: Props) {
 	const models = useStore(agent.state, (s) => s.models);
 	const id = useStore(agent.state, (s) => s.id);
 	const busy = useStore(agent.state, (s) => s.busy || s.loading);
-	const [choice, pick] = useState(0);
+	const choice = useModel(agent.ws.prefs, models);
 	return (
 		<div className="agent" {...drop(agent.ws, { agent: true })}>
 			<div className="session-tools">
 				<Sessions agent={agent} />
 				<div className="actions">
-					<Models agent={agent} choice={choice} pick={pick} />
+					<ModelSelect
+						prefs={agent.ws.prefs}
+						models={models}
+						name="新会话模型"
+					/>
 					<button
 						type="button"
 						disabled={busy || !models[choice]}

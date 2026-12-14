@@ -120,6 +120,17 @@ export function gestures(panel: HTMLElement, ws: WorkspaceView) {
 	const abort = new AbortController(),
 		options = { signal: abort.signal };
 	const g = new Gesture(panel, ws);
+	panel.addEventListener(
+		"click",
+		(e) => {
+			if (e.altKey || ws.locations.state.getState().box) return;
+			const page = display(ws, e.target);
+			if (!page) return;
+			const { x, y } = point(e, page);
+			ws.locations.backward(page, x, y);
+		},
+		options,
+	);
 	panel.addEventListener("pointerdown", g.down, options);
 	panel.addEventListener("pointermove", g.move, options);
 	panel.addEventListener("pointerup", g.up, options);

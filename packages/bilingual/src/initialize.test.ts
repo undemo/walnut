@@ -68,6 +68,7 @@ test("failed items remain eligible and the next batch still commits", async () =
 	opts.model.mockRejectedValueOnce(Error("offline"));
 	const counts = await initialize(items, {
 		...opts,
+		retries: 0,
 		commit: async (item, result) =>
 			"error" in result ? "failed" : opts.commit(item),
 	});

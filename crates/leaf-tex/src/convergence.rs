@@ -4,16 +4,30 @@ use crate::{
     engine::{FullBuild, PreviewFrame},
 };
 use leaf_core::Diagnostic;
-use std::{fs, path::Path};
+use std::{fs, os::unix::fs::FileExt, path::Path};
 
 pub type Auxiliary = Vec<(String, Vec<u8>)>;
 
 pub struct Convergence {
+    pdf: Option<fs::File>,
     pub frame: PreviewFrame,
     pub auxiliary: Auxiliary,
     pub passes: usize,
     pub location: Option<tempfile::TempDir>,
     pub bibliography: Option<String>,
+}
+
+impl Convergence {
+    /// Read the original PDF independently of the lifetime of the build directory.
+    /// # Errors
+    /// Returns an error for failed builds or an unreadable file.
+    pub fn read_pdf(&self) -> Result<Vec<u8>, TexError> {
+        let pdf = self.pdf.as_ref().ok_or(TexError::PageUnavailable)?;
+        let len = usize::try_from(pdf.metadata()?.len()).map_err(|_| TexError::PageUnavailable)?;
+        let mut bytes = vec![0; len];
+        pdf.read_exact_at(&mut bytes, 0)?;
+        Ok(bytes)
+    }
 }
 
 fn collect(root: &Path, dir: &Path, auxiliary: &mut Auxiliary) -> Result<(), TexError> {
@@ -85,9 +99,11 @@ impl FullBuild {
     ) -> Result<Convergence, TexError> {
         let mut aux = Vec::new();
         let mut location = None;
+        let mut pdf = None;
         let (log, success) = match self.compile_pdf(fallback, cancel) {
             Ok((build, log)) => {
                 collect(build.path(), build.path(), &mut aux)?;
+                pdf = Some(fs::File::open(build.path().join("main.pdf"))?);
                 if fallback {
                     self.inspect_pdf(build.path(), cancel)?;
                     location = Some(build);
@@ -108,6 +124,7 @@ impl FullBuild {
             frame.pages.clear();
         }
         Ok(Convergence {
+            pdf,
             frame,
             auxiliary: aux,
             passes,
@@ -152,6 +169,7 @@ mod tests {
         let result = FullBuild::new(project.path())?.converge(7, false, &CancelToken::default())?;
         assert_eq!(result.frame.revision, 7);
         assert!(result.frame.pages.is_empty());
+        assert!(result.read_pdf()?.starts_with(b"%PDF-"));
         assert!(
             !result
                 .frame

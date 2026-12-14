@@ -51,6 +51,7 @@ function useItems() {
 			name: h.title,
 			id: h.id,
 			hint: "大纲",
+			zhTitle: h.zhTitle,
 			run: () => jump(h),
 		})),
 	];
@@ -60,14 +61,16 @@ export function Palette() {
 	const [query, search] = useState("");
 	const [current, select] = useState(0);
 	const rows = useItems().filter((i) =>
-		(i.hint + i.name).toLowerCase().includes(query.trim().toLowerCase()),
+		(i.hint + i.name + ("zhTitle" in i ? (i.zhTitle ?? "") : ""))
+			.toLowerCase()
+			.includes(query.trim().toLowerCase()),
 	);
 	const run = (i: number) => {
 		open(null);
 		rows[i]?.run();
 	};
 	return (
-		<Dialog name="命令面板" style="palette">
+		<Dialog close={() => open(null)} name="命令面板" style="palette">
 			<input
 				aria-label="查找命令"
 				placeholder="输入命令或章节标题…"

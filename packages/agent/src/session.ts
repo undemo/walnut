@@ -52,13 +52,19 @@ export class AgentSession {
 		this.journal = journal;
 		this.runtime = runtime;
 	}
-	static async create(root: string, model: Session["model"], runtime: Runtime) {
+	static async create(
+		root: string,
+		model: Session["model"],
+		runtime: Runtime,
+		instructions?: string,
+	) {
 		await availableModel(runtime.models, model);
 		const header = {
 			id: sessionId.parse(randomUUID()),
 			createdAt: Date.now(),
 			running: false,
 			model,
+			instructions,
 		};
 		return new AgentSession(await Journal.create(root, header), runtime);
 	}
@@ -127,7 +133,9 @@ export class AgentSession {
 			const agent = new Agent({
 				initialState: {
 					model,
-					systemPrompt,
+					systemPrompt: this.journal.instructions
+						? `${systemPrompt}\n\n${this.journal.instructions}`
+						: systemPrompt,
 					tools: paperTools(port, selections),
 					messages: this.messages,
 				},

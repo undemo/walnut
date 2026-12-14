@@ -17,7 +17,7 @@ body {
 }
 .studio {
 	display: grid;
-	grid-template-rows: 42px minmax(0, 1fr) auto;
+	grid-template-rows: 34px minmax(0, 1fr) auto;
 	height: 100dvh;
 }
 h2,
@@ -114,7 +114,7 @@ a {
 }
 .topbar button {
 	color: var(--ink-2);
-	height: 29px;
+	height: 28px;
 	font-size: calc(var(--ui-fs) - 0.5px);
 }
 .topbar > div:last-child {
@@ -192,6 +192,23 @@ footer > details[open] > summary:before {
 	overflow: auto;
 	padding: 14px;
 	overflow-wrap: anywhere;
+}
+.diagnostic {
+	display: flex;
+	align-items: baseline;
+}
+.diagnostic .source-link {
+	color: var(--accent);
+	width: auto;
+	max-width: 35%;
+	flex-shrink: 0;
+}
+.copy-detail {
+	text-align: left;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	min-width: 0;
+	cursor: copy;
 }
 .drawer ol {
 	font: 12px / 1.7 var(--font-mono);

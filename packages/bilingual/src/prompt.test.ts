@@ -99,7 +99,9 @@ test.each([
 	const model = vi.fn(async () => out);
 	expect(
 		await translate(model, "en-to-zh", [{ source: "see $x$" }], [], signal),
-	).toEqual([{ error: "invalid_translation" }]);
+	).toMatchObject([
+		{ error: "invalid_translation", detail: expect.any(String) },
+	]);
 	expect(model).toHaveBeenCalledTimes(2);
 });
 
@@ -115,7 +117,9 @@ test("enforce glossary hit in either direction", async () => {
 				terms,
 				signal,
 			),
-		).toEqual([{ error: "invalid_translation" }]);
+		).toMatchObject([
+			{ error: "invalid_translation", detail: expect.any(String) },
+		]);
 	}
 });
 
@@ -151,10 +155,10 @@ test("invalid inputs stay local and model errors do not leak", async () => {
 		{ source: "x".repeat(4097) },
 		{ source: "test" },
 	];
-	expect(await translate(model, "en-to-zh", requests, [], signal)).toEqual([
+	expect(await translate(model, "en-to-zh", requests, [], signal, 0)).toEqual([
 		{ error: "invalid_structure" },
 		{ error: "block_too_large" },
-		{ error: "model_error" },
+		{ error: "model_error", detail: "模型服务未完成请求（共 1 次请求）" },
 	]);
 	expect(model).toHaveBeenCalledOnce();
 });
@@ -242,4 +246,63 @@ test("exclude unchanged words between distant edits in the fraction", async () =
 	expect(await run(text)).toEqual([{ text, review: false }]);
 	const rewrite = text.replace("four", "fourth");
 	expect(await run(rewrite)).toEqual([{ text: rewrite, review: true }]);
+});
+
+test.each([
+	"section",
+	"caption",
+	"footnote",
+	"emph",
+	"textbf",
+	"subsection*",
+])("retry misplaced %s arguments with a specific reason", async (command) => {
+	const source = `\\${command}{Performance Degradation}`;
+	const model = vi
+		.fn(async (_s: string, _u: string) => '["⟦0⟧⟦1⟧性能退化⟦2⟧"]')
+		.mockResolvedValueOnce('["⟦0⟧性能退化⟦1⟧⟦2⟧"]');
+	expect(await translate(model, "en-to-zh", [{ source }], [], signal)).toEqual([
+		{ text: `\\${command}{性能退化}`, review: false },
+	]);
+	expect(model.mock.calls[1]?.[1]).toContain("花括号内");
+});
+
+test("describe misplaced arguments without sending marker instructions to the reader", async () => {
+	const result = await translate(
+		async () => '["⟦0⟧标题⟦1⟧⟦2⟧"]',
+		"en-to-zh",
+		[{ source: "\\section{Title}" }],
+		[],
+		signal,
+	);
+	expect(result).toEqual([
+		{ error: "invalid_translation", detail: "译文把命令中的文字移出了花括号" },
+	]);
+});
+
+test("retry transient failures, report only the safe HTTP reason, and stop on cancellation", async () => {
+	const model = vi.fn(async () => {
+		throw Error("429 private");
+	});
+	const input = [{ source: "Hello" }];
+	expect(await translate(model, "en-to-zh", input, [], signal)).toEqual([
+		{
+			error: "model_error",
+			detail: "HTTP 429 请求过于频繁或额度不足（共 4 次请求）",
+		},
+	]);
+	expect(model).toHaveBeenCalledTimes(4);
+	const abort = new AbortController();
+	const cancelled = translate(model, "en-to-zh", input, [], abort.signal);
+	abort.abort();
+	await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
+	expect(model).toHaveBeenCalledTimes(5);
+}, 8000);
+test("recover after timeout without losing the batch", async () => {
+	const model = vi
+		.fn(async () => '["你好"]')
+		.mockRejectedValueOnce(Error("timeout"));
+	expect(
+		await translate(model, "en-to-zh", [{ source: "Hello" }], [], signal, 1),
+	).toEqual([{ text: "你好", review: false }]);
+	expect(model).toHaveBeenCalledTimes(2);
 });

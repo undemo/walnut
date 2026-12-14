@@ -136,11 +136,19 @@ impl Sheet {
         Ok(())
     }
     fn add_row(&mut self, rect: Rect, p: Point) -> usize {
-        let mut layout_only = p.rule;
+        let source = (p.tag, p.line);
+        let mut layout_only = p.rule
+            || (self.shipout == Some(source)
+                && self.stack.iter().flatten().any(|&i| {
+                    let ancestor = &self.rows[i];
+                    ancestor.layout_only
+                        && (ancestor.fallback.tag, ancestor.fallback.line) == source
+                        && (ancestor.rect.y - rect.y).abs() < ancestor.rect.height
+                        && ancestor.rect.height <= rect.height * 2.
+                }));
         if let Some(Some(i)) = self.stack.last() {
             let outer = &mut self.rows[*i];
             // Page headers and footers repeat the shipout box and its source.
-            let source = (p.tag, p.line);
             if self.shipout == Some(source) && outer.rect == rect {
                 layout_only = true;
                 outer.layout_only = true;
@@ -175,12 +183,30 @@ impl Sheet {
         let width = scale.length(number(dims.next().ok_or(Error::Format)?)?);
         let height = scale.length(number(dims.next().unwrap_or("0"))?);
         let depth = scale.length(number(dims.next().unwrap_or("0"))?);
-        let rect = Rect {
+        let mut rect = Rect {
             x: point.x + width.min(0.),
             y: y - height,
             width: width.abs(),
             height: height + depth,
         };
+        // graphicx nests the unscaled image below zero-width boxes at the
+        // display box's origin. Only the outer dimensions are on the page.
+        if kind == "("
+            && rect.valid()
+            && let Some(i) = self.stack.iter().rev().flatten().next()
+        {
+            let parent = &self.rows[*i];
+            let outer = parent.rect;
+            if (parent.fallback.tag, parent.fallback.line) == (point.tag, point.line)
+                && (outer.x - rect.x).abs() < 0.01
+                && (outer.y + outer.height - rect.y - rect.height).abs() < 0.01
+                && rect.width > outer.width
+                && rect.height > outer.height
+                && (rect.width * outer.height / rect.height - outer.width).abs() < 0.1
+            {
+                rect = outer;
+            }
+        }
         let index = rect.valid().then(|| self.add_row(rect, point));
         if kind == "(" {
             self.stack.push(index);
@@ -229,6 +255,8 @@ pub fn parse(
         return Err(Error::Format);
     }
     let mut files = BTreeMap::new();
+    let mut generated = BTreeMap::new();
+    let mut main = None;
     let mut sheets = BTreeMap::new();
     let mut closed = false;
     let mut sheet: Option<Sheet> = None;
@@ -236,6 +264,17 @@ pub fn parse(
     for l in text.lines().filter(|l| !l.is_empty()) {
         if let Some(s) = l.strip_prefix("Input:") {
             input(s, root, paths, &mut files)?;
+            if let Some((tag, file)) = s.split_once(':') {
+                let file = Path::new(file);
+                if tag == "1" && file.ends_with("main.tex") {
+                    main = file.parent();
+                } else if file.parent() == main
+                    && let Some(name @ ("main.abs" | "main.bbl")) =
+                        file.file_name().and_then(|n| n.to_str())
+                {
+                    generated.insert(number(tag)?, name.to_owned());
+                }
+            }
         } else if let Some(p) = l.strip_prefix('{') {
             if sheet.is_some() {
                 return Err(Error::Format);
@@ -256,5 +295,5 @@ pub fn parse(
     if sheet.is_some() || !closed {
         return Err(Error::Format);
     }
-    Ok(Index::build(files, sheets))
+    Ok(Index::build(files, sheets, generated))
 }

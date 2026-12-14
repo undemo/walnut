@@ -3,13 +3,39 @@ import type { SourceBlock } from "@leaf/workspace-port";
 import { protect, restore } from "./protect.ts";
 import { type Language, type Pair, pair, status } from "./state.ts";
 
-export type Segment = SourceBlock & { range: TextRange; copy: boolean };
+export type Segment = SourceBlock & {
+	range: TextRange;
+	copy: boolean;
+	original?: string;
+};
+
+/** A parser recovery can end a label at an underscore, or include the
+ * closing brace of an outer command after a paragraph break. Keep those
+ * delimiters in the file and only replace the prose inside the block. */
+function prose(raw: string, range: TextRange) {
+	let { from, to } = range;
+	const line = raw.slice(raw.lastIndexOf("\n", from - 1) + 1, from);
+	if (/\\label\s*\{[^{}]*$/.test(line)) {
+		const rest = raw.slice(from, to).match(/^[^{}\n]*\}\s*/)?.[0];
+		if (rest) from += rest.length;
+	}
+	const text = raw.slice(from, to);
+	const outer = text.match(/\n[ \t]*\}$/);
+	if (
+		outer &&
+		!protect(text).complete &&
+		protect(text.slice(0, outer.index)).complete
+	)
+		to -= outer[0].length;
+	return { from, to };
+}
 
 /** Use the existing block snapshot. Environment wrappers never own nested prose. */
 export function segments(blocks: Block[], raw: string): Segment[] {
 	const body = raw.indexOf("\\begin{document}");
 	const bibliography = raw.indexOf("\\begin{thebibliography}");
-	return blocks.map(({ id, path, range, kind }) => {
+	return blocks.map(({ id, path, range: whole, kind }) => {
+		const range = kind === "paragraph" ? prose(raw, whole) : whole;
 		const { from, to } = range;
 		let text = raw.slice(from, to);
 		const copy =
@@ -18,6 +44,15 @@ export function segments(blocks: Block[], raw: string): Segment[] {
 			from < body ||
 			(bibliography !== -1 && from >= bibliography) ||
 			!/\p{L}/u.test(protect(text).text);
+		if (copy && range !== whole)
+			return {
+				id,
+				path,
+				range: whole,
+				kind,
+				text: raw.slice(whole.from, whole.to),
+				copy,
+			};
 		if (kind === "environment") {
 			const nested = blocks.filter(
 				(b) =>
@@ -27,7 +62,17 @@ export function segments(blocks: Block[], raw: string): Segment[] {
 				text =
 					text.slice(0, b.range.from - from) + text.slice(b.range.to - from);
 		}
-		return { id, path, range, kind, text, copy };
+		return {
+			id,
+			path,
+			range,
+			kind,
+			text,
+			copy,
+			...(range.from !== whole.from || range.to !== whole.to
+				? { original: raw.slice(whole.from, whole.to) }
+				: {}),
+		};
 	});
 }
 

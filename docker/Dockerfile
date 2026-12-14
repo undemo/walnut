@@ -17,3 +17,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends mupdf-tools=1.2
 RUN apt-get update && apt-get install -y --no-install-recommends libxxhash-dev=0.8.1-1 && rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends biber=2.18-1 texlive-bibtex-extra=2022.20230122-4 && rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends libvips-tools=8.14.1-3+deb12u3 librsvg2-bin=2.54.7+dfsg-1~deb12u2 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends texlive-science=2022.20230122-4 texlive-plain-generic=2022.20230122-4 lmodern=2.005-1 cm-super=0.3.4-17 && rm -rf /var/lib/apt/lists/*

@@ -31,7 +31,59 @@ export function blockLines(text: string, blocks: Block[], range: TextRange) {
 	const lines = new Set<number>();
 	for (const { range: r } of touched(doc, blocks, range)) {
 		const last = doc.lineAt(r.to - 1).number;
-		for (let i = doc.lineAt(r.from).number; i <= last; i++) lines.add(i);
+		const first = doc.lineAt(r.from).number;
+		for (let i = first; i <= last; i++) {
+			// A centering wrapper can be stamped on unrelated rows shipped on the prior page.
+			if (
+				first !== last &&
+				/^\s*\\(?:begin|end)\{center\}\s*$/.test(doc.line(i).text)
+			)
+				continue;
+			lines.add(i);
+		}
 	}
 	return [...lines];
+}
+
+/** Only expand a missing line to its semantic owner, never to arbitrary nearby prose. */
+export function owner(text: string, blocks: Block[], lines: number[]) {
+	const doc = Text.of(text.split("\n"));
+	const first = lines[0];
+	if (!first) return;
+	const line = doc.line(first);
+	const source = lines.map((n) => doc.line(n).text).join("\n");
+	if (/\\(?:bibliography|printbibliography)\b/.test(source))
+		return { generated: "main.bbl" };
+	const prefix = text.slice(0, line.from);
+	if (
+		prefix.lastIndexOf("\\begin{abstract}") >
+		prefix.lastIndexOf("\\end{abstract}")
+	)
+		return { generated: "main.abs" };
+	if (
+		/^\s*\\(?:shorttitle|shortauthors|title|author|affiliation|cortext|date|address)\b/.test(
+			source,
+		)
+	) {
+		const title = /^[ \t]*\\maketitle\b/m.exec(text);
+		if (title) return { lines: [doc.lineAt(title.index).number] };
+	}
+	const container = blocks.findLast(
+		(b) =>
+			b.kind === "environment" &&
+			b.range.from <= line.to &&
+			b.range.to > line.from,
+	);
+	if (container) {
+		const from = doc.lineAt(container.range.from).number;
+		const to = doc.lineAt(container.range.to - 1).number;
+		return { lines: Array.from({ length: to - from + 1 }, (_, i) => from + i) };
+	}
+	if (/^\s*\\label\{/.test(source)) {
+		const heading = blocks.findLast(
+			(b) => b.kind === "heading" && b.range.to <= line.from,
+		);
+		if (heading && !prefix.slice(heading.range.to).trim())
+			return { lines: [doc.lineAt(heading.range.from).number] };
+	}
 }

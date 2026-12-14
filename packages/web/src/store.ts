@@ -6,6 +6,7 @@ import type {
 	FilePath,
 	Payload,
 	PreviewFrame,
+	Result,
 	RpcClient,
 	Selection,
 } from "@leaf/protocol";
@@ -16,11 +17,11 @@ import { DocumentSession } from "./document.ts";
 import { lens } from "./editor/lens.ts";
 import { HistoryView } from "./history-view.ts";
 import { Locations } from "./locations.ts";
-import type { Heading } from "./outline/model.ts";
+import { preferences } from "./settings/preferences.ts";
 
 interface State {
 	blocks: Block[];
-	headings: Heading[];
+	outline: Result<"project.outline">;
 	cursor: number;
 	currentVersion: number;
 	files: FileEntry[];
@@ -32,10 +33,14 @@ interface State {
 }
 /** Browser-side mirror and the open CodeMirror sessions for one RPC connection. */
 export class WorkspaceView {
+	readonly prefs = preferences();
+	get storageId() {
+		return this.rpc.address.searchParams.get("project") ?? this.mainFile;
+	}
 	readonly store = createStore<State>(() => ({
 		files: [],
 		blocks: [],
-		headings: [],
+		outline: { items: [], labels: [] },
 		cursor: 0,
 		currentVersion: 0,
 		active: null,
@@ -162,9 +167,7 @@ export class WorkspaceView {
 	private activate(active: DocumentSession) {
 		this.store.setState({
 			active,
-			...(active === this.store.getState().active
-				? {}
-				: { blocks: [], headings: [] }),
+			...(active === this.store.getState().active ? {} : { blocks: [] }),
 			currentVersion: active.version,
 			cursor: active.view.state.selection.main.head,
 		});
@@ -258,6 +261,8 @@ export class WorkspaceView {
 		try {
 			const info = await this.rpc.call("project.open", { root: "." });
 			this.mainFile = info.mainFile;
+			const id = this.rpc.address.searchParams.get("project");
+			if (id) localStorage.setItem(`walnut.recent.${id}`, String(Date.now()));
 			this.history.state.setState({ repository: info.repository });
 			this.store.setState({ files: info.files });
 			void this.open(info.mainFile);

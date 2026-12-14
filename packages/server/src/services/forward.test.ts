@@ -1,6 +1,6 @@
 import { type Block, blockId, filePath } from "@leaf/protocol";
 import { expect, it } from "vitest";
-import { blockLines } from "./forward.ts";
+import { blockLines, owner } from "./forward.ts";
 
 function span(
 	from: number,
@@ -43,4 +43,25 @@ it("selects a caption inside a float and includes all lines of an equation or li
 });
 it("rejects offsets past the current document", () => {
 	expect(() => blockLines(text, blocks, { from: 10, to: 13 })).toThrow("越界");
+});
+
+it("expands only to a known owner or a generated input", () => {
+	const source =
+		"\\author{Test}\n\\begin{abstract}\nText\n\\end{abstract}\n\\maketitle\n\\section{X}\n\\label{X}\n\\begin{algorithm}\nInit\n\\end{algorithm}\n\\FloatBarrier\n\\bibliography{x}";
+	const env = span(
+		source.indexOf("\\begin{algorithm}"),
+		source.indexOf("\\FloatBarrier") - 1,
+		"environment",
+	);
+	const parts = [
+		span(source.indexOf("\\section"), source.indexOf("\\label") - 1, "heading"),
+		env,
+	];
+	const at = (n: number) => owner(source, parts, [n]);
+	expect(at(1)).toEqual({ lines: [5] });
+	expect(at(3)).toEqual({ generated: "main.abs" });
+	expect(at(7)).toEqual({ lines: [6] });
+	expect(at(9)).toEqual({ lines: [8, 9, 10] });
+	expect(at(11)).toBeUndefined();
+	expect(at(12)).toEqual({ generated: "main.bbl" });
 });

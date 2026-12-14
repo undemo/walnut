@@ -2,7 +2,7 @@ use crate::{
     Cancellation, blocking, engine_error, failure, location::NativeLocator, packet::NativePacket,
 };
 use leaf_tex::{convergence::Convergence, engine::FullBuild};
-use napi::Result;
+use napi::{Result, bindgen_prelude::Buffer};
 use napi_derive::napi;
 use serde_json::{Value, json};
 use std::{
@@ -44,6 +44,12 @@ impl NativeBuild {
     #[napi]
     pub fn frame(&self) -> NativePacket {
         NativePacket::full(&self.result.frame, &self.engine)
+    }
+    /// Return the full vector document of this build on demand.
+    #[napi]
+    pub async fn read_pdf(&self) -> Result<Buffer> {
+        let result = self.result.clone();
+        blocking(move || result.read_pdf().map(Buffer::from).map_err(engine_error)).await
     }
     #[napi]
     pub async fn prepare(

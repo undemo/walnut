@@ -210,7 +210,10 @@ export class HistoryService {
 			const { view, revision } = await this.capture();
 			const entry = historyEntry.parse(await this.active.milestone(view, name));
 			this.undo = undefined;
-			if (this.ws.revision === revision) clearTimeout(this.timer);
+			if (this.ws.revision === revision) {
+				clearTimeout(this.timer);
+				this.timer = undefined;
+			}
 			this.notify({ entry });
 			return entry;
 		});
@@ -290,6 +293,11 @@ export class HistoryService {
 				written: plan.writes.map((w) => w.path),
 			});
 		}
+	}
+	async checkpoint() {
+		if (!this.timer) return;
+		clearTimeout(this.timer);
+		await this.snapshot("idle");
 	}
 	async close() {
 		this.closed = true;

@@ -1,12 +1,10 @@
 :root {
 	--ui-fs: 14px;
 	--ed-fs: 14.5px;
-	--float-opacity: 0.62;
-	--float-blur: 1.35px;
-	--dock-gap: 9px;
-	--dock-pad: 10px;
+	--dock-gap: 3px;
+	--dock-pad: var(--dock-gap);
 	--side-w: 248px;
-	--r-card: 12px;
+	--r-card: 6px;
 	--r-pill: 999px;
 
 	--font-ui:
@@ -28,7 +26,7 @@
 	--bg-hover: #ebf5fe;
 	--bg-pdf-well: #eef5fc;
 
-	--seam-shadow: 0 4px 18px rgba(72, 162, 120, 0.16);
+	--seam-shadow: 0 1px 6px rgba(72, 162, 120, 0.16);
 	--seam-ring: rgba(110, 188, 148, 0.3);
 	--seam-bar: rgba(110, 188, 148, 0.22);
 	--seam-glow-rgb: 86, 174, 130;
@@ -89,7 +87,7 @@
 	--bg-active: #213751;
 	--bg-hover: #1c2f46;
 	--bg-pdf-well: #101925;
-	--seam-shadow: 0 6px 24px rgba(0, 0, 0, 0.42);
+	--seam-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 	--seam-ring: rgba(96, 206, 152, 0.28);
 	--seam-bar: rgba(96, 206, 152, 0.2);
 	--seam-glow-rgb: 96, 206, 152;

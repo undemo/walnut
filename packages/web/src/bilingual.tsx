@@ -53,9 +53,11 @@ function Progress({ ui }: Props) {
 			{progress && (
 				<div className="init-progress" data-state={progress.state}>
 					{
-						{ running: "翻译中", completed: "已完成", cancelled: "已取消" }[
-							progress.state
-						]
+						{
+							running: "翻译中",
+							completed: progress.failed ? "有段落未译" : "已完成",
+							cancelled: "已取消",
+						}[progress.state]
 					}{" "}
 					· {progress.accepted}/{progress.total}
 					{progress.failed > 0 && <span> · 失败 {progress.failed}</span>}
@@ -88,7 +90,7 @@ function Init({ ui }: Props) {
 				>
 					取消初始化
 				</button>
-			) : (
+			) : !data.direction || data.unfinished ? (
 				<button
 					type="button"
 					disabled={!data.available}
@@ -97,7 +99,7 @@ function Init({ ui }: Props) {
 					{data.direction ? "续做" : "开始"}
 					{direction === "en-to-zh" ? "英译中" : "中译英"}
 				</button>
-			)}
+			) : null}
 			{!data.direction && data.available && !running && <Draft ui={ui} />}
 			{data.direction && !data.shadow && <p>当前文件没有中文配对</p>}
 		</>
@@ -117,13 +119,16 @@ const errors: Record<NonNullable<AlignmentEntry["error"]>, string> = {
 	model_error: "模型调用失败",
 	invalid_translation: "译文校验失败",
 	block_too_large: "段落过长，请拆分",
-	invalid_structure: "请检查配对结构",
+	invalid_structure: "TeX 结构不完整，请检查括号和公式后重试",
 	version_conflict: "原文已变化",
 	history_disabled: "请先启用历史",
 	history_unavailable: "历史不可用",
 	snapshot_failed: "快照失败",
 	bilingual_io: "双语文件读写失败",
 };
+function reason(row: AlignmentEntry) {
+	return row.detail || (row.error && errors[row.error]);
+}
 function Review({ ui, row }: { ui: BilingualView; row: AlignmentEntry }) {
 	const p = row.proposal?.patch;
 	if (!p || p.origin !== "translator") return null;
@@ -154,9 +159,11 @@ function Actions({ ui, row, available }: Selected) {
 	const { zh, en, pinned } = row;
 	const current = useStore(ui.state, (s) => s.current);
 	const forward =
-		row.error || row.structure
-			? row.direction === "zh-to-en"
-			: current !== en?.id;
+		row.status === "zh-stale" && !row.structure
+			? false
+			: row.error || row.structure
+				? row.direction === "zh-to-en"
+				: current !== en?.id;
 	const input =
 		zh && (!en || forward)
 			? { zhBlockId: zh.id }
@@ -194,7 +201,7 @@ function Menu({ ui, row, available }: Selected) {
 			<strong>{label(row, available)}</strong>{" "}
 			{structure ? kind[structure] : row.mode === "unpaired" ? "缺配对" : ""}{" "}
 			{activity[row.activity]}
-			{row.error && <p className="warning">{errors[row.error]}</p>}
+			{row.error && <p className="warning">{reason(row)}</p>}
 			{row.mode === "copy" ? (
 				<small> · 仅复制</small>
 			) : (
@@ -217,11 +224,19 @@ export function BilingualPanel({ ui }: Props) {
 	return (
 		<details
 			className="bilingual"
-			open={open ?? !data?.shadow}
+			open={open ?? (!!data && (!data.shadow || data.unfinished))}
 			onToggle={(e) => setOpen(e.currentTarget.open)}
 		>
 			<summary>
-				双语 · {row ? label(row, !!data?.available) : "初始化"}　更多
+				双语 ·{" "}
+				{row
+					? label(row, !!data?.available)
+					: !data
+						? "载入中"
+						: data.direction
+							? "未配对"
+							: "初始化"}
+				　更多
 			</summary>
 			<Init ui={ui} />
 			{error && <p role="alert">{error}</p>}
@@ -232,8 +247,9 @@ export function BilingualPanel({ ui }: Props) {
 					key={e.zh?.id ?? e.en?.id}
 					onClick={() => ui.focus(e)}
 				>
-					定位{e.structure ? kind[e.structure] : label(e, !!data?.available)} ·{" "}
-					{activity[e.activity]}
+					{e.error
+						? `${ui.position(e)} · ${reason(e)}`
+						: `定位${e.structure ? kind[e.structure] : label(e, !!data?.available)} · ${activity[e.activity]}`}
 				</button>
 			))}
 			<Glossary ui={ui} />

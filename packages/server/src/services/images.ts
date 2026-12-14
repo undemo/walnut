@@ -215,23 +215,41 @@ export async function imageInfo(
 		signal,
 	);
 }
+async function pdfPage(dir: string, size: number) {
+	await command(dir, "mutool", [
+		"draw",
+		"-F",
+		"png",
+		"-w",
+		String(size),
+		"-h",
+		String(size),
+		"-o",
+		"page.png",
+		"input",
+		"1",
+	]);
+	return result(dir, "page.png");
+}
+
+/** Render only the first page, with the same constraints as uploaded PDF previews. */
+export function thumbnail(pdf: Buffer) {
+	return temporary("main.pdf", pdf, async (dir) => {
+		const pages = Number(
+			await command(dir, "mutool", [
+				"show",
+				"input",
+				"trailer/Root/Pages/Count",
+			]),
+		);
+		if (!Number.isSafeInteger(pages) || pages < 1) throw invalid();
+		return { pages, image: await pdfPage(dir, 720) };
+	});
+}
 export function preview(name: string, bytes: Buffer) {
 	return temporary(name, bytes, async (dir, ext, mime) => {
 		if (ext === "pdf") {
-			await command(dir, "mutool", [
-				"draw",
-				"-F",
-				"png",
-				"-w",
-				"1600",
-				"-h",
-				"1600",
-				"-o",
-				"page.png",
-				"input",
-				"1",
-			]);
-			return { mime: "image/png", bytes: await result(dir, "page.png") };
+			return { mime: "image/png", bytes: await pdfPage(dir, 1600) };
 		}
 		if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext))
 			throw new LeafError("type_mismatch", "不支持预览该文件");

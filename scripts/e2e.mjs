@@ -13,6 +13,7 @@ import { bilingualAcceptance } from "./e2e/p6/accept.mjs";
 import { assetAcceptance } from "./e2e/p7/accept.mjs";
 import { checkNarrowPreview } from "./e2e/preview.mjs";
 import { walnutAcceptance } from "./e2e/r/accept.mjs";
+import { libraryAcceptance } from "./e2e/r/library.mjs";
 import { crash, external } from "./e2e/recovery.mjs";
 import {
 	chapter,
@@ -96,6 +97,7 @@ try {
 		await bilingualAcceptance(browser);
 		await assetAcceptance(browser);
 		await walnutAcceptance(browser);
+		await libraryAcceptance(browser);
 	} finally {
 		await browser.close();
 	}

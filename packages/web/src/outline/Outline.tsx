@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useStudio } from "../shell/workspace.ts";
-import { useOutline } from "./model.ts";
+import { type Heading, useOutline } from "./model.ts";
 
 const meanings = {
 	err: "编译错误",
@@ -11,42 +11,31 @@ const meanings = {
 type Status = keyof typeof meanings;
 function useDots() {
 	const { state, ws } = useStudio();
-	const doc = useStore(ws.store, (s) => s.active);
 	const errors = useStore(state, (s) => s.errors);
 	const items = useStore(ws.agent.state, (s) => s.items);
-	const data = useStore(ws.bilingual.state, (s) => s.data);
-	return (start: number, end: number): Status | undefined => {
-		if (!doc) return;
-		const inside = (pos: number | undefined) =>
-			pos !== undefined && pos >= start && pos < end;
-		const text = doc.view.state.doc;
+	return (heading: Heading, next?: Heading): Status | undefined => {
+		const { path, line, range } = heading;
 		if (
 			errors.some(
 				(e) =>
-					e.path === doc.path &&
-					e.line <= text.lines &&
-					inside(text.line(e.line).from),
+					e.path === path &&
+					e.line >= line &&
+					e.line < (next?.line ?? Infinity),
 			)
 		)
 			return "err";
 		if (
 			items.some(
-				(i) =>
-					i.patch.status === "proposed" &&
-					i.patch.anchor.path === doc.path &&
-					inside(i.location?.range.from),
+				({ patch, location }) =>
+					patch.status === "proposed" &&
+					patch.anchor.path === path &&
+					location &&
+					location.range.from >= range.from &&
+					location.range.from < (next?.range.from ?? Infinity),
 			)
 		)
 			return "pending";
-		if (
-			data?.path === doc.path &&
-			data.entries.some(
-				(e) =>
-					inside(e.en?.range.from) &&
-					["pending", "conflict", "zh-stale"].includes(e.status),
-			)
-		)
-			return "bilingual";
+		if (heading.pending) return "bilingual";
 	};
 }
 export function Outline() {
@@ -68,8 +57,8 @@ export function Outline() {
 					</button>
 				)}
 			</div>
-			{items.length === 0 && <p className="empty">当前文件暂无标题</p>}
-			{<Rows {...outline} zh={dual && zh} />}
+			{items.length === 0 && <p className="empty">论文暂无标题</p>}
+			<Rows {...outline} zh={dual && zh} />
 		</div>
 	);
 }
@@ -77,14 +66,16 @@ export function Outline() {
 function Rows({
 	items,
 	jump,
-	chinese,
 	zh,
 }: ReturnType<typeof useOutline> & { zh: boolean }) {
 	const { ws } = useStudio();
 	const dot = useDots();
 	const [collapsed, toggle] = useState<string[]>([]);
 	const cursor = useStore(ws.store, (s) => s.cursor);
-	const current = items.findLast((h) => h.range.from <= cursor)?.id;
+	const path = useStore(ws.store, (s) => s.active?.path);
+	const current = items.findLast(
+		(h) => h.path === path && h.range.from <= cursor,
+	)?.id;
 
 	const levels = [...new Set(items.map((i) => i.level))].sort((a, b) => a - b);
 	let hidden = Infinity;
@@ -99,8 +90,13 @@ function Rows({
 				folded={folded}
 				branch={(items[i + 1]?.level ?? -1) > level}
 				title={title}
-				translated={zh ? chinese(item)?.title : undefined}
-				status={dot(item.range.from, items[i + 1]?.range.from ?? Infinity)}
+				translated={zh ? item.zhTitle : undefined}
+				status={dot(
+					item,
+					items.find(
+						(h) => h.path === item.path && h.range.from > item.range.from,
+					),
+				)}
 				depth={levels.indexOf(level)}
 				current={current === id}
 				flip={() =>

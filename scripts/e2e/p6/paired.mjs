@@ -23,12 +23,12 @@ export async function diagnostics(ctx) {
 	await shot(page, "15-collapsed");
 	await group.locator("summary").click();
 	const warning = group
-		.locator(".drawer button")
+		.locator(".diagnostic")
 		.filter({ hasText: "Underfull" })
 		.first();
 	await warning.waitFor();
 	await shot(page, "15-expanded");
-	await warning.click();
+	await warning.locator(".source-link").click();
 	await page.locator('.original[data-path="main.tex"]').waitFor();
 	await page
 		.locator(".original .cm-activeLineGutter")

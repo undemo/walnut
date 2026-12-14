@@ -11,6 +11,9 @@ export class TranslationQueue {
 	private ready = new Set<Task>();
 	private running = 0;
 	private batches = 0;
+	get busy() {
+		return this.latest.size > 0 || this.running > 0;
+	}
 	cancel(key: string) {
 		const task = this.latest.get(key);
 		if (!task) return;

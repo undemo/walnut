@@ -25,6 +25,7 @@ export function editable(path: string) {
 /** Track files and metadata without following symbolic links. */
 export function inventory(root: string, dirs: Set<FilePath>) {
 	const files = new Map<FilePath, string>();
+	let modified = 0;
 	function walk(dir: string) {
 		for (const item of readdirSync(dir, { withFileTypes: true })) {
 			if (dir === root && item.name === ".leaf" && item.isDirectory()) {
@@ -44,11 +45,14 @@ export function inventory(root: string, dirs: Set<FilePath>) {
 			if (!item.isFile()) continue;
 			const name = documentPath.safeParse(relative(root, full));
 			const stat = statSync(full, { bigint: true, throwIfNoEntry: false });
-			if (name.success && stat) files.set(name.data, fingerprint(stat));
+			if (name.success && stat) {
+				files.set(name.data, fingerprint(stat));
+				modified = Math.max(modified, Number(stat.mtimeMs));
+			}
 		}
 	}
 	walk(root);
-	return files;
+	return { files, modified };
 }
 export function entry(path: FilePath): FileEntry {
 	const preview = /\.(png|jpe?g|gif|webp)$/i.test(path)

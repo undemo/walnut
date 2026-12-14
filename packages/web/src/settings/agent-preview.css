@@ -1,0 +1,107 @@
+.float-stage {
+	display: grid;
+	grid-template-columns: 57% 43%;
+	align-items: stretch;
+	border: 1px solid var(--seam-ring);
+	border-radius: 10px;
+	overflow: hidden;
+	height: 190px;
+	background: var(--bg-pdf-well);
+	position: relative;
+	isolation: isolate;
+}
+.sample-code {
+	padding: 12px;
+	background: var(--bg-card);
+	color: var(--ink-2);
+	font: 12px / 1.9 var(--font-mono);
+	white-space: nowrap;
+}
+.sample-code span {
+	color: var(--tok-cmd);
+}
+.sample-paper {
+	margin: 10px;
+	padding: 20px 14px;
+	background: white;
+	color: #25242a;
+	box-shadow: var(--seam-shadow);
+	font:
+		10px / 1.6 Georgia,
+		serif;
+	text-align: center;
+}
+.sample-paper p {
+	column-count: 2;
+	column-gap: 9px;
+	text-align: justify;
+	font:
+		6px / 1.4 Georgia,
+		serif;
+	margin-top: 9px;
+}
+.float-stage:before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(var(--accent-rgb), 0.1) 0 12px,
+			transparent 12px 38px
+		), var(--bg-pdf-well);
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		black calc(50% - var(--sample) / 2),
+		black calc(50% + var(--sample) / 2),
+		transparent
+	);
+}
+.float-sample.agent {
+	width: var(--sample);
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	transition: width 0.16s ease;
+	max-width: 94%;
+	height: 158px;
+	font-size: 12px;
+	pointer-events: none;
+}
+.float-sample .sample-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 10px;
+	color: var(--accent);
+	background: rgba(var(--float-head-rgb), 0.85);
+	border-bottom: 1px solid var(--seam-ring);
+}
+.sample-head small {
+	color: var(--ink-2);
+}
+.float-sample.agent .transcript {
+	padding: 10px;
+}
+.float-sample .question {
+	background: color-mix(in srgb, var(--accent) 14%, var(--bg-card));
+	padding: 6px 9px;
+}
+.float-sample .exchange {
+	margin: 0;
+}
+.agent-settings .setting {
+	font-size: 0.95em;
+	gap: 6px;
+}
+.agent-settings .segments button {
+	padding: 4px 7px;
+}
+.agent-settings select {
+	max-width: none;
+}
+.agent-settings input[type="range"] {
+	width: 70px;
+}

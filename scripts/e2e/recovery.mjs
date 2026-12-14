@@ -81,8 +81,8 @@ async function secondTab(page, context, url, path) {
 		);
 		assert.deepEqual(await hashes(other), await hashes(page));
 		assert.equal(
-			await other.locator("footer details.error .drawer button").count(),
-			await page.locator("footer details.error .drawer button").count(),
+			await other.locator("footer details.error .diagnostic").count(),
+			await page.locator("footer details.error .diagnostic").count(),
 		);
 		await visible(other, 10);
 		await screenshot(other, "08-host-save");

@@ -9,12 +9,13 @@ import type { AssetService } from "../services/assets.ts";
 import { checkSize, preview, readImage } from "../services/images.ts";
 import { sourcePath } from "../workspace/files.ts";
 import type { Workspace } from "../workspace/workspace.ts";
+import { json } from "./reply.ts";
 
 const query = z.object({
 	name: filePath.refine((p) => !p.includes("/")),
 	dir: z.union([filePath, z.literal("")]).nullable(),
 });
-async function body(req: IncomingMessage) {
+export async function uploadBody(req: IncomingMessage) {
 	if (req.headers["content-type"] !== "application/octet-stream")
 		throw new LeafError("type_mismatch", "需要原始文件");
 	checkSize(Number(req.headers["content-length"]));
@@ -37,10 +38,6 @@ const status = new Map<string, number>([
 	["type_mismatch", 415],
 	["conversion_failed", 422],
 ]);
-function json(res: ServerResponse, code: number, data: unknown) {
-	res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
-	res.end(JSON.stringify(data));
-}
 async function projectFile(ws: Workspace, url: URL, res: ServerResponse) {
 	const path = filePath.safeParse(url.searchParams.get("path")).data;
 	if (!path || !ws.list().some((f) => f.path === path))
@@ -83,7 +80,7 @@ export async function assetRequest(
 				name: url.searchParams.get("name"),
 				dir: url.searchParams.get("dir"),
 			});
-			json(res, 201, await assets.upload(name, dir, await body(req)));
+			json(res, 201, await assets.upload(name, dir, await uploadBody(req)));
 		} else await projectFile(ws, url, res);
 	} catch (error) {
 		if (res.destroyed) return;

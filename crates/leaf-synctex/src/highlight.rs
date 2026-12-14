@@ -7,8 +7,14 @@ impl Index {
     /// Bound each continuous run of selected rows on one page and in one column.
     #[must_use]
     pub fn highlights(&self, path: &str, lines: &BTreeSet<usize>) -> Vec<Hit> {
-        let tags: BTreeSet<_> = self
-            .files
+        // Generated front/back matter has no editable source lines. Keep
+        // these tags out of inverse search and expose only the entire group.
+        let sources = if lines.is_empty() {
+            &self.generated
+        } else {
+            &self.files
+        };
+        let tags: BTreeSet<_> = sources
             .iter()
             .filter_map(|(&tag, name)| (name == path).then_some(tag))
             .collect();
@@ -35,7 +41,8 @@ impl Row {
         }
         // TeX stamps the box and break glue with the line that ends a
         // paragraph, often the next command. Prefer the actual content marks.
-        let matches = |p: &Point| tags.contains(&p.tag) && lines.contains(&p.line);
+        let matches =
+            |p: &Point| tags.contains(&p.tag) && (lines.is_empty() || lines.contains(&p.line));
         let mut content = self
             .points
             .iter()

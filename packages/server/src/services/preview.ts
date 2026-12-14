@@ -83,8 +83,31 @@ export class PreviewService {
 		});
 		return this.session;
 	}
+	get busy() {
+		const frame = this.current;
+		return (
+			this.running ||
+			this.full.busy ||
+			frame?.revision !== this.job?.id ||
+			frame?.stage !== "converged" ||
+			frame.syncState === "pending"
+		);
+	}
 	get current() {
 		return this.frames.current;
+	}
+	/** Retained pages after a failed build are never a downloadable revision. */
+	pdf(revision: number) {
+		const frame = this.current;
+		if (
+			this.job?.id !== revision ||
+			frame?.revision !== revision ||
+			frame.stage !== "converged" ||
+			this.frames.sealed ||
+			!frame.pages.length
+		)
+			return;
+		return this.job.readPdf?.();
 	}
 	render(hash: string, scale: number) {
 		return this.frames.render(hash, scale);
@@ -92,6 +115,7 @@ export class PreviewService {
 	setScale(client: symbol, scale: number | undefined) {
 		if (scale === undefined) this.clients.delete(client);
 		else this.clients.set(client, scale);
+		if (!this.clients.size) return;
 		const next = Math.max(1, ...this.clients.values());
 		if (next !== this.scale) {
 			this.scale = next;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { preparePaper } from "../../../packages/server/src/fakeTranslation.ts";
 import { button, sourceTab } from "../p4/steps.mjs";
@@ -188,7 +188,9 @@ async function bilingual(page) {
 	await click(page, "双语四栏");
 	await click(page, "开始英译中");
 	await line(page, "zh", "声").waitFor({ timeout: 35000 });
-	const title = page.locator(".heading-text").first();
+	const title = page
+		.locator('.outline-row button[title="Window Length"] .heading-text')
+		.first();
 	await title.filter({ hasText: "声" }).waitFor();
 	const text = await title.textContent();
 	await shot(page, "bilingual");
@@ -199,11 +201,45 @@ async function bilingual(page) {
 	await title.click();
 	await page.locator(".pdf-flash").first().waitFor();
 }
+async function pdf(page) {
+	const sheet = page.locator(".sheet").first();
+	const width = async () => (await sheet.boundingBox()).width;
+	const percent = async () =>
+		Number.parseInt(
+			await page.getByLabel("适宽", { exact: true }).textContent(),
+			10,
+		);
+	const download = page.waitForEvent("download", { timeout: 30000 });
+	await page
+		.getByRole("button", { name: "下载 PDF" })
+		.click({ timeout: 30000 });
+	const file = await download;
+	assert.equal(file.suggestedFilename(), "main.pdf");
+	const bytes = await readFile(await file.path());
+	assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
+	const fit = await width();
+	assert.equal(
+		fit,
+		await page.locator(".pages").evaluate((p) => p.clientWidth - 16),
+	);
+	const points = Number(await sheet.locator("img").getAttribute("width"));
+	const zoom = await percent();
+	assert.equal(zoom, Math.round((75 * fit) / points));
+	await click(page, "放大 PDF");
+	const manual = await percent();
+	assert.ok(manual > zoom);
+	assert.ok(Math.abs((await width()) - (points * manual) / 75) < 1);
+	await page.keyboard.press("Control+0");
+	assert.equal(await width(), fit);
+	return { bytes: bytes.length, fit, zoom, manual };
+}
+
 async function exercise(page, server, result) {
 	page.setDefaultTimeout(11000);
 	page.on("pageerror", (e) => result.errors.push(e.message.split("?")[0]));
 	await page.goto((await server.ready).href);
 	await page.locator(".sheet img").first().waitFor({ timeout: 30000 });
+	result.pdf = await pdf(page);
 	await theme(page);
 	await layout(page);
 	result.layoutAndTheme = true;

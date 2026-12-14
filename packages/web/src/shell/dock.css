@@ -1,5 +1,5 @@
 .dock {
-	padding: 4px var(--dock-pad) 6px;
+	padding: var(--dock-pad);
 	min-height: 0;
 	min-width: 0;
 }
@@ -95,14 +95,30 @@
 	display: flex;
 	align-items: center;
 }
+.walnut .dv-sash.dv-enabled:before {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 0;
+	transform: translateX(-50%);
+	width: calc(var(--dock-gap) + 6px);
+	height: 100%;
+}
+.walnut .dv-vertical > .dv-sash-container > .dv-enabled:before {
+	top: 50%;
+	left: 0;
+	transform: translateY(-50%);
+	height: calc(var(--dock-gap) + 6px);
+	width: 100%;
+}
 .walnut .dv-sash.dv-enabled:after {
 	position: absolute;
 	content: "";
 	left: 50%;
 	top: 50%;
 	transform: translate(-50%, -50%);
-	width: 3px;
-	height: 36px;
+	width: 2px;
+	height: 28px;
 	background: var(--seam-ring);
 	border-radius: 3px;
 	transition:
@@ -110,16 +126,16 @@
 		width 0.14s;
 }
 .walnut .dv-vertical > .dv-sash-container > .dv-enabled:after {
-	height: 3px;
-	width: 44px;
+	height: 2px;
+	width: 28px;
 }
 .walnut .dv-sash.dv-enabled:hover:after {
 	background: var(--accent);
-	height: 64px;
+	height: 56px;
 }
 .walnut .dv-vertical > .dv-sash-container > .dv-enabled:hover:after {
-	width: 76px;
-	height: 3px;
+	width: 56px;
+	height: 2px;
 }
 .walnut .dv-split-view-container .dv-sash-container .dv-sash.dv-enabled:hover {
 	background: transparent;

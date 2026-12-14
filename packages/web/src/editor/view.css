@@ -18,8 +18,8 @@
 	outline: none;
 }
 .editor .cm-editor .cm-scroller {
-	font-family: var(--font-mono);
-	line-height: 1.76;
+	font-family: var(--editor-font, var(--font-mono));
+	line-height: var(--editor-line);
 	overflow: auto;
 }
 .editor .cm-line {
@@ -35,9 +35,16 @@
 	background: var(--bg-sidebar-in);
 	border-color: var(--seam-bar);
 }
+[data-numbers="false"] .editor .cm-gutters {
+	display: none;
+}
 .editor .cm-lineNumbers .cm-gutterElement {
-	min-width: 36px;
-	padding-right: 7px;
+	min-width: var(--number-width);
+	padding: 0 3px;
+}
+.editor .cm-editor .cm-foldGutter .cm-gutterElement {
+	padding: 0;
+	font-size: 0.86em;
 }
 .editor .cm-activeLine {
 	background: color-mix(in srgb, var(--bg-active) 65%, transparent);
@@ -57,9 +64,6 @@
 .editor .cm-panels {
 	background: var(--bg-card-head);
 	color: var(--ink-1);
-}
-.editor .cm-line > span:not(.math-preview, .agent-mark) {
-	color: var(--tok-cmd);
 }
 .editor .cm-line > span[title][class] {
 	color: inherit;

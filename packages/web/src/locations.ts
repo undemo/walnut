@@ -105,6 +105,8 @@ export class Locations {
 		if (this.following) this.cancel();
 	}
 	forward(align?: number) {
+		// A delayed scroll from the previous paragraph must not cancel an explicit jump.
+		if (align !== undefined && this.action && !this.following) return;
 		const doc = this.ws.store.getState().active;
 		if (!doc) return;
 		const { from, to } = doc.view.state.selection.main;
@@ -148,7 +150,9 @@ export class Locations {
 			if (!f || f.revision !== r.revision || f.seq < r.seq) return false;
 			if (!r.hits.length) {
 				if (align === undefined)
-					this.state.setState({ message: "此处没有排版位置" });
+					this.state.setState({
+						message: "此处没有独立的 PDF 位置，请选择正文或标题",
+					});
 				return true;
 			}
 			if (!flash(r.hits, f, align)) return false;
@@ -215,6 +219,14 @@ export class Locations {
 			items,
 			snapshot: snapshot ?? "",
 			message: items.length ? "" : "框内没有可定位内容",
+		});
+	}
+	heading(item: Located) {
+		this.run(async (_, guard) => {
+			await this.ws.reveal(item, guard, true);
+			guard();
+			this.ws.bilingual.alignHeading(item.range.from);
+			this.forward();
 		});
 	}
 	show(item: Located, forward = false) {

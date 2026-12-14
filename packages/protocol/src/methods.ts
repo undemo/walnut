@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
 	agentEvent,
 	fileAnchor,
+	instructions,
+	modelList,
 	modelRef,
 	patchId,
 	patchStatus,
@@ -78,6 +80,10 @@ const review = z.discriminatedUnion("outcome", [
 const sessionInfo = z.object({ session });
 export const methods = {
 	...historyMethods,
+	"bilingual.configure": method(
+		z.strictObject({ retries: z.int().min(0).max(5) }),
+		empty,
+	),
 	"bilingual.init": method(initialization, progress),
 	"bilingual.cancel": method(z.strictObject({ runId }), empty),
 	"bilingual.status": method(
@@ -91,13 +97,10 @@ export const methods = {
 	),
 	"bilingual.glossary.get": method(empty, glossary),
 	"bilingual.glossary.set": method(glossary, glossary),
-	"agent.listModels": method(
-		empty,
-		z.object({ models: z.array(modelRef.extend({ name: z.string() })) }),
-	),
+	"agent.listModels": method(empty, modelList),
 	"agent.listSessions": method(empty, z.object({ sessions: z.array(session) })),
 	"agent.createSession": method(
-		z.strictObject({ model: modelRef }),
+		z.strictObject({ model: modelRef, instructions }),
 		sessionInfo,
 	),
 	"agent.getSession": method(
@@ -160,6 +163,26 @@ export const methods = {
 		}),
 	),
 	"sync.resolveAnchor": method(z.object({ anchor }), resolution),
+	"project.outline": method(
+		empty,
+		z.object({
+			items: z.array(
+				doc.extend({
+					id: blockId,
+					range,
+					line: z.number().int().positive(),
+					level: version,
+					parentId: blockId.optional(),
+					title: z.string(),
+					zhTitle: z.string().optional(),
+					pending: z.boolean(),
+				}),
+			),
+			labels: z.array(
+				z.object({ key: z.string(), path: filePath, source: z.string() }),
+			),
+		}),
+	),
 	"project.open": method(
 		z.object({ root: z.string() }),
 		z.object({ mainFile: filePath, files: z.array(fileEntry), repository }),

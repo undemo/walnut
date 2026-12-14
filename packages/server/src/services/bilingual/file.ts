@@ -16,6 +16,7 @@ import {
 	type PatchView,
 	type Term,
 } from "@leaf/protocol";
+import type { Logger } from "pino";
 import type { Workspace } from "../../workspace/workspace.ts";
 import type { PatchService } from "../patch.ts";
 import * as groups from "./groups.ts";
@@ -36,11 +37,14 @@ import {
 } from "./view.ts";
 
 type Context = {
+	log: Logger;
 	ws: Workspace;
 	groups: Group[];
 	patches: PatchService;
 	queue: TranslationQueue;
 	model: Model;
+	retries: () => number;
+	included: () => boolean;
 	terms: () => Term[];
 	available: () => boolean;
 	moved: (text: string) => boolean;
@@ -113,7 +117,8 @@ export class FileSync {
 			this.tasks,
 		);
 		this.conflicts = conflicts;
-		const user = origin === "user" || origin === "agent";
+		const user =
+			this.ctx.included() && (origin === "user" || origin === "agent");
 
 		for (const plan of plans) {
 			if (user && plan.lang === lang) this.schedule(plan);
@@ -207,6 +212,7 @@ export class FileSync {
 									requests(this.v, plan),
 									this.ctx.terms(),
 									signal,
+									this.ctx.retries(),
 								);
 					signal.throwIfAborted();
 					await this.submit(task, results, signal);
@@ -215,7 +221,18 @@ export class FileSync {
 			)
 			.catch((e) => this.failed(task, failure(e)));
 	}
-	private failed(task: Task, error: AlignmentEntry["error"]) {
+	private failed(task: Task, error: AlignmentEntry["error"], detail?: string) {
+		if (error === "invalid_structure" || error === "invalid_translation")
+			this.ctx.log.warn(
+				{
+					path: this.v.en.path,
+					block: task.plan.source[0]?.id,
+					error,
+					reason: detail,
+				},
+				"translator.validation",
+			);
+		task.detail = detail;
 		task.activity = "failed";
 		task.error = error;
 		task.proposal = undefined;
@@ -247,7 +264,7 @@ export class FileSync {
 			throw new LeafError("version_conflict", "邻居已变更");
 		for (const result of results) {
 			if ("error" in result) {
-				this.failed(task, result.error);
+				this.failed(task, result.error, result.detail);
 				return "failed" as const;
 			}
 			review ||= result.review;

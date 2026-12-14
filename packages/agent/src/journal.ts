@@ -11,6 +11,7 @@ import { join } from "node:path";
 import type { Message } from "@earendil-works/pi-ai";
 import {
 	agentEvent,
+	instructions,
 	LeafError,
 	patch,
 	question,
@@ -22,6 +23,8 @@ import {
 import { z } from "zod";
 import { details } from "./events.ts";
 
+const journalHeader = session.extend({ instructions });
+type Header = z.infer<typeof journalHeader>;
 const text = z.object({ type: z.literal("text"), text: z.string() });
 const toolCall = z.object({
 	type: z.literal("toolCall"),
@@ -135,19 +138,25 @@ export class Journal {
 	private tail = Promise.resolve();
 	private readonly path: string;
 	readonly session: Session;
-	private constructor(path: string, header: Session) {
+	readonly instructions: string | undefined;
+	private constructor(path: string, { instructions, ...header }: Header) {
+		this.instructions = instructions;
 		this.path = path;
 		this.session = header;
 	}
-	static async create(root: string, header: Session) {
+	static async create(root: string, header: Header) {
 		try {
 			const dir = await directory(root, true);
 			if (!dir) return failure();
 			const path = join(dir, `${sessionId.parse(header.id)}.jsonl`);
-			await writeFile(path, `${JSON.stringify(session.parse(header))}\n`, {
-				flag: "wx",
-				mode: 0o600,
-			});
+			await writeFile(
+				path,
+				`${JSON.stringify(journalHeader.parse(header))}\n`,
+				{
+					flag: "wx",
+					mode: 0o600,
+				},
+			);
 			return new Journal(path, header);
 		} catch {
 			return failure();
@@ -166,7 +175,7 @@ export class Journal {
 					const [first, ...lines] = (await data.readFile("utf8"))
 						.trimEnd()
 						.split("\n");
-					const header = session.parse(JSON.parse(first ?? ""));
+					const header = journalHeader.parse(JSON.parse(first ?? ""));
 					if (name !== `${header.id}.jsonl`) failure();
 					result.push({
 						journal: new Journal(path, header),

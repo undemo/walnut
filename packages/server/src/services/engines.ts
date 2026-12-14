@@ -8,6 +8,7 @@ import {
 	type NativeSource,
 } from "@leaf/native";
 export interface FullResult {
+	readPdf?(): Promise<Buffer>;
 	prepare?: NativeFrozen["prepare"];
 	frame(): NativePacket;
 	readonly stats: unknown;

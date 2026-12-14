@@ -10,12 +10,13 @@ export {
 export { type Candidate, initialize } from "./initialize.ts";
 export {
 	type Model,
+	modelReason,
 	type Request,
 	system,
 	type Translation,
 	translate,
 } from "./prompt.ts";
-export { protect, restore } from "./protect.ts";
+export { argumentProblem, protect, restore } from "./protect.ts";
 export { TranslationQueue } from "./queue.ts";
 export {
 	action,

@@ -59,6 +59,8 @@ export declare class NativeBuild {
 		cancel: Cancellation,
 	): Promise<NativeBuild>;
 	frame(): NativePacket;
+	/** Return the full vector document of this build on demand. */
+	readPdf(): Promise<Buffer>;
 	prepare(
 		paths: Array<string>,
 		cancel: Cancellation,

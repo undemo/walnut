@@ -155,6 +155,9 @@ it("rebuilds at the maximum connected density on connect and disconnect without 
 		f.poll[2]?.resolve(packet(4));
 		await vi.waitFor(() => expect(f.service.current?.revision).toBe(4));
 		expect(f.session.candidate).toHaveBeenCalledWith(4, 144, undefined);
+		f.service.setScale(a, undefined);
+		await Promise.resolve();
+		expect(f.poll).toHaveLength(3);
 		expect(f.frames.every((frame) => frame.pages.length === 1)).toBe(true);
 	} finally {
 		f.close();
@@ -218,9 +221,14 @@ it("seals the displayed table when a source error arrives during a density trans
 				expect.anything(),
 			),
 		);
-		f.builds.at(-1)?.resolve({ frame: () => packet(2, "b"), stats: {} });
+		const readPdf = vi.fn(async () => Buffer.from("retained"));
+		f.builds
+			.at(-1)
+			?.resolve({ frame: () => packet(2, "b"), stats: {}, readPdf });
 		await vi.waitFor(() => expect(f.service.current?.stage).toBe("converged"));
 		expect(f.service.current?.diagnostics).toEqual([error]);
+		expect(f.service.pdf(2)).toBeUndefined();
+		expect(readPdf).not.toHaveBeenCalled();
 		expect(f.service.current?.pages[0]?.hash).toBe("a".repeat(32));
 	} finally {
 		f.close();

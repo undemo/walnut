@@ -62,7 +62,8 @@ export async function completeTranslation(
 		},
 		{ signal, cacheRetention: "short" },
 	);
-	if (result.stopReason !== "stop") throw new Error("翻译请求未完成");
+	if (result.stopReason !== "stop")
+		throw new Error(result.errorMessage || result.stopReason);
 	const text = result.content
 		.map((c) => (c.type === "text" ? c.text : ""))
 		.join("");

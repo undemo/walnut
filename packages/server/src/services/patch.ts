@@ -38,7 +38,7 @@ function conflict(p: Patch, reason: Reason): Patch {
 	return { ...p, status: "conflicted", reason };
 }
 
-/** Serialize review decisions, never model generation or ordinary user edits. */
+/** Serialize review decisions and reads so opening the panel cannot observe a half-applied patch. */
 export class PatchService {
 	bilingual?: BilingualService;
 	private readonly ws: Workspace;
@@ -154,13 +154,15 @@ export class PatchService {
 				return p.id;
 			});
 	}
-	async list({ sessionId, status }: Params<"patch.list">) {
-		const session = this.sessions.get(sessionId);
-		if (!session) throw new LeafError("session_not_found", "会话不存在");
-		const patches = [...session.patches.values()].filter(
-			(p) => !status || status === p.status,
-		);
-		return { items: await Promise.all(patches.map((p) => this.view(p))) };
+	list({ sessionId, status }: Params<"patch.list">) {
+		return this.enqueue(async () => {
+			const session = this.sessions.get(sessionId);
+			if (!session) throw new LeafError("session_not_found", "会话不存在");
+			const patches = [...session.patches.values()].filter(
+				(p) => !status || status === p.status,
+			);
+			return { items: await Promise.all(patches.map((p) => this.view(p))) };
+		});
 	}
 	reject(id: Patch["id"]) {
 		return this.enqueue(async () => ({

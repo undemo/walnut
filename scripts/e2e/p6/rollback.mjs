@@ -114,4 +114,15 @@ export async function draft(ctx) {
 		.filter({ hasText: "两个记录仪相对放置。" })
 		.waitFor();
 	await shot(page, "10-draft");
+	await page.reload();
+	await click(page, "打开已有中文稿 · draft.tex");
+	await page
+		.locator(".shadow .cm-line")
+		.filter({ hasText: "两个记录仪相对放置。" })
+		.waitFor();
+	assert.equal(
+		await page.locator(".bilingual button").filter({ hasText: "续做" }).count(),
+		0,
+	);
+	await shot(page, "10-reopened");
 }

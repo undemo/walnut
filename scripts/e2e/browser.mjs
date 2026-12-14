@@ -12,12 +12,26 @@ function observeBrowser() {
 	window.trace = trace;
 	const Native = WebSocket;
 	window.WebSocket = class extends Native {
+		send(data) {
+			if (!trace.frames.length) {
+				const { method, id } = JSON.parse(data);
+				if (method === "preview.current") this.current = id;
+			}
+			super.send(data);
+		}
 		constructor(...args) {
 			super(...args);
 			this.addEventListener("message", ({ data }) => {
 				const message = JSON.parse(data);
 				if (message.method === "preview.frame")
 					trace.frames.push(message.params);
+				else if (
+					!trace.frames.length &&
+					message.id !== undefined &&
+					message.id === this.current &&
+					message.result
+				)
+					trace.frames.push(message.result);
 			});
 		}
 	};

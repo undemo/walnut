@@ -146,7 +146,7 @@ export function Dock() {
 				rightHeaderActionsComponent={Actions}
 				dndStrategy="html5"
 				defaultRenderer="always"
-				theme={{ name: "walnut", className: "walnut", gap: narrow ? 6 : 9 }}
+				theme={{ name: "walnut", className: "walnut", gap: narrow ? 2 : 3 }}
 				onReady={({ api }) => {
 					studio.api = api;
 					dispose.current = restore(api, studio.ws);

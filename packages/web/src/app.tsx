@@ -42,7 +42,13 @@ function Workspace() {
 			<Transfers workspace={ws} />
 			{agent && <AgentFloat />}
 			{overlay === "palette" && <Palette />}
-			{overlay === "settings" && <Settings />}
+			{overlay === "settings" && (
+				<Settings
+					prefs={studio.prefs}
+					studio={studio}
+					close={() => studio.open(null)}
+				/>
+			)}
 		</>
 	);
 }

@@ -3,7 +3,8 @@ import { formulaHtml } from "../math.ts";
 import { formulas } from "../math-ranges.ts";
 import type { WorkspaceView } from "../store.ts";
 
-const pattern = /\\(ref|cite|includegraphics)\*?(?:\[[^\]]*\])*\{([^}]+)\}/g;
+const pattern =
+	/\\(ref|eqref|cite|includegraphics)\*?(?:\[[^\]]*\])*\{([^}]+)\}/g;
 function reference(text: string, key: string, el: HTMLElement) {
 	const label = `\\label{${key}}`;
 	const formula = formulas(text).find((f) => f.tex.includes(label));
@@ -77,8 +78,15 @@ export function lens(ws: WorkspaceView) {
 			el.className = "lens";
 			const key = match[2];
 			try {
-				if (match[1] === "ref") reference(view.state.doc.toString(), key, el);
-				else if (match[1] === "cite")
+				if (match[1] === "ref" || match[1] === "eqref") {
+					reference(view.state.doc.toString(), key, el);
+					if (!el.childNodes.length) {
+						const label = ws.store
+							.getState()
+							.outline.labels.find((l) => l.key === key);
+						if (label) reference(label.source, key, el);
+					}
+				} else if (match[1] === "cite")
 					el.textContent = await cite(ws, key.split(",")[0]?.trim() ?? "");
 				else picture(ws, key, el);
 			} catch {

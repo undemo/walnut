@@ -96,7 +96,7 @@ export class Workspace extends EventEmitter<{
 		this.root = realpathSync(root);
 		this.on("change", () => this.revision++);
 		this.on("files", () => this.revision++);
-		this.snapshot = inventory(this.root, this.dirs);
+		this.snapshot = inventory(this.root, this.dirs).files;
 		sourcePath(this.root, this.mainFile);
 		let last = Date.now();
 		this.interval = setInterval(() => {
@@ -257,7 +257,7 @@ export class Workspace extends EventEmitter<{
 		moved: Payload<"fs.changed">["moved"] = [],
 	) {
 		const dirs = new Set<FilePath>();
-		const next = inventory(this.root, dirs);
+		const next = inventory(this.root, dirs).files;
 		const changed =
 			this.dirs.size !== dirs.size || [...this.dirs].some((p) => !dirs.has(p));
 		this.dirs = dirs;

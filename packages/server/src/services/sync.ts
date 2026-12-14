@@ -12,7 +12,7 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import type { Workspace } from "../workspace/workspace.ts";
 import type { Revision } from "./convergence.ts";
-import { blockLines } from "./forward.ts";
+import { blockLines, owner } from "./forward.ts";
 import { unavailable } from "./location.ts";
 import { pending } from "./pageChanges.ts";
 import type { PreviewService } from "./preview.ts";
@@ -20,7 +20,7 @@ import type { PreviewService } from "./preview.ts";
 const selected = selection.omit({ version: true });
 const inputHit = z.object({
 	page: z.number(),
-	rect,
+	rect: rect.extend({ x: z.number(), y: z.number() }),
 	hash: z.string().optional(),
 });
 const target = z.object({ path: filePath, line: z.number().int().positive() });
@@ -39,21 +39,35 @@ export class SyncService {
 	async forward(p: Params<"sync.forward">) {
 		const { blocks } = await this.blocks(p);
 		this.ws.blocks.check(p.path, p.version);
-		const lines = blockLines(this.ws.read(p.path).text, blocks, p.range);
+		const { text } = this.ws.read(p.path);
+		const lines = blockLines(text, blocks, p.range);
 		const res = await this.preview.locations.query(
 			{ ...p, source: { path: p.path, lines } },
 			undefined,
 			false,
-			async (map) =>
-				z.array(inputHit).parse(await map.highlights(p.path, lines)),
+			async (map) => {
+				const read = async (path: string, rows: number[]) =>
+					z.array(inputHit).parse(await map.highlights(path, rows));
+				const direct = await read(p.path, lines);
+				if (direct.length || !lines.length) return direct;
+				const fallback = owner(text, blocks, lines);
+				if (!fallback) return [];
+				return read(fallback.generated ?? p.path, fallback.lines ?? []);
+			},
 			(hits) => !lines.length || hits.length > 0,
 		);
 		this.ws.blocks.check(p.path, p.version);
 		const frame = this.preview.current;
 		const hits = res.value.flatMap((h) => {
 			const page = frame?.pages.find((v) => v.index === h.page);
-			return page && (!h.hash || h.hash === page.hash)
-				? [{ page: h.page, hash: page.hash, rect: h.rect }]
+			if (!page || (h.hash && h.hash !== page.hash)) return [];
+			const r = h.rect,
+				x = Math.max(0, r.x),
+				y = Math.max(0, r.y);
+			const width = Math.min(page.width, r.x + r.width) - x;
+			const height = Math.min(page.height, r.y + r.height) - y;
+			return width > 0 && height > 0
+				? [{ page: h.page, hash: page.hash, rect: { x, y, width, height } }]
 				: [];
 		});
 		if (lines.length && !hits.length && !res.ready) throw pending();

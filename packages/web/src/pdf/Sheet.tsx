@@ -1,5 +1,5 @@
 import type { PreviewFrame } from "@leaf/protocol";
-import { memo, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, memo, useLayoutEffect, useRef } from "react";
 import type { WorkspaceView } from "../store.ts";
 
 type Page = PreviewFrame["pages"][number];
@@ -90,5 +90,12 @@ export const Sheet = memo(function Sheet({
 				scale,
 			});
 	}, [workspace, hash, index, width, height, scale]);
-	return <div className="sheet" ref={host} data-sheet={index} />;
+	return (
+		<div
+			className="sheet"
+			ref={host}
+			data-sheet={index}
+			style={{ "--paper-width": `${width}pt` } as CSSProperties}
+		/>
+	);
 });

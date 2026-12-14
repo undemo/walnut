@@ -171,15 +171,15 @@
 .agent-float {
 	position: fixed;
 	z-index: 40;
+}
+.agent-float,
+.float-sample {
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 	border: 1px solid var(--seam-ring);
-	border-radius: 16px;
+	border-radius: var(--float-radius);
 	box-shadow: var(--float-shadow);
-}
-.agent-float,
-.glass-demo div {
 	background: rgba(var(--float-bg-rgb), var(--float-opacity));
 	backdrop-filter: blur(var(--float-blur)) saturate(135%);
 }
@@ -259,4 +259,40 @@
 		var(--ink-3) 60% 64%,
 		transparent 65%
 	);
+}
+[data-density="dense"] .agent :is(.session-tools, form, .transcript) {
+	padding-block: 6px;
+	gap: 4px;
+}
+[data-density="dense"] .agent .exchange {
+	gap: 3px;
+	margin-bottom: 7px;
+}
+[data-density="dense"] .agent :is(.question, .answer) {
+	padding-block: 4px;
+}
+[data-messages="flat"] .agent :is(.question, .answer) {
+	border-radius: 0;
+	background: transparent;
+	padding-inline: 0;
+	justify-self: stretch;
+	max-width: 100%;
+}
+[data-messages="flat"] .agent .question {
+	color: var(--accent);
+	border-bottom: 1px solid var(--seam-bar);
+}
+[data-messages="flat"] .agent .transcript {
+	background: rgba(var(--float-inner-rgb), 0.57);
+}
+.agent-float {
+	container-type: inline-size;
+}
+@container (width < 400px) {
+	.agent .session-tools {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.agent form .actions {
+		flex-wrap: wrap;
+	}
 }

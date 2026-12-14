@@ -170,6 +170,7 @@ export class AgentView {
 	private async create(model: Model) {
 		const { session } = await this.rpc.call("agent.createSession", {
 			model: { id: model.id, provider: model.provider },
+			instructions: this.ws.prefs.state.getState().instructions || undefined,
 		});
 		await this.load(session.id);
 		return session.id;

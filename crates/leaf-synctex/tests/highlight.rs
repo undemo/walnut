@@ -75,3 +75,61 @@ fn live_range_spans_source_lines_and_pages_but_not_a_large_gap() -> Result<(), E
     assert!(hits.iter().all(|h| !h.rect.contains(50., 40.)));
     Ok(())
 }
+
+#[test]
+fn reduced_graphics_keep_the_display_box_not_the_unscaled_inner_image() -> Result<(), Error> {
+    let bytes = b"SyncTeX Version:1\nUnit:65781.76\nInput:1:main.tex
+Input:2:main.abs
+Input:3:main.bbl
+{1
+(1,4:10,150:200,100,0
+(1,4:10,150:0,900,0
+(1,4:10,150:1800,900,0
+)
+)
+)
+(2,2:10,188:200,10,0
+)
+(3,2:10,205:200,10,0
+)
+}1
+";
+    let map = Index::read(bytes, Path::new("."), &BTreeSet::from(["main.tex".into()]))?;
+    let hits = map.highlights("main.tex", &BTreeSet::from([4]));
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].rect.contains(50., 90.) && hits[0].rect.y > 49.);
+    assert!(map.backward(1, 50., 10.).is_none());
+    for file in ["main.abs", "main.bbl"] {
+        assert_eq!(map.highlights(file, &BTreeSet::new()).len(), 1);
+    }
+    assert!(map.backward(1, 50., 183.).is_none());
+    Ok(())
+}
+
+#[test]
+fn repeated_shipout_header_does_not_precede_the_real_paragraph() -> Result<(), Error> {
+    let bytes = b"SyncTeX Version:1\nUnit:65781.76\nInput:1:main.tex
+{1
+[1,106:10,800:500,800,0
+(1,106:10,40:500,8,2
+(1,106:10,40:500,8,2
+[1,106:10,40:500,8,2
+(1,106:10,39:500,7,3
+)
+]
+)
+)
+]
+}1
+{2
+(1,107:10,90:500,8,2
+x1,106:200,90
+)
+}2
+";
+    let map = Index::read(bytes, Path::new("."), &BTreeSet::from(["main.tex".into()]))?;
+    let hits = map.highlights("main.tex", &BTreeSet::from([106]));
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].page, 2);
+    Ok(())
+}

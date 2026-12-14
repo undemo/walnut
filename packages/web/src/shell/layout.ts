@@ -61,12 +61,22 @@ export function arrange(api: DockviewApi, ws: WorkspaceView, key: Preset) {
 	toggleSide(api);
 	if (key !== "vertical")
 		api.getPanel("pdf")?.api.setSize({
-			width: Math.round((api.width - sideWidth() - 18) / (dual ? 3 : 2)),
+			width: Math.round(
+				(api.width -
+					sideWidth() -
+					(dual ? 3 : 2) *
+						Number.parseFloat(
+							getComputedStyle(document.documentElement).getPropertyValue(
+								"--dock-gap",
+							),
+						)) /
+					(dual ? 3 : 2),
+			),
 		});
 	api.getPanel("source")?.api.setActive();
 }
 export function restore(api: DockviewApi, ws: WorkspaceView) {
-	const key = `walnut.layout.${ws.mainFile}`;
+	const key = `walnut.layout.${ws.storageId}`;
 	const raw = localStorage.getItem(key);
 	if (raw) {
 		try {
@@ -79,7 +89,7 @@ export function restore(api: DockviewApi, ws: WorkspaceView) {
 		} catch {
 			arrange(api, ws, "classic");
 		}
-	} else arrange(api, ws, "classic");
+	} else arrange(api, ws, ws.prefs.state.getState().layout);
 	const off = ws.bilingual.state.subscribe((s, prev) => {
 		if (s.shown !== prev.shown && api.getPanel("source")) {
 			shadow(api, s.shown);

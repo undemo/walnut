@@ -9,7 +9,7 @@
 	--bg-active: #efe4d2;
 	--bg-hover: #f5ede0;
 	--bg-pdf-well: #f2ece2;
-	--seam-shadow: 0 4px 18px rgba(156, 126, 82, 0.16);
+	--seam-shadow: 0 1px 6px rgba(156, 126, 82, 0.16);
 	--seam-ring: rgba(184, 148, 98, 0.3);
 	--seam-bar: rgba(184, 148, 98, 0.22);
 	--seam-glow-rgb: 176, 138, 86;
@@ -37,7 +37,7 @@
 	--bg-active: #372d22;
 	--bg-hover: #2e261d;
 	--bg-pdf-well: #1a1612;
-	--seam-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+	--seam-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 	--seam-ring: rgba(220, 166, 98, 0.26);
 	--seam-bar: rgba(220, 166, 98, 0.18);
 	--seam-glow-rgb: 220, 166, 98;
@@ -72,7 +72,7 @@
 	--bg-active: #dcecec;
 	--bg-hover: #e8f3f3;
 	--bg-pdf-well: #ebf3f3;
-	--seam-shadow: 0 4px 18px rgba(56, 138, 136, 0.16);
+	--seam-shadow: 0 1px 6px rgba(56, 138, 136, 0.16);
 	--seam-ring: rgba(92, 174, 170, 0.3);
 	--seam-bar: rgba(92, 174, 170, 0.22);
 	--seam-glow-rgb: 74, 160, 156;
@@ -100,7 +100,7 @@
 	--bg-active: #20393c;
 	--bg-hover: #1b3134;
 	--bg-pdf-well: #111c1e;
-	--seam-shadow: 0 6px 24px rgba(0, 0, 0, 0.44);
+	--seam-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 	--seam-ring: rgba(78, 194, 188, 0.26);
 	--seam-bar: rgba(78, 194, 188, 0.18);
 	--seam-glow-rgb: 78, 194, 188;
@@ -129,7 +129,7 @@
 	--bg-active: #e6dff8;
 	--bg-hover: #efeafb;
 	--bg-pdf-well: #f1eef9;
-	--seam-shadow: 0 4px 18px rgba(120, 98, 188, 0.16);
+	--seam-shadow: 0 1px 6px rgba(120, 98, 188, 0.16);
 	--seam-ring: rgba(148, 126, 212, 0.3);
 	--seam-bar: rgba(148, 126, 212, 0.22);
 	--seam-glow-rgb: 136, 112, 206;
@@ -157,7 +157,7 @@
 	--bg-active: #2e2849;
 	--bg-hover: #26213d;
 	--bg-pdf-well: #161424;
-	--seam-shadow: 0 6px 24px rgba(0, 0, 0, 0.46);
+	--seam-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 	--seam-ring: rgba(162, 138, 244, 0.28);
 	--seam-bar: rgba(162, 138, 244, 0.2);
 	--seam-glow-rgb: 162, 138, 244;
@@ -186,7 +186,7 @@
 	--bg-active: #dff0e5;
 	--bg-hover: #eaf5ee;
 	--bg-pdf-well: #edf5ef;
-	--seam-shadow: 0 4px 18px rgba(54, 134, 92, 0.17);
+	--seam-shadow: 0 1px 6px rgba(54, 134, 92, 0.17);
 	--seam-ring: rgba(94, 174, 130, 0.3);
 	--seam-bar: rgba(94, 174, 130, 0.22);
 	--seam-glow-rgb: 74, 158, 112;
@@ -214,7 +214,7 @@
 	--bg-active: #213c2d;
 	--bg-hover: #1c3326;
 	--bg-pdf-well: #111c16;
-	--seam-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+	--seam-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 	--seam-ring: rgba(84, 198, 136, 0.28);
 	--seam-bar: rgba(84, 198, 136, 0.2);
 	--seam-glow-rgb: 84, 198, 136;
@@ -235,9 +235,9 @@
 
 @media (max-width: 1320px) {
 	:root {
-		--dock-gap: 6px;
-		--dock-pad: 6px;
+		--dock-gap: 2px;
+		--dock-pad: var(--dock-gap);
 		--side-w: 220px;
-		--r-card: 10px;
+		--r-card: 5px;
 	}
 }

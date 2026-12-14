@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { useStore } from "zustand";
 import type { DocumentSession } from "../document.ts";
 import { markLayer } from "../patch-marks.ts";
+import { CopyDetail } from "../shell/CopyDetail.tsx";
 import { useStudio } from "../shell/workspace.ts";
 import { Inline } from "./Inline.tsx";
 export const problems = markLayer();
@@ -57,11 +58,11 @@ export function Errors({ doc }: { doc: DocumentSession }) {
 					第 {explained.line} 行 · {errors.indexOf(explained) + 1}/
 					{errors.length}
 				</small>
-				<div>{explained.message}</div>
+				<CopyDetail diagnostic={explained}>{explained.message}</CopyDetail>
 				{explained.raw !== explained.message && (
 					<details>
 						<summary>编译器原文</summary>
-						{explained.raw}
+						<CopyDetail diagnostic={explained}>{explained.raw}</CopyDetail>
 					</details>
 				)}
 			</aside>

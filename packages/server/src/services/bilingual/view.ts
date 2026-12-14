@@ -1,8 +1,11 @@
 import {
 	action,
+	argumentProblem,
 	type Language,
 	link,
 	type Pair,
+	pair,
+	protect,
 	rebind,
 	type Segment,
 	segments,
@@ -41,6 +44,42 @@ export function moved(
 			file.rows.some((row) => row.zh.text === text && !file.has(row.zh.id)),
 	);
 }
+/** Recheck old machine translations without touching pinned rows or either edited side. */
+function recover(rows: Pair[], snapshot: View) {
+	for (const row of rows) {
+		if (row.pinned) continue;
+		const en = snapshot.en.parts.find((b) => b.id === row.en.id);
+		const zh = snapshot.zh.parts.find((b) => b.id === row.zh.id);
+		if (!en || !zh) continue;
+		if (
+			row.untranslated === "en" &&
+			row.en.text === row.zh.text &&
+			en.text === zh.text &&
+			row.en.text === (en.original ?? en.text) &&
+			row.zh.text === (zh.original ?? zh.text)
+		) {
+			if (en.copy || row.en.text !== en.text) {
+				Object.assign(row, pair(zh, en));
+				if (en.copy) delete row.untranslated;
+			}
+		} else if (
+			!row.untranslated &&
+			row.en.text === en.text &&
+			row.zh.text === zh.text &&
+			!en.copy &&
+			!zh.copy
+		) {
+			const source = protect(en.text),
+				target = protect(zh.text);
+			if (
+				source.parts.length === target.parts.length &&
+				source.parts.every((part, i) => part === target.parts[i]) &&
+				argumentProblem(source, target.text)
+			)
+				row.untranslated = "en";
+		}
+	}
+}
 export function bind(
 	state: Table,
 	path: FilePath,
@@ -52,7 +91,10 @@ export function bind(
 		? link(zh.parts, en.parts, state.direction === "zh-to-en" ? "zh" : "en")
 		: state.files[path];
 	if (!rows) throw new LeafError("init_conflict", "中英文结构不一致");
-	if (!fresh) rebind(rows, zh.parts, en.parts);
+	if (!fresh) {
+		rebind(rows, zh.parts, en.parts);
+		if (state.direction === "en-to-zh") recover(rows, snapshot);
+	}
 	state.files[path] = rows;
 	state.groups[path] ??= [];
 	return { rows, groups: state.groups[path] };
@@ -68,7 +110,10 @@ export type Plan = {
 	review: boolean;
 	deleted?: BlockId[];
 };
-type Activity = Pick<AlignmentEntry, "activity" | "proposal" | "error">;
+type Activity = Pick<
+	AlignmentEntry,
+	"activity" | "proposal" | "error" | "detail"
+>;
 export type Task = Activity & { plan: Plan };
 export function ids(plan: Plan) {
 	return [
@@ -161,6 +206,7 @@ function entry(
 			activity: task?.activity ?? "idle",
 			structure: task?.plan.structure,
 			error: task?.error,
+			detail: task?.detail,
 			proposal: task?.proposal,
 		},
 	];

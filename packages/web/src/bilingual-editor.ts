@@ -9,7 +9,7 @@ export const stripes = markLayer(),
 const labels = {
 	synced: "已同步",
 	pending: "待同步",
-	"zh-stale": "中文过期",
+	"zh-stale": "中文待更新",
 	conflict: "冲突",
 	pinned: "已锁定",
 };
@@ -85,31 +85,78 @@ function bounds(view: EditorView, entry: AlignmentEntry, side: Side) {
 	return { top, bottom: view.lineBlockAt(to).bottom };
 }
 
-function offset(from: EditorView, to: EditorView, side: Side, data: Status) {
-	const y = from.scrollDOM.scrollTop - from.documentPadding.top;
-	let distance = Infinity,
-		target = 0;
+type Anchor = [number, number];
+
+/** Strictly monotone anchors give both scroll directions the same piecewise map. */
+export function interpolate(points: Anchor[], y: number) {
+	let [x0, y0] = [0, 0];
+	for (const [x1, y1] of points) {
+		if (y <= x1) return y0 + ((y1 - y0) * (y - x0)) / (x1 - x0);
+		x0 = x1;
+		y0 = y1;
+	}
+	return y0;
+}
+function limit(view: EditorView) {
+	return view.scrollDOM.scrollHeight - view.scrollDOM.clientHeight;
+}
+function offset(
+	from: EditorView,
+	to: EditorView,
+	side: Side,
+	data: Status,
+	click?: number,
+) {
+	const max = limit(from),
+		end = limit(to);
+	if (!end || (!max && click === undefined)) return;
+	const y = from.scrollDOM.scrollTop;
+	if (click === undefined) {
+		if (y < 1) return 0;
+		if (y >= max - 1) return end;
+	}
+	const points: Anchor[] = [];
+	const source = from.documentPadding.top - from.scrollDOM.clientHeight / 2;
+	const target = to.documentPadding.top - to.scrollDOM.clientHeight / 2;
+	let left = 0,
+		right = 0;
 	for (const entry of data.entries) {
 		const a = bounds(from, entry, side),
 			b = bounds(to, entry, side === "zh" ? "en" : "zh");
 		if (!a || !b) continue;
-		const gap = Math.max(0, a.top - y, y - a.bottom);
-		if (gap >= distance) continue;
-		distance = gap;
-		const fraction = Math.min(
-			1,
-			Math.max(0, (y - a.top) / Math.max(1, a.bottom - a.top)),
-		);
-		target = b.top + (b.bottom - b.top) * fraction;
+		if (click !== undefined) {
+			const pos = click - from.documentTop;
+			if (pos >= a.top && pos <= a.bottom) {
+				const fraction = (pos - a.top) / Math.max(1, a.bottom - a.top);
+				return (
+					to.scrollDOM.scrollTop +
+					to.documentTop +
+					b.top +
+					fraction * (b.bottom - b.top) -
+					click
+				);
+			}
+			continue;
+		}
+		for (const edge of ["top", "bottom"] as const) {
+			const x1 = a[edge] + source,
+				y1 = b[edge] + target;
+			if (x1 <= left || x1 >= max || y1 <= right || y1 >= end) continue;
+			points.push([x1, y1]);
+			left = x1;
+			right = y1;
+		}
 	}
-	return target + to.documentPadding.top;
+	if (click !== undefined) return;
+	points.push([max, end]);
+	return interpolate(points, y);
 }
-
 function mirror(
 	a: DocumentSession,
 	b: DocumentSession,
 	side: Side,
 	data?: Status,
+	click?: number,
 ) {
 	if (
 		!data ||
@@ -117,8 +164,8 @@ function mirror(
 		!compatible(b, data, side === "zh" ? "en" : "zh")
 	)
 		return;
-	const y = offset(a.view, b.view, side, data);
-	if (Math.abs(b.view.scrollDOM.scrollTop - y) > 1)
+	const y = offset(a.view, b.view, side, data, click);
+	if (y !== undefined && Math.abs(b.view.scrollDOM.scrollTop - y) > 0.5)
 		b.view.scrollDOM.scrollTop = y;
 }
 function intent(
@@ -150,31 +197,54 @@ export function linkScroll(
 	const { signal } = controller;
 	let driver: Side = "en",
 		frame = 0;
+	let anchor: number | undefined;
 	const drive = (side: Side) => {
+		anchor = undefined;
 		driver = side;
 	};
+	const update = () => {
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(() => {
+			const a = driver === "zh" ? zh : en,
+				b = driver === "zh" ? en : zh;
+			mirror(a, b, driver, get(), anchor);
+		});
+	};
+	const resize = new ResizeObserver(() => update());
 	for (const side of ["zh", "en"] as const) {
-		const a = side === "zh" ? zh : en,
-			b = side === "zh" ? en : zh;
+		const a = side === "zh" ? zh : en;
 		intent(
 			a.view,
 			signal,
 			() => drive(side),
 			() => select(side),
 		);
+		resize.observe(a.view.scrollDOM);
+		resize.observe(a.view.contentDOM);
 		a.view.scrollDOM.addEventListener(
 			"scroll",
 			() => {
-				if (driver !== side || frame) return;
-				frame = requestAnimationFrame(() => {
-					frame = 0;
-					if (driver === side) mirror(a, b, side, get());
-				});
+				if (driver === side) update();
 			},
 			{ signal },
 		);
+		a.view.contentDOM.addEventListener(
+			"pointerup",
+			(e) => {
+				if (
+					driver === side &&
+					e.button === 0 &&
+					a.view.state.selection.main.empty
+				) {
+					anchor = e.clientY;
+					update();
+				}
+			},
+			{ signal, capture: true },
+		);
 	}
 	return () => {
+		resize.disconnect();
 		controller.abort();
 		cancelAnimationFrame(frame);
 	};

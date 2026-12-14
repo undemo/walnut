@@ -27,6 +27,7 @@ import {
 } from "@leaf/protocol";
 import type { WorkspacePort } from "@leaf/workspace-port";
 import { afterEach, expect, test, vi } from "vitest";
+import { systemPrompt } from "./context.ts";
 import { AgentSession, listModels } from "./index.ts";
 
 const anchor = {
@@ -94,6 +95,46 @@ async function setup(onEvent?: (event: AgentEvent) => void) {
 		path: join(dir, `${session.session.id}.jsonl`),
 	};
 }
+test("keeps one fixed system suffix across turns and restarts without copying it into history", async () => {
+	const { root, faux, runtime, session, port } = await setup();
+	const stream = vi.spyOn(runtime.models, "streamSimple");
+	faux.setResponses(
+		Array.from({ length: 4 }, () => fauxAssistantMessage("好")),
+	);
+	const first = await AgentSession.create(
+		root,
+		session.session.model,
+		runtime,
+		"优先中文",
+	);
+	expect(first.session).not.toHaveProperty("instructions");
+	await first.prompt("一", [], port);
+	await first.waitForIdle();
+	const other = await AgentSession.create(
+		root,
+		session.session.model,
+		runtime,
+		"优先英文",
+	);
+	const restored = (await AgentSession.load(root, runtime)).find(
+		(s) => s.session.id === first.session.id,
+	);
+	if (!restored) throw Error("missing session");
+	for (const item of [other, restored, session]) {
+		await item.prompt("二", [], port);
+		await item.waitForIdle();
+	}
+	const prompts = stream.mock.calls.map(
+		([, context]) => context.messages[0]?.content,
+	);
+	expect(prompts).toEqual(
+		["优先中文", "优先英文", "优先中文", ""].map((s) =>
+			s ? `${systemPrompt}\n\n${s}` : systemPrompt,
+		),
+	);
+	for (const [, context] of stream.mock.calls)
+		expect(JSON.stringify(context.messages.slice(1))).not.toContain("优先");
+});
 const proposal = () =>
 	fauxAssistantMessage(
 		fauxToolCall("propose_edit", { selection: 1, after: "原文" }),

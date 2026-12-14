@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { type FilePath, filePath, type RpcClient } from "@leaf/protocol";
 import { expect, test, vi } from "vitest";
@@ -48,6 +48,14 @@ test("import a Chinese draft and reopen without credentials", async () => {
 		s = await start(root, false);
 		const status = await s.rpc.call("bilingual.status", { path: draft });
 		expect(status.available).toBe(false);
+		expect(status.unfinished).toBe(false);
+		expect(
+			(
+				await s.rpc.call("bilingual.status", {
+					path: filePath.parse("main.tex"),
+				})
+			).pairedPath,
+		).toBe(draft);
 		if (!status.shadow) throw Error("expected shadow");
 		expect(
 			(await s.rpc.call("doc.open", { path: status.shadow.path })).text,
@@ -76,6 +84,9 @@ test("cancel, restart, fail and retry unfinished work", async () => {
 		).toBe("cancelled");
 		await stop(s);
 		s = await start(root);
+		expect((await s.rpc.call("bilingual.status", { path })).unfinished).toBe(
+			true,
+		);
 		s.fake.setResponses([
 			fauxAssistantMessage("invalid"),
 			fauxAssistantMessage("invalid"),
@@ -157,3 +168,79 @@ test("file-edge insertions respect locked neighbors, rejection and unlock", asyn
 		await rm(root, { recursive: true, force: true });
 	}
 }, 15000);
+
+test("translate only included sources and resume a newly linked file without repeating work", async () => {
+	const root = await project();
+	const path = filePath.parse("main.tex");
+	await writeFile(
+		`${root}/main.tex`,
+		"\\documentclass{article}\n\\begin{document}\nEnglish.\n\\input{child}\n% \\input{sample}\n\\end{document}\n",
+	);
+	await writeFile(`${root}/child.tex`, "Child.\n\\include{part}\n");
+	await writeFile(`${root}/part.tex`, "Part.\n");
+	await writeFile(`${root}/sample.tex`, "Unused.\n");
+	const s = await start(root);
+	const status = () => s.rpc.call("bilingual.status", { path });
+	try {
+		const run = async (total: number) => {
+			const { runId } = await s.rpc.call("bilingual.init", {
+				direction: "en-to-zh",
+			});
+			await vi.waitFor(
+				async () =>
+					expect((await status()).progress).toMatchObject({
+						runId,
+						state: "completed",
+						accepted: total,
+						total,
+					}),
+				{ timeout: 6000 },
+			);
+		};
+		await run(3);
+		await expect(readFile(`${root}/.leaf/zh/sample.tex`)).rejects.toMatchObject(
+			{ code: "ENOENT" },
+		);
+		await edit(s.rpc, path, "% \\input{sample}", "\\input{sample}");
+		expect((await status()).unfinished).toBe(true);
+		await run(1);
+		expect(await readFile(`${root}/.leaf/zh/sample.tex`, "utf8")).toContain(
+			"声",
+		);
+		await run(0);
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true, force: true });
+	}
+}, 16000);
+
+test("show a sanitized provider failure after the configured number of attempts", async () => {
+	const root = await project(),
+		s = await start(root);
+	try {
+		const path = filePath.parse("main.tex");
+		await s.rpc.call("bilingual.configure", { retries: 1 });
+		s.fake.setResponses(
+			Array.from({ length: 2 }, () => ({
+				...fauxAssistantMessage(""),
+				stopReason: "error" as const,
+				errorMessage: "HTTP 429 private",
+			})),
+		);
+		await s.rpc.call("bilingual.init", { direction: "en-to-zh" });
+		await vi.waitFor(
+			async () => {
+				const status = await s.rpc.call("bilingual.status", { path });
+				expect(status.entries.find((e) => e.error)).toMatchObject({
+					error: "model_error",
+					detail: "HTTP 429 请求过于频繁或额度不足（共 2 次请求）",
+				});
+				expect(status.requests).toBe(2);
+			},
+			{ timeout: 5000 },
+		);
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true, force: true });
+	}
+}, 10000);

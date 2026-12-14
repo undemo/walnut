@@ -38,12 +38,18 @@
 	height: 100%;
 	overflow: auto;
 	background: var(--bg-pdf-well);
-	padding: 14px 36px;
+	padding: 8px;
 	overflow-anchor: none;
+}
+.sheet,
+.pages .seam {
+	width: calc(var(--paper-width) * var(--zoom));
+}
+.pages[data-fit] :is(.sheet, .seam) {
+	width: 100%;
 }
 .sheet {
 	display: block;
-	width: var(--zoom);
 	height: auto;
 	background: white;
 	margin: 0 auto;
@@ -82,8 +88,8 @@
 @keyframes leaf-flash {
 	0%,
 	40% {
-		background: var(--tok-mark-bg);
-		outline-color: var(--tok-mark-bar);
+		background: color-mix(in srgb, var(--pdf-highlight) 38%, transparent);
+		outline-color: var(--pdf-highlight);
 	}
 	100% {
 		opacity: 0;
@@ -102,14 +108,22 @@
 	border: 1px solid var(--seam-ring);
 	display: flex;
 }
+.download-pdf {
+	display: grid;
+	place-items: center;
+	padding: 4px;
+}
+.zoom button[aria-label="适宽"] {
+	min-width: 4.5em;
+	font-variant-numeric: tabular-nums;
+}
 .zoom button {
 	padding: 1px 6px;
 	font-size: 0.9em;
 }
 .pages .seam {
 	display: block;
-	width: var(--zoom);
-	height: 42px;
+	height: 28px;
 	margin: auto;
 	position: relative;
 	color: var(--accent);

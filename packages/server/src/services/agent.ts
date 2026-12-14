@@ -4,6 +4,7 @@ import {
 	environmentModels,
 	listModels,
 } from "@leaf/agent";
+import { modelReason } from "@leaf/bilingual";
 import {
 	LeafError,
 	type Notice,
@@ -83,7 +84,14 @@ export class AgentService {
 			system,
 			user,
 			signal,
-		);
+		).catch((error: unknown) => {
+			if (!signal.aborted)
+				log.warn(
+					{ reason: modelReason(error), ms: performance.now() - start },
+					"translator.request",
+				);
+			throw error;
+		});
 		log.info(
 			{
 				inputLength: system.length + user.length,
@@ -104,11 +112,12 @@ export class AgentService {
 			.sort((a, b) => b.createdAt - a.createdAt);
 		return { sessions };
 	}
-	async create(model: Session["model"]) {
+	async create({ model, instructions }: Params<"agent.createSession">) {
 		const item = await AgentSession.create(
 			this.ws.root,
 			model,
 			await this.ready(),
+			instructions,
 		);
 		const { session } = item;
 		this.sessions.set(session.id, item);
@@ -142,6 +151,9 @@ export class AgentService {
 	abort({ sessionId, runId }: Params<"agent.abort">) {
 		this.get(sessionId).abort(runId);
 		return {};
+	}
+	get busy() {
+		return [...this.sessions.values()].some((s) => s.session.running);
 	}
 	async close() {
 		await Promise.all(

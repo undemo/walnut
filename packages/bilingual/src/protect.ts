@@ -1,5 +1,6 @@
 const marker = /⟦\d+⟧/gu;
-const syntax = /⟦\d+⟧|\\(?:[A-Za-z@]+\*?|[\s\S])?|\$\$?|%[^\n]*|[{}&#_^~]/gu;
+const syntax =
+	/\n(?:[ \t\r]*\n)+|⟦\d+⟧|\\(?:[A-Za-z@]+\*?|[\s\S])?|\$\$?|%[^\n]*|[{}&#_^~]/gu;
 const visible =
 	/^\\(?:(?:sub)*section|chapter|part|(?:sub)?paragraph|caption|item|emph|textbf|textit|underline|footnote)\*?$/;
 const mathEnd = new Map([
@@ -73,6 +74,35 @@ export function protect(raw: string): Protected {
 	};
 }
 
+/** Compare visible text slots without interpreting translated words as TeX. */
+export function argumentProblem(source: Protected, output: string) {
+	const input = source.text.split(marker);
+	const result = output.split(marker);
+	if (input.length !== result.length) return;
+	const opens: number[] = [];
+	for (const [i, part] of source.parts.entries()) {
+		if (part === "{") {
+			opens.push(i);
+			if (
+				!input[i]?.trim() &&
+				result[i]?.trim() &&
+				source.parts[i - 1]?.startsWith("\\")
+			)
+				return `不要把正文放在命令和参数之间，请移到 ⟦${i}⟧ 后的花括号内。`;
+		}
+		if (part !== "}") continue;
+		const start = opens.pop();
+		if (start === undefined) continue;
+		const content = (pieces: string[]) =>
+			pieces
+				.slice(start + 1, i + 1)
+				.join("")
+				.trim();
+		if (content(input) && !content(result))
+			return `⟦${start}⟧ 和 ⟦${i}⟧ 之间缺少参数正文，请将译文放回括号内。`;
+	}
+}
+
 /** Reject missing, forged, repeated or reordered syntax before substituting any source. */
 export function restore(source: Protected, output: string): string | undefined {
 	let index = 0;
@@ -80,7 +110,7 @@ export function restore(source: Protected, output: string): string | undefined {
 		if (m !== `⟦${index}⟧`) return "";
 		return source.parts[index++] ?? "";
 	});
-	if (index !== source.parts.length) return;
+	if (index !== source.parts.length || argumentProblem(source, output)) return;
 	const checked = protect(raw);
 	if (
 		checked.text === output &&

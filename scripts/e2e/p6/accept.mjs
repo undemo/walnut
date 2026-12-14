@@ -20,6 +20,7 @@ import {
 	unavailable,
 } from "./rollback.mjs";
 import {
+	button,
 	click,
 	line,
 	linked,
@@ -50,8 +51,11 @@ async function resume(ctx) {
 	result.resume = ctx.progress;
 	assert.equal(ctx.progress.accepted + result.partial.accepted, 149);
 	const before = result.requests.length;
-	await click(page, "续做英译中");
-	await wait(() => ctx.progress?.state === "completed" && !ctx.progress.total);
+	await button(page, "续做英译中").waitFor({ state: "detached" });
+	await click(page, "双语");
+	await click(page, "双语");
+	await page.locator(".shadow").waitFor();
+	assert.equal(await button(page, "续做英译中").count(), 0);
 	assert.equal(before, result.requests.length);
 	await openStudy(page);
 	await shot(page, "01-initial");

@@ -1,0 +1,39 @@
+[data-font="mono"] {
+	--editor-font: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+[data-font="sans"] {
+	--editor-font: var(--font-ui);
+}
+[data-font="serif"] {
+	--editor-font: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+}
+[data-code="warm"] .editor {
+	--bg-card: #fffbef;
+	--bg-sidebar-in: #f9f2df;
+	--bg-active: #f6eacd;
+	--ink-1: #433322;
+	--ink-3: #917754;
+	--tok-cmd: #9f4a10;
+	--tok-arg: #376a55;
+	--tok-com: #88745e;
+}
+[data-code="gray"] .editor {
+	--bg-card: #f8fafc;
+	--bg-sidebar-in: #eff2f6;
+	--bg-active: #e3ecf6;
+	--ink-1: #24292f;
+	--ink-3: #637080;
+	--tok-cmd: #8240be;
+	--tok-arg: #0550ae;
+	--tok-com: #67717e;
+}
+[data-code="navy"] .editor {
+	--bg-card: #1e2c42;
+	--bg-sidebar-in: #182538;
+	--bg-active: #324966;
+	--ink-1: #e4eaf4;
+	--ink-3: #9baec8;
+	--tok-cmd: #90c7ff;
+	--tok-arg: #92e5c7;
+	--tok-com: #a0b5c7;
+}

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import { gestures } from "./gestures.ts";
+import { Download } from "./pdf/Download.tsx";
 import { toggleSeam, useNavigation } from "./pdf/navigation.ts";
 import { PdfSelection } from "./pdf/Selection.tsx";
 import { label } from "./shell/keys.ts";
@@ -67,7 +68,12 @@ function Scale() {
 			>
 				−
 			</button>
-			<button type="button" aria-label="适宽" onClick={() => run("resetZoom")}>
+			<button
+				type="button"
+				title="适应宽度"
+				aria-label="适宽"
+				onClick={() => run("resetZoom")}
+			>
 				{zoom}%
 			</button>
 			<button type="button" aria-label="放大 PDF" onClick={() => run("zoomIn")}>
@@ -104,6 +110,7 @@ export function PdfTools() {
 			>
 				框选
 			</button>
+			<Download />
 		</div>
 	);
 }
@@ -115,39 +122,35 @@ function usePageLayers(panel: RefObject<HTMLDivElement | null>, count: number) {
 
 function useScale(panel: RefObject<HTMLDivElement | null>) {
 	const { state, ws } = useStudio();
-	const zoom = useStore(state, (s) => s.zoom);
 	const density = useSyncExternalStore(observeDensity, pixelScale);
 	const width = useStore(ws.store, (s) => s.frame?.pages[0]?.width);
 	const [scale, set] = useState(density);
 	useLayoutEffect(() => {
-		const box = panel.current;
-		if (!box || !width) return;
+		const sheet = panel.current?.querySelector(".sheet");
+		if (!sheet || !width) return;
 		let timer: ReturnType<typeof setTimeout>;
 		const update = () => {
+			const pixels = sheet.getBoundingClientRect().width;
+			if (!pixels) return;
+			const ratio = pixels / width;
+			const { fit, zoom } = state.getState();
+			const percent = Math.round((100 * ratio * 72) / 96);
+			if (fit && zoom !== percent) state.setState({ zoom: percent });
 			clearTimeout(timer);
 			timer = setTimeout(() => {
-				const image = box.querySelector(".sheet");
-				if (!image) return;
-				const ratio =
-					(devicePixelRatio * image.getBoundingClientRect().width) / width;
-				const target = ratio >= 2.5 ? 3 : ratio >= 1.5 ? 2 : 1;
-				set(
-					zoom === 100
-						? density
-						: zoom > 100
-							? (Math.max(density, target) as 1 | 2 | 3)
-							: target,
-				);
+				const needed = ratio * devicePixelRatio;
+				const target = needed >= 2.5 ? 3 : needed >= 1.5 ? 2 : 1;
+				set(fit && density > target ? density : target);
 			}, 160);
 		};
 		const observer = new ResizeObserver(update);
-		observer.observe(box);
+		observer.observe(sheet);
 		update();
 		return () => {
 			observer.disconnect();
 			clearTimeout(timer);
 		};
-	}, [zoom, width, panel, density]);
+	}, [state, width, panel, density]);
 	return scale;
 }
 function usePages(workspace: WorkspaceView, count: number) {
@@ -187,6 +190,7 @@ function Sheets({
 						type="button"
 						data-seam={page.index}
 						className="seam"
+						style={{ "--paper-width": `${page.width}pt` } as CSSProperties}
 						aria-label={`固定页缝 ${page.index}`}
 						aria-pressed={seam === page.index}
 						onClick={() => toggleSeam(studio, page.index)}
@@ -218,6 +222,7 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 	const { panel, scale } = usePages(workspace, count);
 	const { seam, enabled } = useNavigation(panel);
 	const zoom = useStore(state, (s) => s.zoom);
+	const fit = useStore(state, (s) => s.fit);
 	return (
 		<section className={invert ? "pdf invert" : "pdf"} aria-label="PDF 预览">
 			<PdfSelection />
@@ -227,7 +232,8 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 				aria-label="PDF 页面"
 				className={box ? "pages selecting" : "pages"}
 				ref={panel}
-				style={{ "--zoom": `${zoom}%` } as CSSProperties}
+				data-fit={fit ? "" : undefined}
+				style={{ "--zoom": zoom / 100 } as CSSProperties}
 				onScroll={(e) => {
 					const page = currentPage(e.currentTarget);
 					if (page && page !== state.getState().page) state.setState({ page });

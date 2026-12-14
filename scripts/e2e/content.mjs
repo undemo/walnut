@@ -112,7 +112,7 @@ export async function syntaxError(page, source, fragment, name) {
 				/\d+/,
 			)[0],
 		),
-		await page.locator("footer details.error .drawer button").count(),
+		await page.locator("footer details.error .diagnostic").count(),
 	);
 	await recover(page, { held, name, source, base, rev });
 	return {

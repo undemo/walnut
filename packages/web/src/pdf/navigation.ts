@@ -7,11 +7,15 @@ type Direction = "zoomIn" | "zoomOut" | "resetZoom";
 function resize(
 	studio: Studio,
 	box: HTMLElement,
-	value: number,
+	value: number | null,
 	point?: WheelEvent,
 ) {
-	const zoom = Math.round(Math.min(500, Math.max(25, value)));
-	if (zoom === studio.state.getState().zoom) return;
+	const current = studio.state.getState();
+	const fit = value === null;
+	const zoom = fit
+		? current.zoom
+		: Math.round(Math.min(500, Math.max(10, value)));
+	if (zoom === current.zoom && fit === current.fit) return;
 	const bounds = box.getBoundingClientRect();
 	const x = point?.clientX ?? bounds.left + bounds.width / 2;
 	const y = point?.clientY ?? bounds.top + bounds.height / 2;
@@ -21,7 +25,8 @@ function resize(
 		) ?? box.querySelector<HTMLElement>(".sheet:last-of-type");
 	if (!sheet) return;
 	const before = sheet.getBoundingClientRect();
-	box.style.setProperty("--zoom", `${zoom}%`);
+	box.toggleAttribute("data-fit", fit);
+	box.style.setProperty("--zoom", String(zoom / 100));
 	const after = sheet.getBoundingClientRect();
 	const ratio = after.width / before.width;
 	box.scrollBy({
@@ -29,17 +34,17 @@ function resize(
 		top: after.top - before.top + (y - before.top) * (ratio - 1),
 		behavior: "instant",
 	});
-	studio.state.setState({ zoom });
+	studio.state.setState({ zoom, fit });
 }
 export function zoom(studio: Studio, cmd: Direction) {
 	const box = document.querySelector<HTMLElement>(".pdf .pages");
 	if (!box) return;
-	const step = cmd === "zoomIn" ? 10 : -10;
-	resize(
-		studio,
-		box,
-		cmd === "resetZoom" ? 100 : studio.state.getState().zoom + step,
-	);
+	const current = studio.state.getState().zoom;
+	const next =
+		cmd === "zoomIn"
+			? Math.floor(current / 10) + 1
+			: Math.ceil(current / 10) - 1;
+	resize(studio, box, cmd === "resetZoom" ? null : next * 10);
 	box.focus({ preventScroll: true });
 }
 function center(box: HTMLElement, seam: HTMLElement) {
@@ -157,7 +162,12 @@ export function useNavigation(panel: Panel) {
 		box.addEventListener(
 			"pointerdown",
 			(e) => {
-				if (e.target === box || e.altKey || ws.locations.state.getState().box)
+				if (
+					e.target === box ||
+					e.target instanceof HTMLImageElement ||
+					e.altKey ||
+					ws.locations.state.getState().box
+				)
 					pause();
 			},
 			options,

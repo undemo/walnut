@@ -9,6 +9,10 @@ export const modelRef = z.object({
 	provider: z.string().min(1),
 	id: z.string().min(1),
 });
+export const instructions = z.string().trim().max(4096).optional();
+export const modelList = z.object({
+	models: modelRef.extend({ name: z.string() }).array(),
+});
 export const session = z.object({
 	id: sessionId,
 	model: modelRef,

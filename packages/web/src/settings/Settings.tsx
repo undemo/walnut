@@ -1,44 +1,26 @@
-import { useEffect, useState } from "react";
+import type { LibraryClient } from "@leaf/protocol";
+import { useState } from "react";
 import { useStore } from "zustand";
+import { Glossary } from "../glossary.tsx";
 import { Dialog } from "../shell/Dialog.tsx";
-import { useStudio } from "../shell/workspace.ts";
-import { modes, palettes } from "./preferences.ts";
+import { presets } from "../shell/layout.ts";
+import type { Studio } from "../shell/workspace.ts";
+import { AgentOptions } from "./AgentOptions.tsx";
+import { Options, Segments, Slider, Toggle, usePrefs } from "./Controls.tsx";
+import { EditorOptions } from "./EditorOptions.tsx";
+import { modes, type Preferences, palettes } from "./preferences.ts";
 import { Shortcuts } from "./Shortcuts.tsx";
 import "./settings.css";
 
 const sections = [
 	"外观与配色",
+	"编辑器",
+	"Agent",
 	"快捷键",
-	"编辑器与 PDF",
-	"Agent 与模型",
-	"双语",
-];
-
-function Mode() {
-	const { state } = useStudio().prefs;
-	const selected = useStore(state, (s) => s.mode);
-	return (
-		<div className="setting">
-			<span>
-				明暗模式<small>跟随系统时自动切换白天和夜间</small>
-			</span>
-			<div className="segments">
-				{Object.entries(modes).map(([mode, name]) => (
-					<button
-						type="button"
-						key={mode}
-						aria-pressed={selected === mode}
-						onClick={() => state.setState({ mode })}
-					>
-						{name}
-					</button>
-				))}
-			</div>
-		</div>
-	);
-}
+	"双语与布局",
+] as const;
 function Accent() {
-	const { state } = useStudio().prefs;
+	const { state } = usePrefs();
 	const value = useStore(state, (s) => s.accent);
 	return (
 		<label>
@@ -61,11 +43,19 @@ function Accent() {
 	);
 }
 function Appearance() {
-	const { state } = useStudio().prefs;
-	const selected = useStore(state, (s) => s.palette);
+	const { state } = usePrefs();
+	const { palette: selected, mode, flash } = useStore(state);
 	return (
 		<>
-			<Mode />
+			<div className="setting">
+				明暗模式
+				<Segments
+					name="明暗模式"
+					items={modes}
+					value={mode}
+					choose={(mode) => state.setState({ mode })}
+				/>
+			</div>
 			<div className="setting">
 				<span>
 					全局预设配色<small>每套配色均含白天和夜间两版</small>
@@ -89,197 +79,144 @@ function Appearance() {
 					))}
 				</div>
 			</div>
+			<div className="setting-grid">
+				<Slider name="界面字号" id="ui" max={18} />
+				<label className="setting">
+					PDF 跳转高亮
+					<input
+						type="color"
+						aria-label="PDF 跳转高亮"
+						value={flash}
+						onChange={(e) => state.setState({ flash: e.target.value })}
+					/>
+				</label>
+				<Toggle name="夜间模式 PDF 反色" note="默认保留白色纸面" id="invert" />
+			</div>
 		</>
 	);
 }
-function Slider({
-	name,
-	id,
-	max,
-}: {
-	name: string;
-	id: "editor" | "ui" | "opacity";
-	max: number;
-}) {
-	const { state } = useStudio().prefs;
-	const v = useStore(state, (s) => s[id]);
-	const opacity = id === "opacity";
+function Layout({ studio }: { studio: Studio }) {
+	const ui = studio.ws.bilingual;
+	const { shown, error } = useStore(ui.state);
 	return (
-		<label className="setting">
-			{name}
-			<input
-				type="range"
-				min={opacity ? 45 : 12}
-				max={max}
-				step={opacity ? 1 : 0.5}
-				value={v}
-				onChange={(e) => state.setState({ [id]: e.target.valueAsNumber })}
-			/>
-			<output>
-				{v}
-				{opacity ? "%" : "px"}
-			</output>
-		</label>
-	);
-}
-
-function Models() {
-	const { ws, open } = useStudio();
-	const [names, set] = useState<string[]>();
-	useEffect(() => {
-		void ws.rpc
-			.call("agent.listModels", {})
-			.then((r) => set(r.models.map((m) => m.name)))
-			.catch(ws.fault);
-	}, [ws]);
-	return (
-		<div className="setting">
-			{names
-				? names.join("、") ||
-					"未配置模型凭据。请在服务启动环境配置 OPENROUTER_API_KEY。"
-				: "正在读取模型…"}
-			<button
-				type="button"
-				onClick={() => {
-					open(null);
-					ws.agent.show(true);
-				}}
-			>
-				打开 Agent
-			</button>
-		</div>
-	);
-}
-
-function Writing() {
-	const { state } = useStudio().prefs;
-	const checked = useStore(state, (s) => s.follow);
-	return (
-		<label className="setting">
-			<span>
-				换段后 PDF 跟随源码<small>滚动 PDF 暂停跟随，跳转后恢复</small>
-			</span>
-			<input
-				type="checkbox"
-				checked={checked}
-				onChange={(e) => state.setState({ follow: e.target.checked })}
-			/>
-		</label>
-	);
-}
-function Fonts() {
-	return (
-		<div className="font-preview">
-			<Slider id="ui" name="界面字号" max={18} />
-			<Slider id="editor" name="编辑器字号" max={20} />
-		</div>
-	);
-}
-function Glass() {
-	return (
-		<div className="glass">
-			<Slider id="opacity" name="Agent 浮窗不透明度" max={96} />
-			<div className="glass-demo">
-				<span>
-					\section&#123;Microphone Height&#125; % A timing experiment in a small
-					courtyard
-					<br />
-					The first pulse arrives at the wall just before the reflected wave.
-				</span>
-				<div>Agent · 实时预览</div>
+		<>
+			<div className="setting">
+				当前项目
+				<button type="button" onClick={() => studio.layout("reset")}>
+					重置布局
+				</button>
 			</div>
-		</div>
+			<div className="setting">
+				<span>
+					双语联动编辑<small>已配对的段落按项目规则自动同步</small>
+				</span>
+				<button
+					type="button"
+					onClick={() => {
+						ui.toggle();
+						studio.open(null);
+					}}
+				>
+					{shown ? "退出双语" : "开启双语"}
+				</button>
+			</div>
+			<div className="setting glossary">
+				<Glossary ui={ui} />
+				{error && <p role="alert">{error}</p>}
+			</div>
+		</>
 	);
 }
-function Bilingual() {
-	const { ws, open } = useStudio();
-	const dual = useStore(ws.bilingual.state, (s) => s.shown);
-	return (
-		<div className="setting">
-			中英文联动编辑
-			<button
-				type="button"
-				onClick={() => {
-					ws.bilingual.toggle();
-					open(null);
-				}}
-			>
-				{dual ? "退出双语" : "开启双语"}
-			</button>
-		</div>
-	);
-}
-function Content({ index }: { index: number }) {
-	const { prefs } = useStudio();
-	const { keys, invert } = useStore(prefs.state);
-	switch (index) {
-		case 0:
+type Source = { studio: Studio } | { library: LibraryClient };
+function Content({
+	section,
+	source,
+}: {
+	section: (typeof sections)[number];
+	source: Source;
+}) {
+	const { state } = usePrefs();
+	const { keys, layout } = useStore(state);
+	switch (section) {
+		case "外观与配色":
+			return <Appearance />;
+		case "编辑器":
+			return <EditorOptions />;
+		case "Agent":
+			return <AgentOptions source={source} />;
+		case "快捷键":
+			return (
+				<div className="setting-grid">
+					<Shortcuts keys={keys} set={(keys) => state.setState({ keys })} />
+				</div>
+			);
+		case "双语与布局": {
+			const { reset: _reset, ...layouts } = presets;
 			return (
 				<>
-					<Appearance />
-					<Glass />
-					<Fonts />
-					<label className="setting">
+					<div className="setting">
 						<span>
-							夜间模式 PDF 反色<small>默认保持白纸，开启后仅改变预览</small>
+							默认布局<small>仅用于尚未保存布局的项目</small>
 						</span>
-						<input
-							type="checkbox"
-							checked={invert}
-							onChange={(e) =>
-								prefs.state.setState({ invert: e.target.checked })
-							}
+						<Segments
+							name="默认布局"
+							items={layouts}
+							value={layout}
+							choose={(layout) => state.setState({ layout })}
 						/>
-					</label>
+					</div>
+					<Slider
+						id="retries"
+						name="翻译请求自动重试"
+						min={0}
+						max={5}
+						step={1}
+						unit=" 次"
+					/>
+					{"studio" in source ? (
+						<Layout studio={source.studio} />
+					) : (
+						<p className="empty">打开项目后，可在这里切换双语和管理术语表。</p>
+					)}
 				</>
 			);
-		case 1:
-			return (
-				<Shortcuts keys={keys} set={(keys) => prefs.state.setState({ keys })} />
-			);
-		case 2:
-			return <Writing />;
-		case 3:
-			return <Models />;
-		default:
-			return <Bilingual />;
+		}
 	}
 }
-export function Settings() {
-	const [index, select] = useState(0);
-	const { open } = useStudio();
+export function Settings(
+	props: Source & { prefs: Preferences; close: () => void },
+) {
+	const [section, select] = useState<(typeof sections)[number]>(sections[0]);
 	return (
-		<Dialog name="walnut 设置" style="settings">
-			<div className="settings-body">
-				<div className="sections">
-					<h2>walnut 设置</h2>
-					{sections.map((s, i) => (
-						<button
-							type="button"
-							key={s}
-							aria-current={index === i}
-							onClick={() => select(i)}
-						>
-							{s}
-						</button>
-					))}
-				</div>
-				<div className="settings-main">
-					<h2>
-						{sections[index]}
-						<button
-							type="button"
-							aria-label="关闭设置"
-							onClick={() => open(null)}
-						>
-							×
-						</button>
-					</h2>
-					<div className="settings-content">
-						<Content index={index} />
+		<Dialog name="walnut 设置" style="settings" close={props.close}>
+			<Options value={props.prefs}>
+				<div className="settings-body">
+					<div className="sections">
+						<h2>walnut 设置</h2>
+						{sections.map((s) => (
+							<button
+								type="button"
+								key={s}
+								aria-current={section === s}
+								onClick={() => select(s)}
+							>
+								{s}
+							</button>
+						))}
+					</div>
+					<div className="settings-main">
+						<h2>
+							{section}
+							<button type="button" aria-label="关闭设置" onClick={props.close}>
+								×
+							</button>
+						</h2>
+						<div className="settings-content" key={section}>
+							<Content section={section} source={props} />
+						</div>
 					</div>
 				</div>
-			</div>
+			</Options>
 		</Dialog>
 	);
 }

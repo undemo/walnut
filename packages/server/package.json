@@ -15,11 +15,13 @@
 		"smol-toml": "1.9.1",
 		"write-file-atomic": "7.0.0",
 		"ws": "8.18.3",
+		"yauzl": "3.4.0",
 		"zod": "4.1.13"
 	},
 	"devDependencies": {
 		"@earendil-works/pi-ai": "1.10.0",
-		"@types/write-file-atomic": "4.0.3"
+		"@types/write-file-atomic": "4.0.3",
+		"@types/yauzl": "3.4.0"
 	},
 	"bin": {
 		"leaf-server": "./src/main.ts"

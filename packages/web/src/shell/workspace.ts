@@ -3,7 +3,6 @@ import type { DockviewApi } from "dockview-react";
 import { createContext, use } from "react";
 import { createStore } from "zustand/vanilla";
 import { toggleSeam, zoom } from "../pdf/navigation.ts";
-import { preferences } from "../settings/preferences.ts";
 import type { WorkspaceView } from "../store.ts";
 import { binding, type Command, combination, commands } from "./keys.ts";
 import { arrange, type Preset, toggleSide } from "./layout.ts";
@@ -11,11 +10,12 @@ import { arrange, type Preset, toggleSide } from "./layout.ts";
 type Overlay = "palette" | "settings" | "layout" | null;
 interface UI {
 	overlay: Overlay;
-	saved: string;
+	notice: string;
 	chat: boolean;
 	milestone: boolean;
 	page: number;
 	zoom: number;
+	fit: boolean;
 	seam: number;
 	paused: boolean;
 	trial: PatchView | null;
@@ -24,14 +24,17 @@ interface UI {
 	explained: Diagnostic | null;
 }
 export class Studio {
-	readonly prefs = preferences();
+	get prefs() {
+		return this.ws.prefs;
+	}
 	readonly state = createStore<UI>(() => ({
 		overlay: null,
-		saved: "",
+		notice: "",
 		chat: false,
 		milestone: false,
 		page: 1,
 		zoom: 100,
+		fit: true,
 		seam: 0,
 		paused: false,
 		trial: null,
@@ -46,7 +49,7 @@ export class Studio {
 		this.open(null);
 		this.state.setState({ page: 1 });
 		if (key === "reset") {
-			localStorage.removeItem(`walnut.split.${this.ws.mainFile}`);
+			localStorage.removeItem(`walnut.split.${this.ws.storageId}`);
 			this.ws.history.show(false);
 		}
 		arrange(this.api, this.ws, key);
@@ -77,7 +80,7 @@ export class Studio {
 		if (!doc) return;
 		try {
 			await doc.save();
-			this.state.setState({ saved: "已保存" });
+			this.state.setState({ notice: "已保存" });
 		} catch (e) {
 			this.ws.fault(`保存失败 · ${String(e)}`);
 		}

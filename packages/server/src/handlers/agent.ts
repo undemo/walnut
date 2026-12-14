@@ -15,7 +15,7 @@ export function agentHandlers(service: AgentService, ws: Workspace) {
 		"agent.listSessions": async () => (await ready()).list(),
 		"agent.getSession": async (p) =>
 			(await ready()).get(p.sessionId).snapshot(),
-		"agent.createSession": (p) => service.create(p.model),
+		"agent.createSession": (p) => service.create(p),
 		"agent.prompt": async (p) => (await ready()).prompt(p),
 		"agent.abort": async (p) => (await ready()).abort(p),
 		"patch.list": async (p) => (await ready()).patches.list(p),

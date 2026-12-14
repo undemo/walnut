@@ -13,6 +13,7 @@ type Counts = {
 };
 type Options = {
 	model: Model;
+	retries?: number;
 	direction: Direction;
 	terms: Term[];
 	queue: TranslationQueue;
@@ -56,7 +57,14 @@ async function processBatch(
 	const { direction, model, terms, commit, progress } = options;
 	const lang = direction === "zh-to-en" ? "zh" : "en";
 	const requests = batch.map((item) => ({ source: item[lang].text }));
-	const results = await translate(model, direction, requests, terms, signal);
+	const results = await translate(
+		model,
+		direction,
+		requests,
+		terms,
+		signal,
+		options.retries,
+	);
 	for (const [i, result] of results.entries()) {
 		signal.throwIfAborted();
 		const item = batch[i];

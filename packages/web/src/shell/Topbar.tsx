@@ -1,3 +1,4 @@
+import { LibraryClient } from "@leaf/protocol";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { RestoreNotice } from "../history.tsx";
@@ -21,7 +22,7 @@ function Frame({ split = false }: { split?: boolean }) {
 		</svg>
 	);
 }
-function Gear() {
+export function Gear() {
 	return (
 		<svg
 			width="20"
@@ -38,15 +39,15 @@ function Gear() {
 		</svg>
 	);
 }
-function Saved() {
+function Notice() {
 	const studio = useStudio();
-	const saved = useStore(studio.state, (s) => s.saved);
+	const notice = useStore(studio.state, (s) => s.notice);
 	useEffect(() => {
-		if (!saved) return;
-		const timer = setTimeout(() => studio.state.setState({ saved: "" }), 2000);
+		if (!notice) return;
+		const timer = setTimeout(() => studio.state.setState({ notice: "" }), 2000);
 		return () => clearTimeout(timer);
-	}, [saved, studio]);
-	return saved && <output>{saved}</output>;
+	}, [notice, studio]);
+	return notice && <output>{notice}</output>;
 }
 function LayoutMenu() {
 	const studio = useStudio();
@@ -105,6 +106,42 @@ function DocumentTitle() {
 		</div>
 	);
 }
+function Brand() {
+	const { ws } = useStudio();
+	if (!ws.rpc.address.searchParams.has("project"))
+		return <span className="brand">walnut</span>;
+	const home = async () => {
+		await ws.settle();
+		await Promise.all([
+			ws.store.getState().active?.save(),
+			ws.bilingual.state.getState().shadow?.save(),
+		]);
+		location.assign(new LibraryClient(ws.rpc.address).home);
+	};
+	return (
+		<button
+			type="button"
+			className="brand"
+			aria-label="返回项目主页"
+			title="返回项目主页"
+			onClick={() => home().catch(ws.fault)}
+		>
+			<svg
+				aria-hidden="true"
+				width="16"
+				height="16"
+				viewBox="0 0 20 20"
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="1.5"
+				strokeLinejoin="round"
+			>
+				<path d="M2 9 10 2l8 7v8h-6v-5H8v5H2Z" />
+			</svg>
+			walnut
+		</button>
+	);
+}
 export function Topbar() {
 	const studio = useStudio();
 	const { ws } = studio;
@@ -121,8 +158,8 @@ export function Topbar() {
 				>
 					<Frame />
 				</button>
-				<span className="brand">walnut</span>
-				<Saved />
+				<Brand />
+				<Notice />
 			</div>
 			<DocumentTitle />
 			<div>

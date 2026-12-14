@@ -9,9 +9,9 @@ dialog::backdrop {
 }
 .settings-body {
 	display: grid;
-	grid-template-columns: 200px minmax(0, 1fr);
-	height: min(660px, 84vh);
-	width: min(900px, 90vw);
+	grid-template-columns: min(188px, 22vw) minmax(0, 1fr);
+	height: min(676px, 88vh);
+	width: min(920px, 92vw);
 }
 .settings h2 {
 	padding: 16px;
@@ -23,7 +23,7 @@ dialog::backdrop {
 .sections {
 	background: var(--bg-sidebar-in);
 	border-right: 1px solid var(--seam-bar);
-	padding: 6px;
+	padding: 10px;
 	overflow: auto;
 }
 .sections button,
@@ -40,12 +40,14 @@ dialog::backdrop {
 	flex-direction: column;
 }
 .settings-main h2 {
+	background: var(--bg-card-head);
 	border-bottom: 1px solid var(--seam-bar);
 }
 .settings-content {
 	overflow: auto;
-	padding: 18px;
+	padding: 16px 20px;
 	display: grid;
+	grid-auto-rows: max-content;
 	gap: 12px;
 }
 .setting {
@@ -55,19 +57,21 @@ dialog::backdrop {
 	justify-content: space-between;
 	background: var(--bg-sidebar-in);
 	border: 1px solid var(--seam-bar);
-	padding: 13px;
+	padding: 10px 13px;
+	min-height: 60px;
 	border-radius: 10px;
 	flex-wrap: wrap;
 }
 .setting input[type="range"] {
 	flex: 1;
-	margin-left: 14px;
+	margin-left: auto;
 }
 .setting input[type="color"] {
 	vertical-align: middle;
 }
 .setting output {
-	min-width: 54px;
+	min-width: 3em;
+	text-align: right;
 	color: var(--accent);
 }
 .setting kbd {
@@ -79,13 +83,6 @@ dialog::backdrop {
 .swatches {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 10px;
-}
-.swatches button {
-	display: grid;
-	gap: 10px;
-	padding: 10px;
-	border: 1px solid var(--seam-ring);
 }
 .swatches button[aria-pressed="true"] {
 	border-color: var(--accent);
@@ -95,6 +92,7 @@ dialog::backdrop {
 	gap: 8px;
 }
 .swatches button {
+	border: 1px solid var(--seam-ring);
 	font-size: 0.88em;
 	text-align: left;
 	background: var(--bg-card);
@@ -138,55 +136,77 @@ dialog::backdrop {
 }
 .sections button,
 .segments button {
-	border-radius: 20px;
+	border-radius: 7px;
 }
 .sections button[aria-current="true"],
 .segments button[aria-pressed="true"] {
 	background: var(--accent);
-	color: var(--bg-card);
+	color: white;
 }
 .segments {
-	background: var(--bg-card);
-	border: 1px solid var(--seam-bar);
-	padding: 3px;
-	border-radius: 24px;
-	font-size: 0.92em;
-}
-.font-preview {
-	display: grid;
-	gap: 10px;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.glass {
-	background: var(--bg-sidebar-in);
-	border-radius: 10px;
-	border: 1px solid var(--seam-bar);
-}
-.glass .setting {
-	border: none;
-	padding-block: 8px;
-}
-.glass-demo {
-	overflow: hidden;
-	white-space: nowrap;
-	position: relative;
-	margin: 0 12px 10px;
-	padding: 5px 10px;
-	border-radius: 9px;
-	background: var(--bg-card);
-	color: var(--tok-cmd);
-	font: var(--ed-fs) / 1.55 var(--font-mono);
-}
-.glass-demo div {
-	position: absolute;
-	inset: 2px 8px 2px 35%;
-	border: 1px solid var(--seam-ring);
+	margin: 0;
+	min-width: 0;
 	display: flex;
 	align-items: center;
-	padding: 9px;
+	background: var(--bg-card);
+	border: 1px solid var(--seam-bar);
+	padding: 2px;
+	border-radius: 8px;
+	font-size: 0.88em;
+}
+.segments button {
+	white-space: nowrap;
+	padding: 4px 9px;
+}
+.sections button {
+	margin-bottom: 4px;
+	color: var(--ink-2);
+}
+.setting-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+.setting select {
+	padding: 4px 6px;
+	max-width: 70%;
+	font-size: 0.92em;
+}
+.setting small {
+	font-size: 0.83em;
+	color: var(--ink-2);
+}
+.setting.glossary details,
+.prompt textarea {
+	width: 100%;
+}
+.prompt textarea {
+	resize: vertical;
+	padding: 8px;
+	line-height: 1.55;
+	font-size: 0.92em;
+}
+.editor.code-sample {
+	height: auto;
 	border-radius: 10px;
-	box-shadow: var(--seam-shadow);
-	color: var(--ink-1);
+	border: 1px solid var(--seam-ring);
+}
+.editor.code-sample .cm-editor {
+	height: auto;
+}
+.editor.code-sample .cm-scroller {
+	padding-block: 6px;
+}
+@media (max-width: 920px) {
+	.setting-grid {
+		grid-template-columns: 1fr;
+	}
+	.swatches {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.segments {
+		flex-wrap: wrap;
+	}
 }
 .palette {
 	width: min(550px, 82vw);

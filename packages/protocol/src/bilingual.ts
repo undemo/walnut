@@ -41,6 +41,7 @@ const entry = z
 		mode: z.enum(["translate", "copy", "unpaired"]),
 		structure: structure.optional(),
 		activity: z.enum(["idle", "queued", "translating", "review", "failed"]),
+		detail: z.string().optional(),
 		error: z
 			.enum([
 				"model_unavailable",
@@ -62,6 +63,9 @@ export const bilingualStatus = z.object({
 	path: texPath,
 	seq: version,
 	available: z.boolean(),
+	unfinished: z.boolean(),
+	requests: version,
+	pairedPath: texPath.optional(),
 	direction: direction.optional(),
 	enVersion: version,
 	shadow: z.object({ path: shadowPath, version }).optional(),

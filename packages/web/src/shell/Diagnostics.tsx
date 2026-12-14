@@ -2,6 +2,7 @@ import type { PreviewFrame } from "@leaf/protocol";
 import { useState } from "react";
 import { useStore } from "zustand";
 import { Inspector } from "../inspector.tsx";
+import { CopyDetail } from "./CopyDetail.tsx";
 import { useStudio } from "./workspace.ts";
 
 function Group({
@@ -20,13 +21,17 @@ function Group({
 			</summary>
 			<div className="drawer">
 				{items.map((d) => (
-					<button
-						key={d.path + d.line + d.raw}
-						type="button"
-						onClick={() => ws.open(d.path, d.line)}
-					>
-						{d.path}:{d.line} · {d.message}
-					</button>
+					<div className="diagnostic" key={d.path + d.line + d.raw}>
+						<button
+							type="button"
+							className="source-link"
+							title="跳转到源码"
+							onClick={() => ws.open(d.path, d.line)}
+						>
+							{d.path}:{d.line}
+						</button>
+						<CopyDetail diagnostic={d}>{d.message}</CopyDetail>
+					</div>
 				))}
 			</div>
 		</details>
@@ -35,8 +40,12 @@ function Group({
 function Logs() {
 	const { ws } = useStudio();
 	const log = useStore(ws.store, (s) => s.log);
+	const requests = useStore(ws.bilingual.state, (s) => s.data?.requests);
 	return (
 		<div className="drawer">
+			{requests !== undefined && (
+				<p>双语生成请求 · 本项目自服务启动累计 {requests} 次</p>
+			)}
 			<details>
 				<summary>定位</summary>
 				<Inspector workspace={ws} />
@@ -69,7 +78,7 @@ export function Footer() {
 			</details>
 			{error && (
 				<div role="alert">
-					{error}
+					<CopyDetail>{error}</CopyDetail>
 					<button
 						type="button"
 						onClick={() => ws.store.setState({ error: "" })}

@@ -43,6 +43,7 @@ struct Row {
 
 pub struct Index {
     files: BTreeMap<u32, String>,
+    generated: BTreeMap<u32, String>,
     sheets: BTreeMap<usize, Vec<Row>>,
     transforms: BTreeMap<usize, Transform>,
     forward: BTreeMap<String, BTreeMap<usize, Vec<Hit>>>,
@@ -96,7 +97,11 @@ impl Index {
             lines,
         )
     }
-    fn build(files: BTreeMap<u32, String>, sheets: BTreeMap<usize, Vec<Row>>) -> Self {
+    fn build(
+        files: BTreeMap<u32, String>,
+        sheets: BTreeMap<usize, Vec<Row>>,
+        generated: BTreeMap<u32, String>,
+    ) -> Self {
         let mut forward: BTreeMap<String, BTreeMap<usize, Vec<Hit>>> = BTreeMap::new();
         for (&page, rows) in &sheets {
             for row in rows {
@@ -120,6 +125,7 @@ impl Index {
         }
         Self {
             files,
+            generated,
             sheets,
             transforms: BTreeMap::new(),
             forward,

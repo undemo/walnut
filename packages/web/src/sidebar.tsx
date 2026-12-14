@@ -41,7 +41,7 @@ function Setup({ history }: { history: HistoryView }) {
 }
 
 function Files({ workspace }: { workspace: WorkspaceView }) {
-	const key = `walnut.split.${workspace.mainFile}`;
+	const key = `walnut.split.${workspace.storageId}`;
 	const [ratio, resize] = useState(
 		() => Number(localStorage.getItem(key)) || 50,
 	);

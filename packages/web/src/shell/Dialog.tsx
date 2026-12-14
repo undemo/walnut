@@ -1,15 +1,16 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-import { useStudio } from "./workspace.ts";
+
 export function Dialog({
+	close,
 	children,
 	name,
 	style,
 }: {
+	close: () => void;
 	children: ReactNode;
 	name: string;
 	style: string;
 }) {
-	const studio = useStudio();
 	const ref = useRef<HTMLDialogElement>(null);
 	useLayoutEffect(() => {
 		const dialog = ref.current;
@@ -23,10 +24,10 @@ export function Dialog({
 			aria-label={name}
 			onCancel={(e) => {
 				e.preventDefault();
-				studio.open(null);
+				close();
 			}}
 			onPointerDown={(e) => {
-				if (e.target === e.currentTarget) studio.open(null);
+				if (e.target === e.currentTarget) close();
 			}}
 		>
 			{children}
