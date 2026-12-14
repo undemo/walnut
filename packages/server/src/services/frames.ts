@@ -47,6 +47,32 @@ export function discard(packet: NativePacket) {
 	for (const image of packet.images) image.release();
 }
 
+/** 服务器核数少：同时编码的页数受限，正在看的页插队，已断开的请求不再编码。 */
+class Limiter {
+	private running = 0;
+	private waiting: (() => void)[] = [];
+	private readonly size: number;
+	constructor(size: number) {
+		this.size = size;
+	}
+	async run<T>(job: () => Promise<T>, urgent: boolean, signal?: AbortSignal) {
+		if (this.running < this.size) this.running++;
+		else
+			await new Promise<void>((go) =>
+				urgent ? this.waiting.unshift(go) : this.waiting.push(go),
+			);
+		try {
+			signal?.throwIfAborted();
+			return await job();
+		} finally {
+			const next = this.waiting.shift();
+			if (next) next();
+			else this.running--;
+		}
+	}
+}
+const encoder = new Limiter(2);
+
 class Asset {
 	private readers = 0;
 	private retired = false;
@@ -56,10 +82,14 @@ class Asset {
 		this.density = density;
 		this.image = image;
 	}
-	async render(scale: number) {
+	async render(scale: number, urgent: boolean, signal?: AbortSignal) {
 		this.readers++;
 		try {
-			return await this.image.render(Math.min(scale, this.density));
+			return await encoder.run(
+				() => this.image.render(Math.min(scale, this.density)),
+				urgent,
+				signal,
+			);
 		} finally {
 			if (--this.readers === 0 && this.retired) this.image.release();
 		}
@@ -198,13 +228,13 @@ export class Frames {
 	private prepare(hash: string, scale: number) {
 		const asset = this.assets.get(hash);
 		if (!asset) return;
-		const png = asset.render(scale);
+		const png = asset.render(scale, true);
 		this.prepared = { hash, scale, png };
 		void png.catch(() => {
 			if (this.prepared?.png === png) this.prepared = undefined;
 		});
 	}
-	render(hash: string, scale: number) {
+	render(hash: string, scale: number, signal?: AbortSignal) {
 		const asset = this.assets.get(hash);
 		if (!asset) throw new Error("页面已失效");
 		const prepared = this.prepared;
@@ -212,7 +242,7 @@ export class Frames {
 			this.prepared = undefined;
 			return prepared.png;
 		}
-		return asset.render(scale);
+		return asset.render(scale, false, signal);
 	}
 	close() {
 		this.prepared = undefined;

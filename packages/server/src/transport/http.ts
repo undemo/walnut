@@ -35,8 +35,19 @@ async function pageImage(
 		reply(res, 404, "Unknown page");
 		return;
 	}
-	const start = performance.now(),
-		data = await preview.render(hash, scale);
+	// 浏览器取消（页面滚出视野）后，排队中的编码直接跳过。
+	const controller = new AbortController();
+	res.once("close", () => {
+		if (!res.writableFinished) controller.abort();
+	});
+	const start = performance.now();
+	let data: Buffer;
+	try {
+		data = await preview.render(hash, scale, controller.signal);
+	} catch (error) {
+		if (controller.signal.aborted) return;
+		throw error;
+	}
 	log.debug({ hash, renderMs: performance.now() - start }, "page");
 	res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
 	reply(res, 200, data, "image/png");

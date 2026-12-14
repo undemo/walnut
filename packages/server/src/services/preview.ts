@@ -109,8 +109,8 @@ export class PreviewService {
 			return;
 		return this.job.readPdf?.();
 	}
-	render(hash: string, scale: number) {
-		return this.frames.render(hash, scale);
+	render(hash: string, scale: number, signal?: AbortSignal) {
+		return this.frames.render(hash, scale, signal);
 	}
 	setScale(client: symbol, scale: number | undefined) {
 		if (scale === undefined) this.clients.delete(client);

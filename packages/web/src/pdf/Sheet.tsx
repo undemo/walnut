@@ -1,5 +1,12 @@
 import type { PreviewFrame } from "@leaf/protocol";
-import { type CSSProperties, memo, useLayoutEffect, useRef } from "react";
+import {
+	type CSSProperties,
+	memo,
+	type RefObject,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import type { WorkspaceView } from "../store.ts";
 
 type Page = PreviewFrame["pages"][number];
@@ -43,10 +50,12 @@ function loadSheet(
 	box: HTMLDivElement,
 	{ workspace, scale, ...page }: SheetProps,
 ) {
-	const { index, hash, width, height } = page,
-		image = pageImage(page);
+	const { index, hash, width, height } = page;
+	const shown = box.querySelector("img");
+	if (shown?.dataset.hash === hash && shown.dataset.scale === String(scale))
+		return;
+	const image = pageImage(page);
 	const ratio = `${width} / ${height}`;
-	if (!box.firstChild) box.style.aspectRatio = ratio;
 	let current = true;
 	const valid = () => current && workspace.matches(index, hash) === true;
 	const error = () => {
@@ -67,7 +76,24 @@ function loadSheet(
 	workspace.requested(index, hash, scale);
 	return () => {
 		current = false;
+		// 还没显示就滚走了：取消下载，服务器跳过排队中的编码。
+		if (!image.isConnected) image.removeAttribute("src");
 	};
+}
+/** 只加载视口上下各约两屏内的页面，远处的页滚到附近再取。 */
+function useNear(host: RefObject<HTMLDivElement | null>) {
+	const [near, set] = useState(false);
+	useLayoutEffect(() => {
+		const box = host.current;
+		if (!box) return;
+		const observer = new IntersectionObserver(
+			([entry]) => set(entry?.isIntersecting ?? false),
+			{ root: box.closest(".pages"), rootMargin: "200% 0px" },
+		);
+		observer.observe(box);
+		return () => observer.disconnect();
+	}, [host]);
+	return near;
 }
 export const Sheet = memo(function Sheet({
 	workspace,
@@ -78,9 +104,14 @@ export const Sheet = memo(function Sheet({
 	scale,
 }: SheetProps) {
 	const host = useRef<HTMLDivElement>(null);
+	const near = useNear(host);
 	useLayoutEffect(() => {
 		const box = host.current;
-		if (box)
+		if (box && !box.firstChild) box.style.aspectRatio = `${width} / ${height}`;
+	}, [width, height]);
+	useLayoutEffect(() => {
+		const box = host.current;
+		if (box && near)
 			return loadSheet(box, {
 				workspace,
 				hash,
@@ -89,7 +120,7 @@ export const Sheet = memo(function Sheet({
 				height,
 				scale,
 			});
-	}, [workspace, hash, index, width, height, scale]);
+	}, [workspace, hash, index, width, height, scale, near]);
 	return (
 		<div
 			className="sheet"
