@@ -94,7 +94,14 @@ export async function serve(
 			);
 		});
 	}
-	const access = { token: randomBytes(32).toString("hex"), origin: "" };
+	// 固定令牌让链接和浏览器缓存在重启后仍然有效；不设则每次启动随机生成。
+	const fixed = process.env.LEAF_TOKEN;
+	if (fixed !== undefined && !/^[0-9a-f]{64}$/.test(fixed))
+		throw new Error("LEAF_TOKEN 须为 64 位十六进制");
+	const access = {
+		token: fixed ?? randomBytes(32).toString("hex"),
+		origin: "",
+	};
 	const server = createServer(httpHandler(access, log, project, library));
 	attachRpc(server, access, project, log);
 	server.listen(port, host);
@@ -102,7 +109,8 @@ export async function serve(
 	const address = server.address();
 	if (!address || typeof address === "string")
 		throw new Error("TCP 地址不可用");
-	access.origin = `http://127.0.0.1:${address.port}`;
+	// 反向代理部署时用公开地址（如 https://walnut.example.com）做同源校验。
+	access.origin = process.env.LEAF_ORIGIN ?? `http://127.0.0.1:${address.port}`;
 	const url = new URL(`/?token=${access.token}`, access.origin);
 	if (library) url.searchParams.set("library", "1");
 	return {

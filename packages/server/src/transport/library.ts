@@ -71,10 +71,22 @@ export async function libraryRequest(
 				library.tags(id, projectTags.parse(await body(req))),
 			);
 		if (match[2] === "cover" && req.method === "GET") {
+			// 项目没改时浏览器复用缓存的封面，服务器只回 304。
+			const tag = `"${library.covers.stamp(id)}"`;
+			const cacheable = () => {
+				res.setHeader("Cache-Control", "private, no-cache");
+				res.setHeader("ETag", tag);
+			};
+			if (req.headers["if-none-match"] === tag) {
+				cacheable();
+				res.statusCode = 304;
+				return res.end();
+			}
 			const controller = new AbortController();
 			res.once("close", () => controller.abort());
 			const { pages, image } = await library.covers.get(id, controller.signal);
 			res.setHeader("X-Page-Count", pages);
+			cacheable();
 			return reply(res, 200, image, "image/png");
 		}
 		return reply(res, 405, "请求方式无效");

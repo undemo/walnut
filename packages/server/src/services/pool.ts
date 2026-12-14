@@ -1,18 +1,35 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+
+// cgroup v2 和 v1（如 Alibaba Cloud Linux 8）的文件名不同；无上限时 v2 为 "max"，v1 为接近 2^63 的数。
+const cgroups = [
+	{
+		dir: "/sys/fs/cgroup/memory.",
+		max: "max",
+		used: "current",
+		cache: "inactive_file",
+	},
+	{
+		dir: "/sys/fs/cgroup/memory/memory.",
+		max: "limit_in_bytes",
+		used: "usage_in_bytes",
+		cache: "total_inactive_file",
+	},
+];
+const cgroup = cgroups.find((c) => existsSync(c.dir + c.max));
 export function memoryUsage() {
-	const read = (name: string) =>
-		readFileSync(`/sys/fs/cgroup/memory.${name}`, "utf8");
-	const max = Number(read("max"));
-	if (max > 0) {
-		const cache = Number(/^inactive_file (\d+)/m.exec(read("stat"))?.[1] ?? 0);
-		return (Number(read("current")) - cache) / max;
-	}
 	const info = readFileSync("/proc/meminfo", "utf8");
-	return (
-		1 -
-		Number(/MemAvailable:\s*(\d+)/.exec(info)?.[1]) /
-			Number(/MemTotal:\s*(\d+)/.exec(info)?.[1])
-	);
+	const total = Number(/MemTotal:\s*(\d+)/.exec(info)?.[1]) * 1024;
+	if (cgroup) {
+		const read = (name: string) => readFileSync(cgroup.dir + name, "utf8");
+		const max = Number(read(cgroup.max));
+		if (max > 0 && max < total) {
+			const stat = new RegExp(`^${cgroup.cache} (\\d+)`, "m").exec(
+				read("stat"),
+			);
+			return (Number(read(cgroup.used)) - Number(stat?.[1] ?? 0)) / max;
+		}
+	}
+	return 1 - (Number(/MemAvailable:\s*(\d+)/.exec(info)?.[1]) * 1024) / total;
 }
 type Instance = {
 	readonly busy: boolean;

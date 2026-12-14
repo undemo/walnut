@@ -1,0 +1,40 @@
+# walnut 服务器部署（阿里云 ECS，x86_64），叠加在 compose.yaml 之上。
+# 目录约定：仓库在 /opt/walnut/src，论文库 /opt/walnut/library，密钥在 /opt/walnut/.env：
+#   OPENROUTER_API_KEY=…   LEAF_TOKEN=<64 位十六进制，openssl rand -hex 32>
+# 启动 / 热更新（改了源码只需重新 up，容器会增量编译）：
+#   cd /opt/walnut && docker compose -p walnut --env-file .env \
+#     -f src/docker/compose.yaml -f src/docker/compose.server.yaml up -d --force-recreate
+# 访问地址：docker logs walnut-dev-1 2>&1 | grep walnut.undem.cn | tail -1
+services:
+  dev:
+    platform: linux/amd64
+    build:
+      args:
+        APT_MIRROR: http://mirrors.cloud.aliyuncs.com
+        RUSTUP_DIST_SERVER: https://mirrors.ustc.edu.cn/rust-static
+        NPM_REGISTRY: https://registry.npmmirror.com
+        # 服务器访问 GitHub 很慢；重建镜像时可指向按相同路径存放发布文件的本地服务。
+        GITHUB_DOWNLOAD: ${GITHUB_DOWNLOAD:-https://github.com}
+    restart: unless-stopped
+    mem_limit: 1400m
+    memswap_limit: 4g
+    environment:
+      LEAF_PORT: "41800"
+      LEAF_HOST: 0.0.0.0
+      LEAF_ORIGIN: https://walnut.undem.cn
+      LEAF_TOKEN: ${LEAF_TOKEN:?在 .env 设置 LEAF_TOKEN}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      npm_config_registry: https://registry.npmmirror.com
+    volumes:
+      - /opt/walnut/library:/library
+      - ./cargo-mirror.toml:/usr/local/cargo/config.toml:ro
+    # TeXpresso 源码需预先放进 upstream 卷（GitHub 太慢），只在首次启动时编译。
+    command: sh -ec '[ -x /texpresso/live2/build/texpresso ] || sh crates/leaf-tex/texpresso/build; just app; exec node packages/server/src/main.ts /library'
+    networks:
+      default: {}
+      edge:
+        aliases: [walnut]
+networks:
+  edge:
+    external: true
+    name: aixmarket-stack_default

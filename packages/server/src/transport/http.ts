@@ -131,6 +131,8 @@ async function serveStatic(
 		return true;
 	}
 	if (asset) {
+		// 构建产物文件名带内容哈希，可永久缓存。
+		res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
 		reply(
 			res,
 			200,

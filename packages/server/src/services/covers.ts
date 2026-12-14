@@ -43,8 +43,12 @@ export class Covers {
 		this.cache = cache;
 		this.preview = preview;
 	}
+	/** 项目文件版本；封面由它唯一决定，可作 HTTP ETag。 */
+	stamp(id: ProjectId) {
+		return version(this.path(id));
+	}
 	async get(id: ProjectId, signal: AbortSignal) {
-		const hit = read(this.cache(id), version(this.path(id)));
+		const hit = read(this.cache(id), this.stamp(id));
 		if (hit) return hit;
 		const job = this.queue.then(() => {
 			signal.throwIfAborted();
