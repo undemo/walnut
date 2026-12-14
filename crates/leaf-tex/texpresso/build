@@ -12,7 +12,7 @@ git -C /texpresso/source archive -o /tmp/live2-source.tar "$commit"
 tar xf /tmp/live2-source.tar
 rm -f src/frontend/leaf_tiles.h
 for patch in /workspace/crates/leaf-tex/texpresso/patches/*.patch; do git apply "$patch"; done
-rm -f build/frontend/*.o build/engine/xetex-xetex0.o build/main/fork.o
+rm -f build/frontend/*.o build/engine/xetex-ini.o build/engine/xetex-xetex0.o build/main/fork.o
 cp /workspace/crates/leaf-tex/texpresso/leaf_hash.h /workspace/crates/leaf-tex/texpresso/leaf_location.h src/frontend/
 make config
 make -j6 common

@@ -1,0 +1,32 @@
+--- a/src/engine/engine/xetex-ini.c
++++ b/src/engine/engine/xetex-ini.c
+@@ -2509,13 +2509,8 @@
+     else
+         hash_top = eqtb_top;
+
+-    yhash = xmalloc_array(b32x2, 1 + hash_top - hash_offset);
++    yhash = xcalloc_array(b32x2, 1 + hash_top - hash_offset);
+     hash = yhash - hash_offset;
+-    hash[HASH_BASE].s0 = 0;
+-    hash[HASH_BASE].s1 = 0;
+-
+-    for (x = HASH_BASE + 1; x <= hash_top; x++)
+-        hash[x] = hash[HASH_BASE];
+
+     eqtb = xmalloc_array(memory_word, eqtb_top + 1);
+     eqtb[UNDEFINED_CONTROL_SEQUENCE].b16.s1 = UNDEFINED_CS;
+@@ -3633,13 +3628,8 @@
+         else
+             hash_top = eqtb_top;
+
+-        yhash = xmalloc_array(b32x2, 1 + hash_top - hash_offset);
++        yhash = xcalloc_array(b32x2, 1 + hash_top - hash_offset);
+         hash = yhash - hash_offset;
+-        hash[HASH_BASE].s0 = 0;
+-        hash[HASH_BASE].s1 = 0;
+-
+-        for (hash_used = HASH_BASE + 1; hash_used <= hash_top; hash_used++)
+-            hash[hash_used] = hash[HASH_BASE];
+
+         eqtb = xcalloc_array(memory_word, eqtb_top);
+         str_start = xmalloc_array(pool_pointer, max_strings);
