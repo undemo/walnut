@@ -29,7 +29,11 @@ import { availableModel } from "./models.ts";
 import { paperTools } from "./tools.ts";
 
 type Publish = (notice: Payload<"agent.event">) => void;
-type Runtime = { models: Models; publish: Publish };
+type Runtime = {
+	models: Models;
+	publish: Publish;
+	recordQuota?: (provider: string, headers: Record<string, string>) => void;
+};
 
 function interrupted(): AgentEvent[] {
 	return [
@@ -175,7 +179,17 @@ export class AgentSession {
 					messages: this.messages,
 				},
 				streamFn: (m, c, o) =>
-					models.streamSimple(m, c, { ...o, cacheRetention: "short" }),
+					models.streamSimple(m, c, {
+						...o,
+						cacheRetention: "short",
+						...(m.provider === "openai-codex" && {
+							transport: "sse",
+							onResponse: ({ status, headers }) => {
+								if (status === 200)
+									this.runtime.recordQuota?.(m.provider, headers);
+							},
+						}),
+					}),
 				sessionId: id,
 				transformContext,
 				toolExecution: "sequential",

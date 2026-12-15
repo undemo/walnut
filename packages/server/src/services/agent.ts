@@ -62,7 +62,11 @@ export class AgentService {
 		}
 	};
 	private async load() {
-		const runtime = { models: this.catalog, publish: this.publish };
+		const runtime = {
+			models: this.catalog,
+			publish: this.publish,
+			recordQuota: this.accounts.recordQuota,
+		};
 		for (const item of await AgentSession.load(this.ws.root, runtime))
 			this.sessions.set(item.session.id, item);
 		return runtime;

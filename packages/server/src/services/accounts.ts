@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import type { Catalog } from "./agent.ts";
 
+const numeric = z.coerce.number();
 const keyInfo = z.object({
 	data: z.object({ usage: z.number(), limit_remaining: z.number().nullable() }),
 });
@@ -46,12 +47,30 @@ export class AccountsService {
 	private readonly catalog: Catalog;
 	private readonly credentials: CredentialStore;
 	private readonly active = new Map<string, Login>();
+	private readonly plans = new Map<string, Quota>();
 	constructor(catalog: Catalog, credentials: CredentialStore) {
 		this.catalog = catalog;
 		this.credentials = credentials;
 	}
+	recordQuota = (provider: string, headers: Record<string, string>) => {
+		const windows = ["x-codex-primary", "x-codex-secondary"].flatMap(
+			(prefix) => {
+				const minutes = numeric.parse(headers[`${prefix}-window-minutes`]);
+				// Codex reports a zero-length secondary window on weekly-only plans.
+				if (minutes === 0) return [];
+				return [
+					{
+						minutes,
+						usedPercent: numeric.parse(headers[`${prefix}-used-percent`]),
+						resetsAt: 1000 * numeric.parse(headers[`${prefix}-reset-at`]),
+					},
+				];
+			},
+		);
+		this.plans.set(provider, { kind: "plan", windows });
+	};
 	async quota(provider: string): Promise<Quota | null> {
-		if (provider !== "openrouter") return null;
+		if (provider !== "openrouter") return this.plans.get(provider) ?? null;
 		try {
 			const key = (await this.catalog.getAuth(provider))?.auth.apiKey;
 			if (!key) throw new Error("请先登录 OpenRouter");
@@ -88,6 +107,7 @@ export class AccountsService {
 	}
 	logout(provider: string) {
 		this.active.get(provider)?.controller.abort();
+		this.plans.delete(provider);
 		return this.catalog.logout(provider);
 	}
 	answer(provider: string, text: string) {
@@ -116,6 +136,7 @@ export class AccountsService {
 					),
 				prompt: (prompt) => ask(pending, prompt, emit),
 			});
+			this.plans.delete(provider);
 			emit({ type: "done" });
 		} catch (error) {
 			emit({
