@@ -48,6 +48,12 @@ it("lists direct projects, protects the library root and persists multiple tags"
 			);
 		}
 		await expect(client.create("../outside")).rejects.toThrow("无效");
+		const blank = await client.create("待删除");
+		await stat(join(root, blank.name, ".git"));
+		await client.delete(blank.id);
+		await expect(stat(join(root, blank.name))).rejects.toMatchObject({
+			code: "ENOENT",
+		});
 		const paper = join(root, "论文");
 		await cp("fixtures/en-ieee", paper, { recursive: true });
 		await mkdir(join(root, "invalid"));

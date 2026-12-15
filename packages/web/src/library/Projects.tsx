@@ -29,6 +29,7 @@ type Props = {
 	library: LibraryClient;
 	labels: LibraryLabel[];
 	edit: () => void;
+	deleted: () => void;
 	renamed: (item: LibraryProject) => void;
 };
 function useCover({ library, project }: Props) {

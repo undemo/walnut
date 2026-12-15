@@ -1,4 +1,25 @@
+.dock > :first-child {
+	isolation: isolate;
+}
+.scroll-locks button {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	z-index: 15;
+	padding: 3px;
+	display: flex;
+	background: var(--bg-card);
+	color: var(--ink-3);
+	border: 1px solid var(--seam-ring);
+	border-radius: 16px;
+	box-shadow: var(--seam-shadow);
+}
+.scroll-locks button:hover,
+.scroll-locks button[aria-pressed="true"] {
+	color: var(--accent);
+	border-color: var(--accent);
+}
 .dock {
+	position: relative;
 	padding: var(--dock-pad);
 	min-height: 0;
 	min-width: 0;

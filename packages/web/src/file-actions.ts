@@ -111,15 +111,20 @@ export async function upload(ws: WorkspaceView, files: File[], target: Target) {
 	editor?.dropCursors.delete(mark);
 }
 const format = "application/x-leaf-path";
-export function draggable(path: FilePath) {
+export const previewFormat = "application/x-walnut-preview";
+export function draggable(path: FilePath, preview = false) {
 	return {
 		draggable: true,
-		onDragStart: (e: DragEvent) => e.dataTransfer.setData(format, path),
+		onDragStart: (e: DragEvent) => {
+			e.dataTransfer.setData(format, path);
+			if (preview) e.dataTransfer.setData(previewFormat, path);
+		},
 	};
 }
 export function drop(ws: WorkspaceView, target: Target) {
 	function handle(e: DragEvent) {
 		const data = e.dataTransfer;
+		if ("editor" in target && data.types.includes(previewFormat)) return;
 		if (!data.types.includes("Files") && !data.types.includes(format)) return;
 		e.preventDefault();
 		e.stopPropagation();

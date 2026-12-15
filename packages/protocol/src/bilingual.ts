@@ -11,6 +11,7 @@ export const term = z.strictObject({
 });
 export const glossary = z.strictObject({ version, entries: z.array(term) });
 export const initialization = z.discriminatedUnion("direction", [
+	z.strictObject({ direction: z.literal("auto") }),
 	z.strictObject({ direction: z.literal("en-to-zh") }),
 	z.strictObject({
 		direction: z.literal("zh-to-en"),

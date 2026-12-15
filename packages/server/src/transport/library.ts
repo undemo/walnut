@@ -53,7 +53,7 @@ export async function libraryRequest(
 				return json(
 					res,
 					201,
-					library.createZip(named.parse(await body(req)).name, id),
+					await library.createZip(named.parse(await body(req)).name, id),
 				);
 			library.discard(id);
 			return json(res, 200, {});
@@ -64,10 +64,14 @@ export async function libraryRequest(
 			return json(res, 200, await library.models());
 		if (path === "/projects" && req.method === "POST") {
 			const { name } = named.parse(await body(req));
-			return json(res, 201, library.create(name));
+			return json(res, 201, await library.create(name));
 		}
 		if (path === "/projects" && req.method === "GET")
 			return json(res, 200, library.list());
+		if (req.method === "DELETE" && /^\/projects\/[a-f0-9]{32}$/.test(path)) {
+			await library.delete(projectId.parse(path.slice(10)));
+			return json(res, 200, {});
+		}
 		const match = /^\/projects\/([a-f0-9]{32})\/(tags|cover|name)$/.exec(path);
 		if (!match) return reply(res, 404, "无此资源");
 		const id = projectId.parse(match[1]);

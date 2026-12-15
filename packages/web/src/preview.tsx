@@ -86,12 +86,28 @@ function Scale() {
 export function PdfTools() {
 	const { ws: workspace, state } = useStudio();
 	const box = useStore(workspace.locations.state, (s) => s.box);
+	const paired = useStore(workspace.store, (s) => s.paired);
+	const translated = useStore(workspace.store, (s) => s.translated);
 	const count = useStore(workspace.store, (s) => s.frame?.pages.length);
 	const page = useStore(state, (s) => s.page);
 	const trial = useStore(state, (s) => s.trial);
 	const errors = useStore(state, (s) => s.errors.length);
 	return (
 		<div className="pdf-tools">
+			{paired && (
+				<div className="side-tabs">
+					{["原稿", "译稿"].map((name, i) => (
+						<button
+							type="button"
+							key={name}
+							aria-pressed={translated === !!i}
+							onClick={() => workspace.switchPdf(!!i)}
+						>
+							{name}
+						</button>
+					))}
+				</div>
+			)}
 			{trial ? (
 				<small className="trial-info">试读 · 仍为原稿</small>
 			) : errors > 0 ? (
@@ -158,7 +174,9 @@ function usePages(workspace: WorkspaceView, count: number) {
 	const panel = useRef<HTMLDivElement>(null);
 	usePageLayers(panel, count);
 	const scale = useScale(panel);
+	const translated = useStore(workspace.store, (s) => s.translated);
 	useLayoutEffect(() => {
+		if (workspace.rpc.translated !== translated) return;
 		const node = panel.current;
 		const detach = node && gestures(node, workspace);
 		void workspace.rpc
@@ -169,7 +187,7 @@ function usePages(workspace: WorkspaceView, count: number) {
 			detach?.();
 			workspace.visiblePage = () => undefined;
 		};
-	}, [workspace, scale]);
+	}, [workspace, scale, translated]);
 	return { panel, scale };
 }
 function Sheets({
@@ -221,6 +239,41 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 	const invert = useStore(prefs.state, (s) => s.invert);
 	const box = useStore(workspace.locations.state, (s) => s.box);
 	const { panel, scale } = usePages(workspace, count);
+	const translated = useStore(workspace.store, (s) => s.translated);
+	const restored = useRef<boolean | undefined>(undefined);
+	const position = useStore(workspace.store, (s) => s.frame?.position);
+	useLayoutEffect(() => {
+		if (!count || !panel.current || restored.current === translated) return;
+		const box = panel.current;
+
+		if (!position) {
+			restored.current = translated;
+			box.scrollTop = 0;
+			return;
+		}
+		const sheet = box.querySelector<HTMLElement>(
+			`[data-sheet="${position.page}"]`,
+		);
+		if (!sheet) {
+			restored.current = undefined;
+			return;
+		}
+		const align = () => {
+			const bounds = sheet.getBoundingClientRect();
+			if (!box.clientHeight || !bounds.height) return;
+			box.scrollTop +=
+				bounds.top -
+				box.getBoundingClientRect().top +
+				position.offset * bounds.height;
+			restored.current = translated;
+			observer.disconnect();
+		};
+		const observer = new ResizeObserver(align);
+		observer.observe(sheet);
+		observer.observe(box);
+		return () => observer.disconnect();
+	}, [count, translated, panel, position]);
+	const timer = useRef<number>(undefined);
 	const { seam, enabled } = useNavigation(panel);
 	const zoom = useStore(state, (s) => s.zoom);
 	const fit = useStore(state, (s) => s.fit);
@@ -239,6 +292,23 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 				onScroll={(e) => {
 					const page = currentPage(e.currentTarget);
 					if (page && page !== state.getState().page) state.setState({ page });
+					const box = e.currentTarget;
+					clearTimeout(timer.current);
+					timer.current = window.setTimeout(() => {
+						if (workspace.rpc.translated !== translated) return;
+						const sheet = box.querySelector<HTMLElement>(
+							`[data-sheet="${page}"]`,
+						);
+						if (!sheet || !page) return;
+						const b = sheet.getBoundingClientRect();
+						if (b.height)
+							void workspace.rpc
+								.call("preview.position", {
+									page,
+									offset: (box.getBoundingClientRect().top - b.top) / b.height,
+								})
+								.catch(workspace.fault);
+					}, 100);
 				}}
 			>
 				<Sheets workspace={workspace} scale={scale} />

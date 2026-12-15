@@ -35,6 +35,8 @@ import { PreviewService } from "./services/preview.ts";
 import { SyncService } from "./services/sync.ts";
 import { TexService } from "./services/tex/service.ts";
 import { TexStore } from "./services/tex/store.ts";
+import { Translated } from "./services/translated.ts";
+import { removeProject } from "./services/trash.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
 import { pathKey, projectRoot, windows } from "./workspace/paths.ts";
@@ -42,7 +44,7 @@ import { Workspace } from "./workspace/workspace.ts";
 
 /** Launch an editor for a paper root or a library of independent paper directories. */
 export async function serve(
-	root: string,
+	target: string | { root: string; trash: (path: string) => Promise<void> },
 	port = 0,
 	host = "127.0.0.1",
 	previewDelay?: number,
@@ -51,7 +53,8 @@ export async function serve(
 	eviction?: Eviction,
 	texStore?: TexStore,
 ) {
-	root = projectRoot(root);
+	const root = projectRoot(typeof target === "string" ? target : target.root);
+	const remove = typeof target === "string" ? removeProject : target.trash;
 	const log = pino();
 
 	const entries = new ProjectPool<ReturnType<typeof openProject>>(eviction);
@@ -95,13 +98,14 @@ export async function serve(
 							"version_conflict",
 							"项目正在使用，请关闭编辑页并等后台任务完成后重试",
 						);
-					move();
+					await move();
 					const counter = counters.get(pathKey(from));
-					if (counter) counters.set(pathKey(to), counter);
+					if (counter && to) counters.set(pathKey(to), counter);
 					counters.delete(pathKey(from));
 				},
 				catalog,
 				tex,
+				remove,
 			);
 	if (!library)
 		await entries.acquire(root, () => openProject(root, log, options));
@@ -210,6 +214,7 @@ function openProject(
 					(client) => client.readyState === WebSocket.OPEN,
 				) ||
 				preview.busy ||
+				services.translation?.preview.busy ||
 				agent.busy ||
 				bilingual.busy
 			);
@@ -217,6 +222,9 @@ function openProject(
 		workspace,
 		preview,
 		ws,
+		get translated() {
+			return services.translation?.preview;
+		},
 		assets: new AssetService(workspace),
 		connect: connection(workspace, services, log),
 		close: async (idle = false) => {
@@ -227,6 +235,7 @@ function openProject(
 			}
 			for (const client of ws.clients) client.terminate();
 			ws.close();
+			await Promise.all([preview.save(), services.translation?.close()]);
 			resources.close();
 			bilingual.close();
 			await agent.close();
@@ -239,20 +248,29 @@ function openProject(
 
 function connection(
 	workspace: Workspace,
-	{
-		preview,
-		history,
-		agent,
-		bilingual,
-		resources,
-	}: ReturnType<typeof attachWorkspace>,
+	services: ReturnType<typeof attachWorkspace>,
 	log: Logger,
 ) {
-	const sync = new SyncService(workspace, preview, log);
+	const { preview, history, agent, bilingual, resources } = services;
 	const files = new FileService(workspace, history, bilingual);
 	return (client: WebSocket) => {
 		const key = Symbol();
-		client.once("close", () => preview.setScale(key, undefined));
+		let current = preview;
+		const sync = new SyncService(workspace, preview, log);
+		const select = (translated: boolean) => {
+			current.setScale(key, undefined);
+			current = translated ? services.translate().preview : preview;
+			sync.preview = current;
+			return current;
+		};
+		client.once("close", () => {
+			current.setScale(key, undefined);
+			if (![...services.clients].some((c) => c.readyState === WebSocket.OPEN)) {
+				bilingual.pause();
+				void preview.save();
+				void services.translation?.preview.save();
+			}
+		});
 		return dispatcher(
 			defineHandlers({
 				...projectHandlers(workspace, history, bilingual),
@@ -262,7 +280,7 @@ function connection(
 				...bilingualHandlers(bilingual),
 				...syncHandlers(sync, workspace),
 				...fsHandlers(workspace, files),
-				...previewHandlers(preview, key),
+				...previewHandlers(() => current, select, key),
 				"tex.current": () => resources.current,
 				"tex.decide": async (decision) => {
 					await resources.decide(decision);
@@ -289,10 +307,14 @@ function attachWorkspace(
 ) {
 	const { previewDelay, idleDelay, models } = options;
 	const broadcast = broadcaster(ws);
+	let translation: Translated | undefined;
 	const resources = options.tex.open(
 		workspace.root,
 		(state) => broadcast("tex.changed", state),
-		() => preview.recompile(),
+		() => {
+			preview.recompile();
+			translation?.preview.recompile();
+		},
 	);
 	const preview = new PreviewService(
 		workspace,
@@ -305,7 +327,7 @@ function attachWorkspace(
 	wireWorkspace(workspace, broadcast, log);
 	const changed = (v: Payload<"history.changed">) =>
 		broadcast("history.changed", v);
-	const history = new HistoryService(workspace, changed, idleDelay, log);
+	const history = new HistoryService(workspace, changed, idleDelay, log, true);
 	const agent = new AgentService(
 		workspace,
 		preview,
@@ -322,7 +344,23 @@ function attachWorkspace(
 		broadcast,
 		log,
 	});
-	return { preview, history, agent, bilingual, resources };
+	return {
+		preview,
+		history,
+		agent,
+		bilingual,
+		resources,
+		clients: ws.clients,
+		get translation() {
+			return translation;
+		},
+		translate() {
+			translation ??= new Translated(workspace, resources, log, (v) =>
+				broadcast("preview.translation", v),
+			);
+			return translation;
+		},
+	};
 }
 function broadcaster(ws: WebSocketServer) {
 	return <K extends Notice>(method: K, params: Payload<K>) => {

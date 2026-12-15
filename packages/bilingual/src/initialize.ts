@@ -1,8 +1,8 @@
-import type { Direction, Term } from "@leaf/protocol";
+import type { Term } from "@leaf/protocol";
 import type { SourceBlock } from "@leaf/workspace-port";
 import { type Model, type Translation, translate } from "./prompt.ts";
 import type { TranslationQueue } from "./queue.ts";
-import { type Pair, status } from "./state.ts";
+import { type Pair, status, type translationRoute } from "./state.ts";
 
 export type Candidate = { row: Pair; zh: SourceBlock; en: SourceBlock };
 type Counts = {
@@ -14,7 +14,7 @@ type Counts = {
 type Options = {
 	model: Model;
 	retries?: number;
-	direction: Direction;
+	route: ReturnType<typeof translationRoute>;
 	terms: Term[];
 	queue: TranslationQueue;
 	signal: AbortSignal;
@@ -54,12 +54,13 @@ async function processBatch(
 	counts: Counts,
 	signal: AbortSignal,
 ) {
-	const { direction, model, terms, commit, progress } = options;
-	const lang = direction === "zh-to-en" ? "zh" : "en";
-	const requests = batch.map((item) => ({ source: item[lang].text }));
+	const { route, model, terms, commit, progress } = options;
+	const requests = batch.map((item) => ({
+		source: item[route.sourceSlot].text,
+	}));
 	const results = await translate(
 		model,
-		direction,
+		route.direction,
 		requests,
 		terms,
 		signal,
@@ -75,8 +76,8 @@ async function processBatch(
 
 /** Resume only unfinished rows whose target is still untouched. Persist successes via commit. */
 export async function initialize(entries: Candidate[], options: Options) {
-	const { signal, queue, progress, direction } = options;
-	const lang = direction === "zh-to-en" ? "zh" : "en";
+	const { signal, queue, progress, route } = options;
+	const lang = route.sourceSlot;
 	const remaining = entries.filter(({ row }) => row.untranslated === lang);
 	const pending = remaining.filter(
 		({ row, zh, en }) =>

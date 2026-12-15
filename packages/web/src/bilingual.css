@@ -1,9 +1,25 @@
+.translation {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-width: 0;
+}
+.translation .shadow {
+	flex: 1;
+	min-height: 0;
+}
+
 .bilingual {
 	padding: 12px;
 	background: var(--bg-card-head);
 	border-bottom: 1px solid var(--seam-bar);
 	font-size: 13px;
 	line-height: 1.6;
+}
+.translation .bilingual {
+	overflow: auto;
+	max-height: 40%;
+	padding: 6px 10px;
 }
 .bilingual .actions {
 	justify-content: start;

@@ -32,26 +32,42 @@ type Props = {
 	project: LibraryProject;
 	library: LibraryClient;
 	edit: () => void;
+	deleted: () => void;
 	renamed: (item: LibraryProject) => void;
 };
 
-export function ProjectMenu({ project, library, edit, renamed }: Props) {
-	const [name, setName] = useState<string>();
+export function ProjectMenu({
+	project,
+	library,
+	edit,
+	deleted,
+	renamed,
+}: Props) {
+	const [action, setAction] = useState<"delete" | "rename">();
+	const [name, setName] = useState("");
 	const [busy, setBusy] = useState(false);
+	const deleting = action === "delete";
+	const disabled =
+		busy || (!deleting && (!name.trim() || name.trim() === project.name));
 	const [error, warn] = useState("");
 	const url = library.projectUrl(project.id).href;
-	async function submit(title: string) {
+	async function submit() {
 		setBusy(true);
 		try {
-			const item = await library.rename(project.id, title);
-			migrate(project.id, item.id);
-			renamed(item);
+			if (deleting) {
+				await library.delete(project.id);
+				deleted();
+			} else {
+				const item = await library.rename(project.id, name.trim());
+				migrate(project.id, item.id);
+				renamed(item);
+			}
 		} catch (e) {
 			warn(e instanceof Error ? e.message : String(e));
 			setBusy(false);
 		}
 	}
-	const close = () => setName(undefined);
+	const close = () => setAction(undefined);
 	return (
 		<>
 			<div
@@ -93,6 +109,7 @@ export function ProjectMenu({ project, library, edit, renamed }: Props) {
 					onClick={() => {
 						warn("");
 						setName(project.name);
+						setAction("rename");
 					}}
 				>
 					重命名
@@ -100,29 +117,46 @@ export function ProjectMenu({ project, library, edit, renamed }: Props) {
 				<button type="button" role="menuitem" onClick={edit}>
 					设置颜色标签
 				</button>
+				<button
+					type="button"
+					role="menuitem"
+					onClick={() => {
+						warn("");
+						setAction("delete");
+					}}
+				>
+					删除
+				</button>
 			</div>
-			{name !== undefined && (
-				<Dialog style="project-dialog" name="重命名项目" close={close}>
+			{action && (
+				<Dialog
+					style="project-dialog"
+					name={deleting ? "删除项目" : "重命名项目"}
+					close={close}
+				>
 					<form
 						className="import-body"
 						onSubmit={(e) => {
 							e.preventDefault();
-							if (name.trim() && name.trim() !== project.name && !busy)
-								void submit(name.trim());
+							if (!disabled) void submit();
 						}}
 					>
-						<h2>重命名项目</h2>
-						<input
-							aria-label="项目名称"
-							maxLength={80}
-							value={name}
-							onFocus={(e) => e.currentTarget.select()}
-							onChange={(e) => {
-								warn("");
-								setName(e.target.value);
-							}}
-							disabled={busy}
-						/>
+						<h2>{deleting ? project.name : "重命名项目"}</h2>
+						{deleting ? (
+							<p>无法恢复</p>
+						) : (
+							<input
+								aria-label="项目名称"
+								maxLength={80}
+								value={name}
+								onFocus={(e) => e.currentTarget.select()}
+								onChange={(e) => {
+									warn("");
+									setName(e.target.value);
+								}}
+								disabled={busy}
+							/>
+						)}
 						{error && <p role="alert">{error}</p>}
 						<div className="actions">
 							<button type="button" onClick={close} disabled={busy}>
@@ -131,9 +165,9 @@ export function ProjectMenu({ project, library, edit, renamed }: Props) {
 							<button
 								className="create-project"
 								type="submit"
-								disabled={busy || !name.trim() || name.trim() === project.name}
+								disabled={disabled}
 							>
-								{busy ? "正在保存…" : "保存"}
+								{deleting ? "删除" : busy ? "正在保存…" : "保存"}
 							</button>
 						</div>
 					</form>

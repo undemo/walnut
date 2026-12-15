@@ -23,10 +23,11 @@ export function Download() {
 		if (!frame) return;
 		setBusy(true);
 		try {
+			const translated = ws.rpc.translated;
 			const pdf = await ws.rpc.pdf(frame.revision);
 			const link = document.createElement("a");
 			link.href = URL.createObjectURL(pdf);
-			link.download = "main.pdf";
+			link.download = translated ? "translation.pdf" : "main.pdf";
 			link.click();
 			setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 		} catch (error) {

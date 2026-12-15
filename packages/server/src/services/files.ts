@@ -77,7 +77,7 @@ async function paired(
 	if (pairs.some((w) => w.to && !texPath.safeParse(w.to).success))
 		throw new LeafError(
 			"type_mismatch",
-			"该文件已配对中文影子文档，改名请保留 .tex 扩展名",
+			"该文件已有译稿，改名请保留 .tex 扩展名",
 		);
 	const next = {
 		...table,

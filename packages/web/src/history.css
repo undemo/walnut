@@ -1,20 +1,9 @@
-.setup,
 .oversized,
 nav [role="alert"] {
 	padding: 10px;
 	overflow-wrap: anywhere;
 	font-size: 0.94em;
 }
-.setup {
-	background: var(--bg-active);
-	max-height: 45%;
-	overflow: auto;
-	flex-shrink: 0;
-}
-.setup p {
-	margin: 6px 0;
-}
-.setup button:first-child,
 .new-version {
 	color: var(--accent);
 }

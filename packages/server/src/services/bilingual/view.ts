@@ -10,6 +10,8 @@ import {
 	type Segment,
 	segments,
 	status,
+	translationRoute,
+	translations,
 } from "@leaf/bilingual";
 import {
 	type AlignmentEntry,
@@ -88,7 +90,7 @@ export function bind(
 ) {
 	const { zh, en } = snapshot;
 	const rows = fresh
-		? link(zh.parts, en.parts, state.direction === "zh-to-en" ? "zh" : "en")
+		? link(zh.parts, en.parts, translationRoute(state).sourceSlot)
 		: state.files[path];
 	if (!rows) throw new LeafError("init_conflict", "中英文结构不一致");
 	if (!fresh) {
@@ -193,11 +195,7 @@ function entry(
 			...(en ? { en: side(en) } : {}),
 			kind: part.kind,
 			pinned: row?.pinned ?? false,
-			direction: task
-				? task.plan.lang === "zh"
-					? "zh-to-en"
-					: "en-to-zh"
-				: undefined,
+			direction: task && translations[task.plan.lang].direction,
 			mode: !zh || !en ? "unpaired" : part.copy ? "copy" : "translate",
 			status:
 				conflicts.has(part.id) || (en && conflicts.has(en.id))

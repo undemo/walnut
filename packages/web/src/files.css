@@ -99,10 +99,16 @@ summary[data-file] {
 	flex: none;
 	width: 14px;
 }
-.tree dialog img {
+.file-preview {
+	height: 100%;
+	overflow: auto;
+	background: var(--bg-canvas);
+	padding: 12px;
+}
+.file-preview img {
 	display: block;
-	max-width: 80vw;
-	max-height: 75vh;
+	margin: 0 auto 12px;
+	max-width: 100%;
 }
 .transfers {
 	position: fixed;

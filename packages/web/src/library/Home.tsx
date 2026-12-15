@@ -151,7 +151,7 @@ function Toolbar({
 				/>
 			</label>
 			<div className="views">
-				{["瀑布流", "列表"].map((label, index) => (
+				{["封面视图", "列表视图"].map((label, index) => (
 					<button
 						type="button"
 						key={label}
@@ -285,6 +285,9 @@ export function Home({ library }: { library: LibraryClient }) {
 									library={library}
 									labels={labels}
 									edit={() => open(p)}
+									deleted={() =>
+										set((all) => all?.filter((a) => a.id !== p.id))
+									}
 									renamed={(item) =>
 										set((all) => all?.map((a) => (a.id === p.id ? item : a)))
 									}

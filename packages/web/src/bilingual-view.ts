@@ -39,7 +39,7 @@ export class BilingualView {
 		workspace.store.subscribe((s, old) => {
 			if (s.active !== old.active && this.state.getState().shown) {
 				if (old.active) paint(old.active, "en");
-				this.refresh();
+				this.refresh(!old.active);
 			}
 		});
 		workspace.rpc.on("bilingual.changed", (data) => this.receive(data));
@@ -56,14 +56,25 @@ export class BilingualView {
 		if (shown) {
 			this.workspace.agent.show(false);
 			this.workspace.history.show(false);
+			if (
+				this.active &&
+				!texPath.safeParse(this.active.path).success &&
+				this.workspace.mainFile
+			) {
+				void this.workspace
+					.open(this.workspace.mainFile)
+					.then(() => this.refresh(true));
+				return;
+			}
+			if (this.active) this.workspace.activateSource(this.active.path);
 		}
-		this.refresh();
+		this.refresh(shown);
 	};
 	private get active() {
 		return this.workspace.store.getState().active;
 	}
 	private heading: number | undefined;
-	private refresh() {
+	private refresh(start = false) {
 		this.heading = undefined;
 		this.state.setState({
 			shadow: undefined,
@@ -75,8 +86,18 @@ export class BilingualView {
 		if (!active || !texPath.safeParse(active.path).success) return;
 		if (!this.state.getState().shown) return paint(active, "en");
 		void this.rpc
-			.call("bilingual.status", { path: active.path })
-			.then((data) => this.receive(data))
+			.call("bilingual.status", { path: active.path, resume: start })
+			.then((data) => {
+				this.receive(data);
+				if (
+					start &&
+					this.state.getState().shown &&
+					data.available &&
+					(!data.direction || data.unfinished) &&
+					data.progress?.state !== "running"
+				)
+					void this.init({ direction: "auto" });
+			})
 			.catch(this.fail);
 	}
 	private async attach(path: DocumentSession["path"]) {
@@ -157,7 +178,7 @@ export class BilingualView {
 		const doc = entry.en ? this.active : this.state.getState().shadow;
 		if (!doc?.synced || !part || part.range.from > doc.view.state.doc.length)
 			return "查看失败段落";
-		return `${entry.en ? "英文" : "中文"}第 ${doc.view.state.doc.lineAt(part.range.from).number} 行`;
+		return `${entry.en ? "原稿" : "译稿"}第 ${doc.view.state.doc.lineAt(part.range.from).number} 行`;
 	}
 	focus(entry: AlignmentEntry) {
 		const { shadow } = this.state.getState();
@@ -181,9 +202,8 @@ export class BilingualView {
 	}
 	init(input: Params<"bilingual.init">) {
 		return this.run(async () => {
-			await this.rpc.call("bilingual.init", input);
-			if ("drafts" in input && input.drafts?.[0])
-				await this.workspace.open(input.drafts[0].path);
+			const progress = await this.rpc.call("bilingual.init", input);
+			if (!this.state.getState().progress) this.state.setState({ progress });
 		});
 	}
 	review(id: Params<"patch.accept">["id"], accept: boolean) {

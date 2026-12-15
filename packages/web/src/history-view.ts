@@ -154,12 +154,6 @@ export class HistoryView {
 			this.state.setState({ busy: "" });
 		}
 	}
-	readonly enable = () =>
-		this.act("正在设置…", async () => {
-			const repository = await this.rpc.call("history.init", {});
-			this.state.setState({ repository });
-			this.show(true);
-		});
 	readonly create = (name: string) =>
 		this.act("正在创建里程碑…", async () => {
 			const entry = await this.rpc.call("history.createMilestone", { name });

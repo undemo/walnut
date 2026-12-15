@@ -4,7 +4,7 @@ import {
 	receiveUpdates,
 	sendableUpdates,
 } from "@codemirror/collab";
-import { ChangeSet, EditorState } from "@codemirror/state";
+import { ChangeSet, EditorState, type Transaction } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import {
 	type DocState,
@@ -41,7 +41,47 @@ const numberGutter = lineNumbers({
 });
 /** Keep pending changes alive when the user switches source files. */
 export class DocumentSession {
-	readonly view: EditorView;
+	view: EditorView;
+	private views = new Set<EditorView>();
+	private dispatch = (
+		transactions: readonly Transaction[],
+		origin: EditorView,
+	) => {
+		const last = transactions.at(-1);
+		if (last && transactions.some((t) => t.docChanged))
+			void this.push(last.state);
+		for (const view of this.views)
+			if (view !== origin) view.update(transactions);
+		origin.update(transactions);
+	};
+	mount(host: HTMLElement) {
+		const view = this.view.dom.parentNode
+			? new EditorView({
+					state: this.view.state,
+					dispatchTransactions: this.dispatch,
+				})
+			: this.view;
+		this.views.add(view);
+		const focus = () => {
+			this.view = view;
+		};
+		view.dom.addEventListener("focusin", focus);
+		host.replaceChildren(view.dom);
+		view.requestMeasure();
+		return () => {
+			view.dom.removeEventListener("focusin", focus);
+			view.dom.remove();
+			if (this.views.size > 1) {
+				this.views.delete(view);
+				view.destroy();
+				if (this.view === view) this.view = [...this.views][0] ?? this.view;
+			}
+		};
+	}
+	destroy() {
+		for (const view of this.views) view.destroy();
+		this.views.clear();
+	}
 	readonly dropCursors = new Set<{ pos: number }>();
 	private sending: Promise<Result<"doc.push">> | undefined;
 	constructor(
@@ -55,12 +95,7 @@ export class DocumentSession {
 		hover: import("@codemirror/state").Extension,
 	) {
 		this.view = new EditorView({
-			dispatchTransactions: (transactions, view) => {
-				const last = transactions.at(-1);
-				if (last && transactions.some((t) => t.docChanged))
-					void this.push(last.state);
-				view.update(transactions);
-			},
+			dispatchTransactions: this.dispatch,
 			state: EditorState.create({
 				doc: state.text,
 				extensions: [
@@ -82,9 +117,11 @@ export class DocumentSession {
 				],
 			}),
 		});
+		this.views.add(this.view);
 	}
 	private track(cursor: (offset: number) => void) {
 		return EditorView.updateListener.of((change) => {
+			if (change.view !== this.view) return;
 			if (change.selectionSet || change.docChanged)
 				cursor(change.state.selection.main.head);
 			if (!change.docChanged) return;

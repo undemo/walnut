@@ -5,12 +5,15 @@ import {
 } from "dockview-react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { BilingualPanel, Progress } from "../bilingual.tsx";
 import { Editor } from "../editor/Editor.tsx";
 import { Comparison } from "../history.tsx";
 import { PdfTools, Preview } from "../preview.tsx";
 import { Sidebar } from "../sidebar.tsx";
 import { Chat } from "../timeline.tsx";
+import { bindFiles, FilePanel } from "./FilePanel.tsx";
 import { restore } from "./layout.ts";
+import { ScrollLocks } from "./ScrollLocks.tsx";
 import { useStudio } from "./workspace.ts";
 import "dockview-react/dist/styles/dockview.css";
 import "./dock.css";
@@ -18,8 +21,18 @@ import "./dock.css";
 const components = {
 	chat: Chat,
 	side: () => <Sidebar workspace={useStudio().ws} />,
-	source: () => <Editor />,
-	zh: () => <Editor chinese />,
+	source: FilePanel,
+	file: FilePanel,
+	zh: () => {
+		const { ws } = useStudio();
+		return (
+			<div className="translation">
+				<Progress ui={ws.bilingual} />
+				<Editor chinese />
+				<BilingualPanel ui={ws.bilingual} />
+			</div>
+		);
+	},
 	pdf: () => <Preview workspace={useStudio().ws} />,
 	diff: () => <Comparison history={useStudio().ws.history} />,
 };
@@ -41,21 +54,24 @@ function SideTab() {
 		</div>
 	);
 }
-function Tab({ api }: IDockviewPanelHeaderProps) {
-	const { ws } = useStudio();
-	const path = useStore(ws.store, (s) => s.active?.path);
+function Tab({ api, params }: IDockviewPanelHeaderProps) {
+	const path = params.path ?? (api.id === "source" ? "main.tex" : undefined);
 	if (api.id === "side") return <SideTab />;
-	const title = api.id === "source" ? (path ?? "源码") : api.title;
+	const title = path?.split("/").at(-1) ?? api.title;
 	return (
-		<div className="tab" title={api.id === "source" ? path : title}>
+		<div className="tab" title={path ?? title}>
 			<span aria-hidden="true" className="grab">
 				⠿
 			</span>
 			{title}
-			{(api.id === "diff" || api.id === "chat") && (
+			{(api.id === "diff" ||
+				api.id === "chat" ||
+				api.id.startsWith("file-")) && (
 				<button
 					type="button"
-					aria-label={api.id === "chat" ? "关闭对话" : "关闭差异"}
+					aria-label={
+						path ? `关闭 ${title}` : api.id === "chat" ? "关闭对话" : "关闭差异"
+					}
 					onClick={() => api.close()}
 				>
 					×
@@ -127,6 +143,7 @@ function Actions({
 }
 export function Dock() {
 	const studio = useStudio();
+	const [ready, setReady] = useState(false);
 	const dispose = useRef<() => void>(undefined);
 	const [narrow, set] = useState(innerWidth <= 1320);
 	useEffect(() => {
@@ -149,9 +166,16 @@ export function Dock() {
 				theme={{ name: "walnut", className: "walnut", gap: narrow ? 2 : 3 }}
 				onReady={({ api }) => {
 					studio.api = api;
-					dispose.current = restore(api, studio.ws);
+					setReady(true);
+					const unbind = bindFiles(api, studio.ws);
+					const end = restore(api, studio.ws);
+					dispose.current = () => {
+						end();
+						unbind();
+					};
 				}}
 			/>
+			{ready && <ScrollLocks />}
 		</div>
 	);
 }

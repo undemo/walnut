@@ -3,7 +3,7 @@ import "./view.css";
 import "./themes.css";
 import { useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { linkScroll } from "../bilingual-editor.ts";
+
 import type { DocumentSession } from "../document.ts";
 import { drop } from "../file-actions.ts";
 import { highlight } from "../patch-marks.ts";
@@ -23,37 +23,41 @@ function useMarks(
 	}, [doc, items]);
 }
 
-export function Editor({ chinese = false }: { chinese?: boolean }) {
+export function Editor({
+	chinese = false,
+	source,
+}: {
+	chinese?: boolean;
+	source?: DocumentSession;
+}) {
 	const studio = useStudio();
 	const { ws, state } = studio;
 	const trial = useStore(state, (s) => s.trial);
 	const active = useStore(ws.store, (s) => s.active);
 	const zh = useStore(ws.bilingual.state, (s) => s.shadow);
-	const doc = chinese ? zh : active;
+	const doc = chinese ? zh : source;
+	const visible = chinese || active === doc;
 	const host = useHost(doc);
 	const math = useStore(ws.prefs.state, (s) => s.math);
 	useLayoutEffect(() => {
 		if (doc) configureMath(doc.view, math);
 	}, [doc, math]);
 	useMarks(ws, doc);
-	useLayoutEffect(() => {
-		if (chinese && zh && active)
-			return linkScroll(
-				zh,
-				active,
-				() => ws.bilingual.state.getState().data,
-				ws.bilingual.select,
-			);
-	}, [chinese, zh, active, ws]);
+
 	return doc ? (
 		<section
 			data-path={doc.path}
 			className={chinese ? "shadow" : "original"}
-			aria-label={chinese ? "中文影子文档" : "英文源码"}
+			aria-label={chinese ? "译稿" : "原稿"}
 		>
-			<div
+			<fieldset
 				className="editor"
 				ref={host}
+				onFocusCapture={() => {
+					if (!chinese && doc !== active) ws.activate(doc, false);
+				}}
+				onKeyUp={() => ws.bilingual.select(chinese ? "zh" : "en")}
+				onPointerUp={() => ws.bilingual.select(chinese ? "zh" : "en")}
 				{...drop(ws, { editor: doc })}
 				onMouseDownCapture={(e) => {
 					if (
@@ -74,12 +78,13 @@ export function Editor({ chinese = false }: { chinese?: boolean }) {
 					studio.run("forward");
 				}}
 			/>
-			{!chinese && !trial && <Errors doc={doc} />}
-			{trial ? (
-				<Trial item={trial} chinese={chinese} doc={doc} />
-			) : (
-				<SelectionBar key={doc.path} doc={doc} />
-			)}
+			{visible && !chinese && !trial && <Errors doc={doc} />}
+			{visible &&
+				(trial ? (
+					<Trial item={trial} chinese={chinese} doc={doc} />
+				) : (
+					<SelectionBar key={doc.path} doc={doc} />
+				))}
 		</section>
 	) : chinese ? (
 		<ChinesePlaceholder />
@@ -90,31 +95,15 @@ export function Editor({ chinese = false }: { chinese?: boolean }) {
 
 function ChinesePlaceholder() {
 	const { ws } = useStudio();
-	const { data, error } = useStore(ws.bilingual.state);
-	if (error) return <p className="empty">{error}</p>;
-	if (!data || data.shadow) return <p className="empty">正在读取中文稿…</p>;
-	const path = data.pairedPath;
-	return (
-		<p className="empty">
-			{path ? (
-				<button type="button" onClick={() => ws.open(path)}>
-					打开已有中文稿 · {path}
-				</button>
-			) : (
-				"请在文件页开启双语初始化"
-			)}
-		</p>
-	);
+	const data = useStore(ws.bilingual.state, (s) => s.data);
+	return <p className="empty">{data?.pairedPath ? "当前文件没有译稿" : ""}</p>;
 }
 
 function useHost(doc: DocumentSession | null | undefined) {
-	const host = useRef<HTMLDivElement>(null);
+	const host = useRef<HTMLFieldSetElement>(null);
 	useLayoutEffect(() => {
 		if (!host.current || !doc) return;
-		const { view } = doc;
-		host.current.replaceChildren(view.dom);
-		view.requestMeasure();
-		return () => view.dom.remove();
+		return doc.mount(host.current);
 	}, [doc]);
 	return host;
 }

@@ -119,7 +119,7 @@ export function Trial({ doc, item, chinese }: Props) {
 	return (
 		<Inline doc={doc} {...location.range}>
 			<div tabIndex={-1} className="trial">
-				<small>{chinese ? "双语联改 · 中文侧" : "试读 · PDF 仍为原稿"}</small>
+				<small>{chinese ? "双语联改 · 译稿" : "试读 · PDF 仍为原稿"}</small>
 				{original ? (
 					<pre>{change.before}</pre>
 				) : (

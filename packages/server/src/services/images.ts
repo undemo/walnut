@@ -142,12 +142,35 @@ async function result(dir: string, path: string) {
 	checkSize((await stat(full)).size);
 	return readFile(full);
 }
+export function renderPdfPage(pdf: Buffer, page: number, scale: number) {
+	return withTemporaryFile(pdf, async (dir) => {
+		await command(dir, "mutool", [
+			"draw",
+			"-F",
+			"png",
+			"-r",
+			String(72 * scale),
+			"-o",
+			"page.png",
+			"input",
+			String(page),
+		]);
+		return result(dir, "page.png");
+	});
+}
 async function withInput<T>(
 	bytes: Buffer,
 	fn: (dir: string) => Promise<T>,
 	signal?: AbortSignal,
 ) {
 	checkSize(bytes.length);
+	return withTemporaryFile(bytes, fn, signal);
+}
+async function withTemporaryFile<T>(
+	bytes: Buffer,
+	fn: (dir: string) => Promise<T>,
+	signal?: AbortSignal,
+) {
 	const dir = await mkdtemp(join(tmpdir(), "leaf-asset-"));
 	try {
 		await writeFile(join(dir, "input"), bytes, { signal });
@@ -233,7 +256,18 @@ export async function imageInfo(
 		signal,
 	);
 }
-async function pdfPage(dir: string, size: number) {
+export function pdfCount(pdf: Buffer) {
+	return withInput(pdf, async (dir) =>
+		Number(
+			await command(dir, "mutool", [
+				"show",
+				"input",
+				"trailer/Root/Pages/Count",
+			]),
+		),
+	);
+}
+async function pdfPage(dir: string, size: number, page = 1) {
 	await command(dir, "mutool", [
 		"draw",
 		"-F",
@@ -245,7 +279,7 @@ async function pdfPage(dir: string, size: number) {
 		"-o",
 		"page.png",
 		"input",
-		"1",
+		String(page),
 	]);
 	return result(dir, "page.png");
 }
@@ -266,13 +300,28 @@ export function thumbnail(pdf: Buffer) {
 	// Windows ships MuPDF but no Unix MIME tools. Only the compiler supplies this PDF.
 	return windows ? withInput(pdf, render) : temporary("main.pdf", pdf, render);
 }
-export function preview(name: string, bytes: Buffer, signal?: AbortSignal) {
+export function preview(
+	name: string,
+	bytes: Buffer,
+	signal?: AbortSignal,
+	pageNumber = 1,
+) {
+	if (windows && /\.pdf$/i.test(name))
+		return withInput(bytes, async (dir) => {
+			const page = await pdfPage(dir, 1600, pageNumber);
+			return {
+				mime: "image/png",
+				bytes: page,
+				width: page.readUInt32BE(16),
+				height: page.readUInt32BE(20),
+			};
+		});
 	return temporary(
 		name,
 		bytes,
 		async (dir, ext, mime) => {
 			if (ext === "pdf") {
-				const page = await pdfPage(dir, 1600);
+				const page = await pdfPage(dir, 1600, pageNumber);
 				return {
 					mime: "image/png",
 					bytes: page,

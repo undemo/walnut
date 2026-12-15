@@ -71,7 +71,7 @@ function Change({ patch }: { patch: Patch }) {
 			/>
 			{patch.origin === "agent" && patch.zh && (
 				<TextDiff
-					labels={["中文原文", "中文建议"]}
+					labels={["译稿原文", "译稿建议"]}
 					before={patch.zh.before}
 					after={patch.zh.after}
 				/>

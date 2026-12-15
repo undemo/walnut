@@ -7,6 +7,10 @@
 	min-height: 0;
 }
 .editor {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
 	contain: layout paint;
 }
 .editor .cm-editor {

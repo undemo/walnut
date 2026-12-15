@@ -1,44 +1,11 @@
 import { useState } from "react";
 import { useStore } from "zustand";
-import { BilingualPanel } from "./bilingual.tsx";
 import { drop } from "./file-actions.ts";
 import { FileTree } from "./files.tsx";
 import { HistoryPanel } from "./history.tsx";
-import type { HistoryView } from "./history-view.ts";
 import { Outline } from "./outline/Outline.tsx";
 import type { WorkspaceView } from "./store.ts";
 import "./history.css";
-
-function Setup({ history }: { history: HistoryView }) {
-	const { repository: repo, active, busy, error } = useStore(history.state);
-	const [later, dismiss] = useState(false);
-	if (!repo) return null;
-	if (repo.state === "unavailable")
-		return active && <p>历史不可用，请检查项目根目录的 Git 仓库与忽略规则。</p>;
-	const missing = repo.state === "missing";
-	if (missing ? later && !active : !active || !repo.needsIgnore) return null;
-	return (
-		<div className="setup">
-			<strong>{missing ? "启用项目历史？" : "补齐忽略规则"}</strong>
-			<p>
-				{missing &&
-					"在项目目录创建 Git 仓库，记录未忽略的文件和 .leaf 元数据。"}
-				更新 .gitignore，排除缓存和编译产物。
-			</p>
-			<div className="actions">
-				<button type="button" disabled={!!busy} onClick={history.enable}>
-					{busy ? busy : missing ? "启用历史" : "更新规则"}
-				</button>
-				{missing && !active && (
-					<button type="button" disabled={!!busy} onClick={() => dismiss(true)}>
-						暂不
-					</button>
-				)}
-			</div>
-			{error && <p role="alert">{error}</p>}
-		</div>
-	);
-}
 
 function Files({ workspace }: { workspace: WorkspaceView }) {
 	const key = `walnut.split.${workspace.storageId}`;
@@ -53,7 +20,6 @@ function Files({ workspace }: { workspace: WorkspaceView }) {
 			}}
 		>
 			<div className="tree" {...drop(workspace, { dir: "" })}>
-				<BilingualPanel ui={workspace.bilingual} />
 				<FileTree workspace={workspace} />
 			</div>
 			<button
@@ -83,7 +49,7 @@ export function Sidebar({ workspace }: { workspace: WorkspaceView }) {
 	const { active, repository, backgroundError } = useStore(history.state);
 	return (
 		<nav aria-label="项目侧栏">
-			<Setup history={history} />
+			{active && repository?.state === "unavailable" && <p>项目历史不可用</p>}
 			<div hidden={active} className="files">
 				<Files workspace={workspace} />
 			</div>

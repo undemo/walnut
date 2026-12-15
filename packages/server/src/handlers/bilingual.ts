@@ -9,7 +9,7 @@ export function bilingualHandlers(service: BilingualService) {
 		},
 		"bilingual.init": (p) => service.init(p),
 		"bilingual.cancel": (p) => service.cancel(p.runId),
-		"bilingual.status": (p) => service.status(p.path),
+		"bilingual.status": (p) => service.status(p.path, p.resume),
 		"bilingual.pin": async ({ enBlockId, pinned }) => {
 			(await service.find(enBlockId)).pin(enBlockId, pinned);
 			return {};

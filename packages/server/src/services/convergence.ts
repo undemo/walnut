@@ -13,6 +13,8 @@ import { type Miss, missing } from "./tex/resolve.ts";
 export class Revision {
 	declare liveMiss?: Miss;
 	readPdf: FullResult["readPdf"];
+	readSync: FullResult["readSync"];
+	fingerprint?: string;
 	readonly accepted = performance.now();
 	readonly cancel = new Cancellation();
 	readonly finished = Promise.withResolvers<void>();
@@ -35,6 +37,7 @@ export interface Context {
 	active(job: Revision): boolean;
 	scale(): number;
 	flush(): void;
+	fingerprint?(): string;
 	session(): Promise<LiveSession>;
 	promoted(scale: number): void;
 	sealed(): boolean;
@@ -90,6 +93,7 @@ export class Convergence {
 		try {
 			this.ctx.flush();
 			if (!current()) return false;
+			if (this.ctx.fingerprint) job.fingerprint = this.ctx.fingerprint();
 			this.log.info({ revision: job.id, fallback }, "preview.full.start");
 			const build = await this.engines.build(
 				this.root,
@@ -129,6 +133,7 @@ export class Convergence {
 		if (!fallback) await job.finished.promise;
 		if (!current()) return;
 		job.readPdf = build.readPdf?.bind(build);
+		job.readSync = build.readSync?.bind(build);
 		const packet = build.frame(),
 			data = delivery.parse(packet.data),
 			inputs = build.inputs;

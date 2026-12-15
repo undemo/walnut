@@ -26,7 +26,7 @@ const inputHit = z.object({
 const target = z.object({ path: filePath, line: z.number().int().positive() });
 export class SyncService {
 	private ws: Workspace;
-	private preview: PreviewService;
+	preview: PreviewService;
 	private log: Logger;
 	constructor(ws: Workspace, preview: PreviewService, log: Logger) {
 		this.ws = ws;

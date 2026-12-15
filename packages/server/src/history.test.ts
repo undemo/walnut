@@ -126,8 +126,8 @@ it("publishes reversible restores through real clients without moving the branch
 	try {
 		expect(
 			(await rpc.call("project.open", { root: "." })).repository.state,
-		).toBe("missing");
-		await rpc.call("history.init", {});
+		).toBe("ready");
+
 		const first = await rpc.call("history.createMilestone", { name: "初稿" });
 		expect(git(root, "status", "--short")).toBe("");
 		await checkBlocks(rpc, first.id, observer);

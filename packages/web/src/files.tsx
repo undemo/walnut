@@ -1,5 +1,5 @@
 import type { FileEntry, FilePath } from "@leaf/protocol";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { create, draggable, drop, parent, upload } from "./file-actions.ts";
 import type { WorkspaceView } from "./store.ts";
@@ -18,7 +18,11 @@ function Branch({ dir, ...tree }: Tree & { dir: string }) {
 		.get(dir)
 		?.map(({ path, editable, preview: image, directory }) => {
 			const name = path.split("/").at(-1);
-			const attrs = { title: path, "data-file": path, ...draggable(path) };
+			const attrs = {
+				title: path,
+				"data-file": path,
+				...draggable(path, !!(image || editable)),
+			};
 			return directory ? (
 				<details key={path} open {...drop(ws, { dir: path })}>
 					<summary {...attrs}>{name}</summary>
@@ -31,8 +35,7 @@ function Branch({ dir, ...tree }: Tree & { dir: string }) {
 					{...attrs}
 					className={active === path ? "selected" : ""}
 					onClick={() => {
-						if (editable) void ws.open(path);
-						else if (image) preview(path);
+						if (editable || image) preview(path);
 						else window.open(ws.rpc.fileUrl(path), "_blank", "noopener");
 					}}
 				>
@@ -86,8 +89,6 @@ function Toolbar({ workspace: ws }: Props) {
 export function FileTree({ workspace }: Props) {
 	const files = useStore(workspace.store, (s) => s.files);
 	const active = useStore(workspace.store, (s) => s.active?.path);
-	const [path, set] = useState<FilePath>();
-	const dialog = useRef<HTMLDialogElement>(null);
 	const childrenByDir = useMemo(
 		() => Map.groupBy(files, (f) => parent(f.path)),
 		[files],
@@ -100,26 +101,8 @@ export function FileTree({ workspace }: Props) {
 				childrenByDir={childrenByDir}
 				active={active}
 				dir=""
-				preview={(file) => {
-					set(file);
-					dialog.current?.showModal();
-				}}
+				preview={workspace.activateSource}
 			/>
-			<dialog aria-label="图片预览" ref={dialog} onClose={() => set(undefined)}>
-				<button type="button" onClick={() => dialog.current?.close()}>
-					关闭 · {path}
-				</button>
-				{path && (
-					<img
-						alt={path}
-						src={workspace.rpc.fileUrl(path, true)}
-						onError={() => {
-							dialog.current?.close();
-							workspace.fault("图片预览失败");
-						}}
-					/>
-				)}
-			</dialog>
 		</>
 	);
 }

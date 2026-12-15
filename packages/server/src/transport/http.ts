@@ -70,6 +70,7 @@ export function httpHandler(
 				workspace: Workspace;
 				assets: AssetService;
 				preview: PreviewService;
+				translated: PreviewService | undefined;
 				hold: () => () => void;
 		  }
 		| undefined
@@ -104,7 +105,12 @@ export function httpHandler(
 			const current = await project(url);
 			if (!current) return reply(res, 404, "项目不存在");
 			release = current.hold();
-			const { workspace, assets, preview } = current;
+			const { workspace, assets } = current;
+			const preview =
+				url.searchParams.get("translated") === "1"
+					? current.translated
+					: current.preview;
+			if (!preview) return reply(res, 404, "译稿未打开");
 			if (
 				(req.method === "POST" && url.pathname === "/assets") ||
 				(req.method === "GET" && url.pathname === "/file")

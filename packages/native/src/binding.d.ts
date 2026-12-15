@@ -51,6 +51,14 @@ export interface NativePlan {
 export declare function byteOffset(text: string, units: number): number;
 export declare function utf16Offset(text: string, byte: number): number;
 export declare class NativeBuild {
+	readSync(): Buffer;
+	static restoreLocator(
+		root: string,
+		pdf: Buffer,
+		sync: Buffer,
+		paths: string[],
+		cancel: Cancellation,
+	): Promise<NativeLocator>;
 	static run(
 		root: string,
 		revision: number,

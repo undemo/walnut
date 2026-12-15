@@ -443,6 +443,7 @@ button.create-project:enabled:hover {
 	min-width: 0;
 }
 .import-body h2 {
+	overflow-wrap: anywhere;
 	font-size: 15px;
 }
 .import-body .create-project {

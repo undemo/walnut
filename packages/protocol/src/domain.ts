@@ -59,6 +59,9 @@ export const rawFrame = z.object({
 	diagnostics: z.array(diagnostic),
 });
 export const frame = rawFrame.extend({
+	position: z
+		.object({ page: z.number().int().positive(), offset: z.number() })
+		.optional(),
 	syncState: z.enum(["pending", "ready", "unavailable"]).default("pending"),
 	seq: z.number().int().nonnegative(),
 	stage: z.enum(["live", "converged"]),

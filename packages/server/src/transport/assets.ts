@@ -6,7 +6,7 @@ import { filePath, LeafError } from "@leaf/protocol";
 import type { Logger } from "pino";
 import { ZodError, z } from "zod";
 import type { AssetService } from "../services/assets.ts";
-import { checkSize, preview, readImage } from "../services/images.ts";
+import { checkSize, pdfCount, preview, readImage } from "../services/images.ts";
 import { sourcePath } from "../workspace/files.ts";
 import { checkNames } from "../workspace/paths.ts";
 import type { Workspace } from "../workspace/workspace.ts";
@@ -45,7 +45,15 @@ async function projectFile(ws: Workspace, url: URL, res: ServerResponse) {
 		throw new LeafError("file_unavailable", "文件不可用");
 	const full = sourcePath(ws.root, path);
 	if (url.searchParams.get("preview") === "1") {
-		const { mime, bytes } = await preview(path, await readImage(full));
+		const input = await readImage(full);
+		if (url.searchParams.has("count") && /\.pdf$/i.test(path))
+			return json(res, 200, { pages: await pdfCount(input) });
+		const page = z.coerce
+			.number()
+			.int()
+			.positive()
+			.parse(url.searchParams.get("page") ?? 1);
+		const { mime, bytes } = await preview(path, input, undefined, page);
 		res.writeHead(200, { "Content-Type": mime });
 		res.end(bytes);
 		return;

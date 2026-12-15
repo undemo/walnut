@@ -3,7 +3,7 @@ import type { WorkspaceView } from "../store.ts";
 export const presets = {
 	classic: "经典三栏",
 	vertical: "源码与 PDF 上下",
-	bilingual: "双语四栏",
+
 	focus: "专注写作",
 	reset: "重置布局",
 };
@@ -38,17 +38,21 @@ function shadow(api: DockviewApi, shown: boolean) {
 		api.addPanel({
 			id: "zh",
 			component: "zh",
-			title: "中文 · 联动编辑",
+			title: "译稿",
 			position: { direction: "left", referencePanel: "source" },
 		});
 }
 export function arrange(api: DockviewApi, ws: WorkspaceView, key: Preset) {
 	api.clear();
-	const dual = key === "bilingual";
-	if (dual !== ws.bilingual.state.getState().shown) ws.bilingual.toggle();
-	api.addPanel({ id: "source", component: "source", title: "源码" });
-	if (key === "focus") return;
+	const dual = ws.bilingual.state.getState().shown;
+	api.addPanel({
+		id: "source",
+		component: "source",
+		title: ws.mainFile ?? "main.tex",
+		params: { path: ws.mainFile },
+	});
 	if (dual) shadow(api, true);
+	if (key === "focus") return;
 	api.addPanel({
 		id: "pdf",
 		component: "pdf",
@@ -92,9 +96,10 @@ export function restore(api: DockviewApi, ws: WorkspaceView) {
 	} else arrange(api, ws, ws.prefs.state.getState().layout);
 	const off = ws.bilingual.state.subscribe((s, prev) => {
 		if (s.shown !== prev.shown && api.getPanel("source")) {
+			const sidebar = api.getPanel("side");
+			const width = sidebar?.api.width;
 			shadow(api, s.shown);
-			if (s.shown && !api.getPanel("side")?.group.api.isVisible)
-				toggleSide(api);
+			if (sidebar && width) sidebar.api.setSize({ width });
 		}
 	});
 	const save = () => localStorage.setItem(key, JSON.stringify(api.toJSON()));

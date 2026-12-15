@@ -28,6 +28,8 @@ interface State {
 	files: FileEntry[];
 	active: DocumentSession | null;
 	frame: PreviewFrame | null;
+	translated: boolean;
+	paired: boolean;
 	editing: boolean;
 	log: string[];
 	error: string;
@@ -47,6 +49,8 @@ export class WorkspaceView {
 		currentVersion: 0,
 		active: null,
 		frame: null,
+		translated: false,
+		paired: false,
 		editing: false,
 		log: [],
 		error: "",
@@ -66,7 +70,10 @@ export class WorkspaceView {
 	private changed(doc: DocumentSession, edit: boolean) {
 		if (edit) {
 			this.locations.edited();
-			if (!doc.path.startsWith(".leaf/zh/") && !this.store.getState().editing)
+			if (
+				doc.path.startsWith(".leaf/zh/") === this.rpc.translated &&
+				!this.store.getState().editing
+			)
 				this.store.setState({ editing: true });
 			this.history.dismiss();
 		}
@@ -78,7 +85,7 @@ export class WorkspaceView {
 	}
 	private focus = 0;
 	mainFile?: FilePath;
-	activateSource = () => {};
+	activateSource: (path: FilePath) => void = () => {};
 	visiblePage: () => number | undefined = () => undefined;
 	matches(index: number, hash: string) {
 		return this.store
@@ -140,7 +147,7 @@ export class WorkspaceView {
 			.then((state) => {
 				session = this.attach(path, state);
 				if (closed) {
-					session.view.destroy();
+					session.destroy();
 					throw new Error("文件已移除");
 				}
 				for (const event of queue) session.receive(event);
@@ -157,7 +164,7 @@ export class WorkspaceView {
 			close: () => {
 				closed = true;
 				off();
-				session?.view.destroy();
+				session?.destroy();
 			},
 		};
 		this.sessions.set(path, handle);
@@ -166,14 +173,14 @@ export class WorkspaceView {
 	session(path: FilePath, source = path) {
 		return (this.sessions.get(path) ?? this.load(path, source)).ready;
 	}
-	private activate(active: DocumentSession) {
+	activate(active: DocumentSession, reveal = true) {
 		this.store.setState({
 			active,
 			...(active === this.store.getState().active ? {} : { blocks: [] }),
 			currentVersion: active.version,
 			cursor: active.view.state.selection.main.head,
 		});
-		this.activateSource();
+		if (reveal) this.activateSource(active.path);
 	}
 	async open(path: FilePath, line?: number) {
 		this.locations.cancel();
@@ -209,6 +216,20 @@ export class WorkspaceView {
 				requestAnimationFrame(() => resolve()),
 			);
 		select();
+	}
+	async switchPdf(translated: boolean) {
+		if (translated === this.rpc.translated) return;
+		this.locations.cancel();
+		this.locations.clearSnapshot();
+		this.rpc.translated = translated;
+		this.store.setState({ translated, frame: null, editing: false });
+		try {
+			const frame = await this.rpc.call("preview.select", { translated });
+			if (frame && this.rpc.translated === translated) this.show(frame);
+		} catch (error) {
+			this.fault(error);
+			if (translated) void this.switchPdf(false);
+		}
 	}
 	private show = (frame: PreviewFrame) => {
 		const previous = this.store.getState().frame;
@@ -256,7 +277,15 @@ export class WorkspaceView {
 	}
 	async start() {
 		this.rpc.on("tex.changed", (state) => this.tex.setState(state, true));
-		this.rpc.on("preview.frame", this.show);
+		this.rpc.on("preview.frame", (frame) => {
+			if (!this.rpc.translated) this.show(frame);
+		});
+		this.rpc.on("preview.translation", (frame) => {
+			if (this.rpc.translated) this.show(frame);
+		});
+		this.rpc.on("bilingual.changed", (data) =>
+			this.store.setState({ paired: !!data.direction }),
+		);
 		this.rpc.on("doc.updates", (e) =>
 			this.note(`doc.updates · ${e.path} v${e.version} · ${e.origin}`),
 		);
@@ -264,8 +293,14 @@ export class WorkspaceView {
 		try {
 			const info = await this.rpc.call("project.open", { root: "." });
 			this.mainFile = info.mainFile;
+			void this.rpc
+				.call("bilingual.status", { path: info.mainFile })
+				.then((data) => this.store.setState({ paired: !!data.direction }))
+				.catch(this.fault);
 			const id = this.rpc.address.searchParams.get("project");
 			if (id) localStorage.setItem(`walnut.recent.${id}`, String(Date.now()));
+			const frame = await this.rpc.call("preview.current", {});
+			if (frame) this.show(frame);
 			this.history.state.setState({ repository: info.repository });
 			this.store.setState({ files: info.files });
 			void this.open(info.mainFile);
@@ -273,8 +308,6 @@ export class WorkspaceView {
 				.call("tex.current", {})
 				.then((state) => this.tex.setState(state, true))
 				.catch(this.fault);
-			const frame = await this.rpc.call("preview.current", {});
-			if (frame) this.show(frame);
 		} catch (err) {
 			this.fault(err);
 		}

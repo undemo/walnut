@@ -1,9 +1,36 @@
 import { createHash } from "node:crypto";
+import type { Direction } from "@leaf/protocol";
 import type { SourceBlock } from "@leaf/workspace-port";
 
 type Slice = Pick<SourceBlock, "id" | "text">;
 type Side = Slice & { hash: string };
 export type Language = "zh" | "en";
+export const translations = {
+	en: { direction: "en-to-zh", targetLanguage: "zh" },
+	zh: { direction: "zh-to-en", targetLanguage: "en" },
+} as const;
+
+/** The en slot holds the main manuscript, even when its text is Chinese.
+ * Existing imports may start with the zh slot instead.
+ */
+export function translationRoute(
+	{
+		direction,
+		sourceLanguage = "en",
+	}: { direction: Direction; sourceLanguage?: Language | undefined },
+	sourceSlot: Language = direction === "en-to-zh" ? "en" : "zh",
+) {
+	const language =
+		sourceSlot === "en"
+			? sourceLanguage
+			: translations[sourceLanguage].targetLanguage;
+	return {
+		sourceSlot,
+		targetSlot: translations[sourceSlot].targetLanguage,
+		...translations[language],
+	};
+}
+
 export type Pair = {
 	zh: Side;
 	en: Side;

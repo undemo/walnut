@@ -10,6 +10,7 @@ import {
 export interface FullResult {
 	readonly inputs?: string[] | null;
 	readPdf?(): Promise<Buffer>;
+	readSync?(): Buffer;
 	prepare?: NativeFrozen["prepare"];
 	frame(): NativePacket;
 	readonly stats: unknown;

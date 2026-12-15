@@ -248,7 +248,7 @@ export class PatchService {
 		if (state !== "ready")
 			throw new LeafError(
 				state === "missing" ? "history_disabled" : "history_unavailable",
-				"请先启用项目历史",
+				"项目历史不可用",
 			);
 		this.ws.scan("poll");
 		const loc = await this.locate(p);

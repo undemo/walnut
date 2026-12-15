@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import { type Candidate, initialize } from "./initialize.ts";
 import { TranslationQueue } from "./queue.ts";
 import { sample } from "./sample.ts";
-import { pair } from "./state.ts";
+import { pair, translationRoute } from "./state.ts";
 
 function rows(count: number): Candidate[] {
 	return Array.from({ length: count }, (_, i) => {
@@ -19,7 +19,7 @@ function options(controller = new AbortController()) {
 			return JSON.stringify(items.map((item) => `译文${item.source}`));
 		}),
 		terms: [],
-		direction: "en-to-zh" as const,
+		route: translationRoute({ direction: "en-to-zh" }),
 		signal: controller.signal,
 		queue: new TranslationQueue(),
 		progress: vi.fn(),
@@ -76,6 +76,28 @@ test("failed items remain eligible and the next batch still commits", async () =
 	expect((await initialize(items, options())).accepted).toBe(4);
 });
 
+test("Chinese manuscript keeps the en slot and translates both ways", async () => {
+	const table = { direction: "en-to-zh", sourceLanguage: "zh" } as const;
+	const route = translationRoute(table);
+	const opts = options();
+	const items = rows(1);
+	for (const item of items) {
+		item.en.text = "中文原稿";
+		item.zh.text = "Pending";
+		item.row = { ...pair(item.zh, item.en), untranslated: "en" };
+	}
+	await initialize(items, { ...opts, route });
+	const user = opts.model.mock.calls[0]?.[1];
+	expect(user).toContain("中文原稿");
+	expect(user).toContain("zh-to-en");
+	expect(route.targetLanguage).toBe("en");
+	expect(translationRoute(table, "zh")).toMatchObject({
+		direction: "en-to-zh",
+		targetSlot: "en",
+		targetLanguage: "zh",
+	});
+});
+
 test("Chinese import translates the original, not the ASCII target", async () => {
 	const items = rows(1),
 		opts = options();
@@ -84,7 +106,10 @@ test("Chinese import translates the original, not the ASCII target", async () =>
 		item.zh.text = "中文草稿";
 		item.row = { ...pair(item.zh, item.en), untranslated: "zh" };
 	}
-	await initialize(items, { ...opts, direction: "zh-to-en" });
+	await initialize(items, {
+		...opts,
+		route: translationRoute({ direction: "zh-to-en" }),
+	});
 	const user = opts.model.mock.calls[0]?.[1];
 	expect(user).toContain("中文草稿");
 	expect(user).not.toContain("Pending");

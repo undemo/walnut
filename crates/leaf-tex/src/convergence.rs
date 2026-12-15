@@ -13,6 +13,7 @@ pub struct Convergence {
     pdf: Option<fs::File>,
     #[cfg(windows)]
     pdf: Option<Vec<u8>>,
+    pub synctex: Vec<u8>,
     pub frame: PreviewFrame,
     pub auxiliary: Auxiliary,
     pub passes: usize,
@@ -133,8 +134,9 @@ impl FullBuild {
         let mut aux = Vec::new();
         let mut location = None;
         let mut pdf = None;
+        let mut synctex = Vec::new();
         let mut inputs = None;
-        let (log, success) = match self.compile_pdf(fallback, cancel) {
+        let (log, success) = match self.compile_pdf(true, cancel) {
             Ok((build, log, files)) => {
                 inputs = Some(files);
                 collect(build.path(), build.path(), &mut aux)?;
@@ -143,6 +145,7 @@ impl FullBuild {
                 #[cfg(windows)]
                 let document = fs::read(build.path().join("main.pdf"))?;
                 pdf = Some(document);
+                synctex = fs::read(build.path().join("main.synctex.gz")).unwrap_or_default();
                 if fallback {
                     self.inspect_pdf(build.path(), cancel)?;
                     location = Some(build);
@@ -164,6 +167,7 @@ impl FullBuild {
         }
         Ok(Convergence {
             pdf,
+            synctex,
             frame,
             auxiliary: aux,
             passes,

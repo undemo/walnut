@@ -26,13 +26,13 @@ function Workspace() {
 		window.addEventListener("keyup", studio.release, true);
 		window.addEventListener("blur", studio.release);
 		window.addEventListener("keydown", studio.keyboard, true);
-		ws.activateSource = () => studio.reveal("source");
+
 		return () => {
 			window.removeEventListener("keyup", studio.release, true);
 			window.removeEventListener("blur", studio.release);
 			window.removeEventListener("keydown", studio.keyboard, true);
 		};
-	}, [studio, ws]);
+	}, [studio]);
 	return (
 		<>
 			<Topbar />
@@ -42,8 +42,9 @@ function Workspace() {
 			<Transfers workspace={ws} />
 			{agent && <AgentFloat />}
 			{overlay === "palette" && <Palette />}
-			{overlay === "settings" && (
+			{(overlay === "settings" || overlay === "models") && (
 				<Settings
+					models={overlay === "models"}
 					prefs={studio.prefs}
 					studio={studio}
 					close={() => studio.open(null)}

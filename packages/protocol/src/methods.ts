@@ -91,7 +91,10 @@ export const methods = {
 	"bilingual.init": method(initialization, progress),
 	"bilingual.cancel": method(z.strictObject({ runId }), empty),
 	"bilingual.status": method(
-		bilingualStatus.pick({ path: true }).strict(),
+		bilingualStatus
+			.pick({ path: true })
+			.extend({ resume: z.boolean().optional() })
+			.strict(),
 		bilingualStatus,
 	),
 	"bilingual.retranslate": method(bySide, empty),
@@ -209,6 +212,14 @@ export const methods = {
 	"doc.open": method(documentPath, state),
 	"doc.save": method(documentPath, empty),
 	"doc.push": method(push, z.object({ accepted: z.boolean() })),
+	"preview.select": method(
+		z.object({ translated: z.boolean() }),
+		frame.nullable(),
+	),
+	"preview.position": method(
+		z.object({ page: z.number().int().positive(), offset: z.number() }),
+		empty,
+	),
 	"preview.current": method(empty, frame.nullable()),
 	"preview.setEngine": method(
 		z.object({ engine: z.enum(["live", "full"]) }),
@@ -275,6 +286,7 @@ export const notifications = {
 	]),
 	"doc.updates": changed,
 	"preview.frame": frame,
+	"preview.translation": frame,
 	"tex.changed": texState,
 	"fs.changed": z.object({
 		added: z.array(filePath),

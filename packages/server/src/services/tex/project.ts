@@ -56,6 +56,9 @@ export class TexProject {
 	get current() {
 		return this.state;
 	}
+	get fontKey() {
+		return JSON.stringify([this.service.store.system, this.usage.fonts]);
+	}
 	get fonts() {
 		return fontFiles(this.usage.fonts);
 	}

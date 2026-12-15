@@ -123,9 +123,11 @@ export class RpcClient {
 		};
 	}
 	/** Download the vector document only if its revision still matches the preview. */
+	translated = false;
 	async pdf(revision: number, signal?: AbortSignal) {
 		const url = new URL("/pdf", this.address);
 		url.search = this.address.search;
+		if (this.translated) url.searchParams.set("translated", "1");
 		url.searchParams.set("revision", String(revision));
 		const response = await fetch(url, { signal: signal ?? null });
 		if (response.status === 409)
@@ -183,11 +185,13 @@ export class RpcClient {
 	snapshotUrl(path: string) {
 		const url = new URL(snapshotPath.parse(path), this.address);
 		url.search = this.address.search;
+		if (this.translated) url.searchParams.set("translated", "1");
 		return url.href;
 	}
 	pageUrl(hash: string, scale = 1) {
 		const url = new URL(`/pages/${hash}.png`, this.address);
 		url.search = this.address.search;
+		if (this.translated) url.searchParams.set("translated", "1");
 		url.searchParams.set("scale", String(scale));
 		return url.href;
 	}

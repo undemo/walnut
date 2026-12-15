@@ -43,6 +43,8 @@ const table = z.object({
 	groups: z.record(texPath, group.array()).default({}),
 	version: z.literal(1),
 	direction,
+	// Legacy alignment keys en/zh identify the main and shadow slots respectively.
+	sourceLanguage: z.enum(["zh", "en"]).optional(),
 	files: z.record(texPath, row.array()),
 });
 export type Table = z.infer<typeof table>;
@@ -206,7 +208,7 @@ async function drafts(
 export async function createFiles(
 	ws: Workspace,
 	history: HistoryService,
-	input: Params<"bilingual.init">,
+	input: Exclude<Params<"bilingual.init">, { direction: "auto" }>,
 	existing?: Table,
 ) {
 	const paths =
@@ -221,7 +223,7 @@ export async function createFiles(
 	if (state !== "ready")
 		throw new LeafError(
 			state === "missing" ? "history_disabled" : "history_unavailable",
-			"请先启用项目历史",
+			"项目历史不可用",
 		);
 	await history
 		.checkPaths([align, dictionary, ...paths, ...paths.map(shadow)])

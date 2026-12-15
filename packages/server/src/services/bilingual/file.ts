@@ -11,6 +11,7 @@ import {
 import {
 	type AlignmentEntry,
 	type BlockId,
+	type Direction,
 	type DocUpdates,
 	LeafError,
 	type PatchView,
@@ -43,6 +44,7 @@ type Context = {
 	patches: PatchService;
 	queue: TranslationQueue;
 	model: Model;
+	directionFor(slot: Language): Direction;
 	retries: () => number;
 	included: () => boolean;
 	terms: () => Term[];
@@ -128,6 +130,26 @@ export class FileSync {
 		if (user) this.edits(prev, lang);
 		this.ctx.notify();
 	}
+	/** Only one side may have changed while the project was closed. */
+	resume() {
+		if (!this.ctx.included()) return;
+		for (const { row, en, zh } of this.candidates()) {
+			if (
+				row.untranslated ||
+				row.pinned ||
+				en.copy ||
+				zh.copy ||
+				this.tasks.has(en.id) ||
+				this.tasks.has(zh.id) ||
+				this.conflicts.has(en.id) ||
+				this.conflicts.has(zh.id)
+			)
+				continue;
+			const changed = row.en.text !== en.text;
+			if (changed === (row.zh.text !== zh.text)) continue;
+			this.schedule(ordinary(this.v, row, changed ? "en" : "zh"));
+		}
+	}
 	private edits(prev: View, lang: Language) {
 		for (const row of this.rows) {
 			const zh = this.v.zh.parts.find((b) => b.id === row.zh.id),
@@ -208,7 +230,7 @@ export class FileSync {
 							? []
 							: await translate(
 									this.ctx.model,
-									plan.lang === "zh" ? "zh-to-en" : "en-to-zh",
+									this.ctx.directionFor(plan.lang),
 									requests(this.v, plan),
 									this.ctx.terms(),
 									signal,

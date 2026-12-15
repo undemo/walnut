@@ -9,11 +9,16 @@ import { delivery, discard, Frames, failurePacket } from "./frames.ts";
 import { IdleRecovery } from "./idle.ts";
 import { type Inputs, PendingInputs } from "./inputs.ts";
 import { LocationFrames } from "./location.ts";
+import { PreviewCache } from "./preview-cache.ts";
 import { Rebuild } from "./rebuild.ts";
 import type { TexProject } from "./tex/project.ts";
 import { missing, type Notes } from "./tex/resolve.ts";
 
 export class PreviewService {
+	private cache: PreviewCache | undefined;
+	private autosave: ReturnType<typeof setTimeout> | undefined;
+	private restored = false;
+	private savePending = false;
 	private frames = new Frames();
 	readonly locations: LocationFrames;
 	private idle = new IdleRecovery();
@@ -43,8 +48,22 @@ export class PreviewService {
 		publish: (frame: PreviewFrame) => void,
 		delay = 180,
 		resources?: TexProject,
+		projectRoot = workspace.root,
 	) {
 		this.log = log;
+		if (resources) {
+			this.cache = new PreviewCache(
+				workspace,
+				projectRoot,
+				workspace.root !== projectRoot,
+				() => resources.fontKey,
+				log,
+			);
+			workspace.on("saved", () => {
+				clearTimeout(this.autosave);
+				this.autosave = setTimeout(() => void this.save(), 5000);
+			});
+		}
 		this.flush = () => workspace.flush();
 		this.openLive = () => engines.open(workspace.root, 72);
 		this.publish = publish;
@@ -64,6 +83,7 @@ export class PreviewService {
 				prepare: (source, job) => void this.locations.prepare(source, job),
 				scale: () => this.scale,
 				flush: this.flush,
+				...(this.cache ? { fingerprint: this.cache.key } : {}),
 				session: () => this.live(),
 				promoted: (scale) => this.promoted(scale),
 				sealed: () => this.frames.sealed,
@@ -100,8 +120,28 @@ export class PreviewService {
 			frame.syncState === "pending"
 		);
 	}
+	remember(position: NonNullable<PreviewFrame["position"]>) {
+		this.cache?.remember(position);
+	}
+	save() {
+		const frame = this.current;
+		if (
+			this.job &&
+			frame?.revision === this.job.id &&
+			frame.stage === "converged" &&
+			!this.frames.sealed &&
+			frame.pages.length
+		) {
+			this.savePending = false;
+			return this.cache?.save(this.job, frame);
+		}
+		this.savePending = true;
+	}
 	get current() {
-		return this.frames.current;
+		const frame = this.frames.current;
+		return frame && this.cache?.position
+			? { ...frame, position: this.cache.position }
+			: frame;
 	}
 	/** Retained pages after a failed build are never a downloadable revision. */
 	pdf(revision: number) {
@@ -126,7 +166,7 @@ export class PreviewService {
 		const next = Math.max(1, ...this.clients.values());
 		if (next !== this.scale) {
 			this.scale = next;
-			this.schedule();
+			if (!this.restored) this.schedule();
 		}
 	}
 	setEngine(mode: "live" | "full") {
@@ -172,6 +212,7 @@ export class PreviewService {
 		clearTimeout(this.timer);
 		this.idle.clear();
 		this.job?.retire();
+		this.savePending = false;
 		this.full.cancel();
 		const job = new Revision((this.job?.id ?? 0) + 1, retain);
 		this.locations.begin(job, this.mode === "live" && !this.fallback, retain);
@@ -179,6 +220,22 @@ export class PreviewService {
 		this.frames.begin(job.id);
 		this.pending = true;
 		if (this.mode === "live") queueMicrotask(() => void this.pump());
+		this.restored = false;
+		const cache = job.id === 1 ? this.cache?.restore(job) : undefined;
+		if (cache) {
+			this.restored = true;
+			this.locations.replace(false);
+			const frame = this.frames.accept(
+				cache.packet,
+				"converged",
+				{ engineMs: 0, queueMs: 0, totalMs: 0 },
+				false,
+				3,
+			);
+			if (frame && this.cache?.position) frame.position = this.cache.position;
+			void this.locations.prepare(cache, job);
+			return;
+		}
 		const fallback = this.mode === "full" || this.fallback;
 		this.timer = setTimeout(
 			() => void this.full.run(job, fallback),
@@ -214,6 +271,7 @@ export class PreviewService {
 			this.active(job) &&
 			!this.frames.sealed &&
 			!this.fallback &&
+			!this.restored &&
 			this.scale !== this.liveScale
 		) {
 			await this.full.candidate(session, job, start, undefined, "live");
@@ -327,6 +385,7 @@ export class PreviewService {
 		if (frame) {
 			frame.timings.totalMs = performance.now() - job.accepted;
 			this.publish(frame);
+			if (stage === "converged" && this.savePending) void this.save();
 			this.locations.changes.published();
 			if (stage === "converged" && this.mode === "live")
 				this.idle.arm((restart) => this.idleCheck(job, restart));
@@ -343,6 +402,7 @@ export class PreviewService {
 	}
 	close() {
 		this.closed = true;
+		clearTimeout(this.autosave);
 		this.rebuild.cancel();
 		this.idle.clear();
 		clearTimeout(this.timer);

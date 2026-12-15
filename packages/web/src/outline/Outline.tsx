@@ -53,7 +53,7 @@ export function Outline() {
 						aria-label="切换大纲语言"
 						onClick={() => toggleZh(!zh)}
 					>
-						{zh ? "中" : "英"}
+						{zh ? "译" : "原"}
 					</button>
 				)}
 			</div>

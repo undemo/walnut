@@ -50,6 +50,34 @@ impl NativeBuild {
     pub fn frame(&self) -> NativePacket {
         NativePacket::full(&self.result.frame, &self.engine)
     }
+    #[napi]
+    pub fn read_sync(&self) -> Buffer {
+        self.result.synctex.clone().into()
+    }
+    #[napi]
+    pub async fn restore_locator(
+        root: String,
+        pdf: Buffer,
+        sync: Buffer,
+        paths: Vec<String>,
+        cancel: &Cancellation,
+    ) -> Result<NativeLocator> {
+        let token = cancel.inner.clone();
+        blocking(move || {
+            let dir = tempfile::tempdir().map_err(failure)?;
+            std::fs::write(dir.path().join("main.pdf"), &pdf).map_err(failure)?;
+            std::fs::write(dir.path().join("main.synctex.gz"), &sync).map_err(failure)?;
+            leaf_tex::location::LocatedPdf::from_fullbuild(
+                dir,
+                Path::new(&root),
+                &paths.into_iter().collect(),
+                &token,
+            )
+            .map(NativeLocator::pdf)
+            .map_err(failure)
+        })
+        .await
+    }
     /// Return the full vector document of this build on demand.
     #[napi]
     pub async fn read_pdf(&self) -> Result<Buffer> {

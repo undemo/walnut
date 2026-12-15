@@ -99,7 +99,7 @@ function Appearance() {
 }
 function Layout({ studio }: { studio: Studio }) {
 	const ui = studio.ws.bilingual;
-	const { shown, error } = useStore(ui.state);
+	const { error } = useStore(ui.state);
 	return (
 		<>
 			<div className="setting">
@@ -108,20 +108,7 @@ function Layout({ studio }: { studio: Studio }) {
 					重置布局
 				</button>
 			</div>
-			<div className="setting">
-				<span>
-					双语联动编辑<small>已配对的段落按项目规则自动同步</small>
-				</span>
-				<button
-					type="button"
-					onClick={() => {
-						ui.toggle();
-						studio.open(null);
-					}}
-				>
-					{shown ? "退出双语" : "开启双语"}
-				</button>
-			</div>
+
 			<div className="setting glossary">
 				<Glossary ui={ui} />
 				{error && <p role="alert">{error}</p>}
@@ -188,7 +175,7 @@ function Content({
 					{"studio" in source ? (
 						<Layout studio={source.studio} />
 					) : (
-						<p className="empty">打开项目后，可在这里切换双语和管理术语表。</p>
+						<p className="empty">打开项目后，可在这里管理术语表。</p>
 					)}
 				</>
 			);
@@ -196,9 +183,11 @@ function Content({
 	}
 }
 export function Settings(
-	props: Source & { prefs: Preferences; close: () => void },
+	props: Source & { prefs: Preferences; models?: boolean; close: () => void },
 ) {
-	const [section, select] = useState<(typeof sections)[number]>(sections[0]);
+	const [section, select] = useState<(typeof sections)[number]>(
+		props.models ? "Agent" : sections[0],
+	);
 	return (
 		<Dialog name="walnut 设置" style="settings" close={props.close}>
 			<Options value={props.prefs}>

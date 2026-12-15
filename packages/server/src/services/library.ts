@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { listModels } from "@leaf/agent";
+import { NativeHistory } from "@leaf/native";
 import {
 	type LabelChange,
 	LeafError,
@@ -25,6 +26,7 @@ import {
 } from "@leaf/protocol";
 import writeAtomic from "write-file-atomic";
 import { z } from "zod";
+import { ignoreRules } from "../workspace/batch.ts";
 import { inventory } from "../workspace/files.ts";
 import { projectRoot, validName, windows } from "../workspace/paths.ts";
 import type { Catalog } from "./agent.ts";
@@ -73,6 +75,8 @@ function identify(name: string) {
 
 /** Library metadata and generated covers live outside all manuscript histories. */
 export class Library {
+	private readonly remove: (path: string) => Promise<void>;
+	private readonly deleting = new Set<ProjectId>();
 	private readonly tex: TexService;
 	private readonly drafts = new Map<
 		string,
@@ -83,8 +87,8 @@ export class Library {
 	readonly covers: Covers;
 	private readonly move: (
 		from: string,
-		to: string,
-		commit: () => void,
+		to: string | undefined,
+		commit: () => void | Promise<void>,
 	) => Promise<void>;
 	private readonly catalog: Catalog;
 	async models() {
@@ -96,8 +100,10 @@ export class Library {
 		move: Library["move"],
 		models: Catalog,
 		tex: TexService,
+		remove: (path: string) => Promise<void>,
 	) {
 		this.tex = tex;
+		this.remove = remove;
 		this.move = move;
 		this.catalog = models;
 		this.root = projectRoot(root);
@@ -124,6 +130,7 @@ export class Library {
 				item.name.startsWith(".") ||
 				!validName(item.name) ||
 				!item.isDirectory() ||
+				this.deleting.has(identify(item.name)) ||
 				!eligible(join(this.root, item.name))
 			)
 				continue;
@@ -131,6 +138,8 @@ export class Library {
 		}
 	}
 	path(id: ProjectId) {
+		if (this.deleting.has(id))
+			throw new LeafError("version_conflict", "项目正在删除");
 		const name = this.names.get(id);
 		if (
 			name &&
@@ -238,6 +247,22 @@ export class Library {
 		);
 		return tags;
 	}
+	async delete(id: ProjectId) {
+		const source = this.path(id);
+		await this.move(source, undefined, async () => {
+			this.path(id);
+			this.deleting.add(id);
+			try {
+				await this.remove(source);
+				this.names.delete(id);
+				this.tex.reset(source);
+				for (const kind of ["json", "cover"])
+					rmSync(this.dataPath(id, kind), { force: true });
+			} finally {
+				this.deleting.delete(id);
+			}
+		});
+	}
 	async rename(id: ProjectId, name: string) {
 		const source = this.path(id),
 			dest = join(this.root, name),
@@ -276,14 +301,14 @@ export class Library {
 		});
 		return this.describe(next, name);
 	}
-	create(name: string) {
+	async create(name: string) {
 		const dir = mkdtempSync(join(this.root, ".blank-"));
 		try {
 			writeFileSync(
 				join(dir, "main.tex"),
 				"\\documentclass{article}\n\\begin{document}\n\n\\null\n\n\\end{document}\n",
 			);
-			return this.publish(name, dir, "blank");
+			return await this.publish(name, dir, "blank");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -316,12 +341,12 @@ export class Library {
 			if (!keep) rmSync(dir, { recursive: true, force: true });
 		}
 	}
-	createZip(name: string, id: string) {
+	async createZip(name: string, id: string) {
 		const draft = this.drafts.get(id);
 		if (!draft)
 			throw new LeafError("file_unavailable", "模板已过期，请重新选择");
 		try {
-			const project = this.publish(name, draft.root, "zip");
+			const project = await this.publish(name, draft.root, "zip");
 			this.tex.prefetch(this.path(project.id), draft.packages);
 			return project;
 		} finally {
@@ -339,9 +364,17 @@ export class Library {
 		for (const id of this.drafts.keys()) this.discard(id);
 		return this.covers.close();
 	}
-	private publish(name: string, source: string, template: "blank" | "zip") {
+	private async publish(
+		name: string,
+		source: string,
+		template: "blank" | "zip",
+	) {
 		const path = join(this.root, name),
 			id = identify(name);
+		if (info(path)) throw new LeafError("file_exists", "项目名称已存在");
+		await NativeHistory.open(source, true);
+		const rules = await ignoreRules(source);
+		if (rules) writeAtomic.sync(join(source, rules.path), rules.bytes);
 		if (info(path)) throw new LeafError("file_exists", "项目名称已存在");
 		renameSync(source, path);
 		try {

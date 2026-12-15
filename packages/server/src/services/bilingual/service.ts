@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { initialize, type Model, TranslationQueue } from "@leaf/bilingual";
+import {
+	initialize,
+	type Language,
+	type Model,
+	protect,
+	TranslationQueue,
+	translationRoute,
+} from "@leaf/bilingual";
 import {
 	type BlockId,
 	type FilePath,
@@ -40,6 +47,19 @@ type Options = {
 	log: Logger;
 };
 
+function language(ws: Workspace) {
+	const text = [...manuscript(ws)]
+		.map((path) => {
+			const content = ws.read(path).text;
+			const body = content.split(/\\begin\s*\{document\}/).at(-1) ?? content;
+			return protect(body.replace(/%.*$/gm, "")).text;
+		})
+		.join(" ");
+	const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
+	const words = text.match(/[a-z]+/gi)?.length ?? 0;
+	return han > words ? "zh" : "en";
+}
+
 export class BilingualService {
 	private options: Options;
 	private files = new Map<FilePath, FileSync>();
@@ -54,6 +74,7 @@ export class BilingualService {
 	private seq = 0;
 	private refreshing = 0;
 	private starting = false;
+	private pauseOnDisconnect = false;
 	private progress: Progress | undefined;
 	private controller: AbortController | undefined;
 	private epoch = 0;
@@ -192,6 +213,7 @@ export class BilingualService {
 					groups,
 					queue: this.queue,
 					model: this.model,
+					directionFor: (slot) => translationRoute(state, slot).direction,
 					retries: () => this.retries,
 					included: () => !this.scope || this.scope.has(path),
 					terms: () => this.glossary.get().entries,
@@ -220,7 +242,7 @@ export class BilingualService {
 						this.table.files[p]?.some((row) => row.untranslated),
 				),
 			pairedPath: file ? undefined : this.files.keys().next().value,
-			direction: this.table?.direction,
+			direction: this.table && translationRoute(this.table).direction,
 			enVersion: file?.v.en.version ?? this.options.ws.version(path),
 			entries: file?.entries() ?? [],
 			...(file
@@ -237,12 +259,14 @@ export class BilingualService {
 		if (this.error) throw this.error;
 		return this.files.get(path);
 	}
-	async status(path: FilePath) {
+	async status(path: FilePath, resume = false) {
 		await this.file(path);
 		if (!this.options.ws.blocks.has(path))
 			throw new LeafError("file_unavailable", "源文件不可用");
 		await this.models();
 		if (this.scope) this.scope = manuscript(this.options.ws);
+		if (resume && this.available)
+			for (const file of this.files.values()) file.resume();
 		return this.snapshot(path);
 	}
 	async registered(path: FilePath) {
@@ -268,9 +292,13 @@ export class BilingualService {
 			throw new LeafError("init_busy", "初始化进行中");
 		return this.table;
 	}
-	async init(input: Params<"bilingual.init">) {
+	async init(request: Params<"bilingual.init">) {
 		await this.ready;
 		this.idleTable();
+		const input =
+			request.direction === "auto"
+				? { direction: this.table?.direction ?? ("en-to-zh" as const) }
+				: request;
 		this.starting = true;
 		try {
 			if (!(await this.models()))
@@ -287,23 +315,29 @@ export class BilingualService {
 			if (!this.table || input.direction === "en-to-zh") {
 				const { ws, history } = this.options;
 				const paths = await createFiles(ws, history, input, this.table);
-				this.table ??= emptyTable(input.direction);
+				if (!this.table) {
+					this.table = emptyTable(input.direction);
+					if (request.direction === "auto")
+						this.table.sourceLanguage = language(ws);
+				}
 				if (input.direction === "en-to-zh") this.scope = manuscript(ws);
 				if (paths.length) await this.attach(paths, true);
 			}
-			return this.start(input.direction);
+			this.pauseOnDisconnect = request.direction === "auto";
+			return this.start(this.table);
 		} finally {
 			this.starting = false;
 		}
 	}
-	private finish(direction: Progress["direction"]) {
+	private finish(targetSlot: Language) {
 		const { ws } = this.options;
 		for (const file of this.files.values()) {
-			const { path } = direction === "en-to-zh" ? file.v.zh : file.v.en;
+			const { path } = file.v[targetSlot];
 			if (!ws.onDisk(path)) ws.save(path);
 		}
 	}
-	private start(direction: Progress["direction"]) {
+	private start(table: Table) {
+		const route = translationRoute(table);
 		const id = runId.parse(randomUUID()),
 			controller = new AbortController();
 		this.controller = controller;
@@ -319,14 +353,19 @@ export class BilingualService {
 				(controller.signal.aborted && state !== "cancelled")
 			)
 				return;
-			if (state === "completed") this.finish(direction);
-			this.progress = { ...counts, runId: id, direction, state };
+			if (state === "completed") this.finish(route.targetSlot);
+			this.progress = {
+				...counts,
+				runId: id,
+				direction: route.direction,
+				state,
+			};
 			this.options.broadcast("bilingual.progress", this.progress);
 		};
 		void initialize(entries, {
 			model: this.model,
 			retries: this.retries,
-			direction,
+			route,
 			terms: this.glossary.get().entries,
 			queue: this.queue,
 			signal: controller.signal,
@@ -344,10 +383,15 @@ export class BilingualService {
 		if (!this.progress) throw new LeafError("bilingual_io", "初始化未能启动");
 		return this.progress;
 	}
+	pause() {
+		if (this.pauseOnDisconnect && this.progress)
+			this.cancel(this.progress.runId);
+	}
 	cancel(id: Progress["runId"]) {
 		if (id === this.progress?.runId && this.progress.state === "running") {
 			this.controller?.abort();
 			this.progress = { ...this.progress, state: "cancelled" };
+			if (this.table) this.finish(translationRoute(this.table).targetSlot);
 			this.options.broadcast("bilingual.progress", this.progress);
 		}
 		return {};

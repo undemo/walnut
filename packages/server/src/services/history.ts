@@ -55,12 +55,13 @@ export class HistoryService {
 		notify: HistoryService["notify"],
 		delay = 120_000,
 		log?: Logger,
+		auto = false,
 	) {
 		this.ws = ws;
 		this.notify = notify;
 		this.delay = delay;
 		this.log = log;
-		this.tail = this.connect();
+		this.tail = this.connect(auto);
 		ws.on("batch", (source) => this.changed(source));
 		ws.on("change", (e) => this.changed(e.origin));
 		ws.on("files", (_, source) => this.changed(source));
@@ -70,9 +71,10 @@ export class HistoryService {
 		this.undo = undefined;
 		this.schedule();
 	}
-	private async connect() {
+	private async connect(auto: boolean) {
 		try {
-			this.repo = await NativeHistory.open(this.ws.root, false);
+			this.repo = await NativeHistory.open(this.ws.root, auto);
+			if (auto) await this.updateIgnore();
 			const scan = await this.repo.scan();
 			this.state = {
 				state: "ready",
@@ -97,16 +99,19 @@ export class HistoryService {
 			await this.active.scan(paths);
 		});
 	}
+	private async updateIgnore() {
+		const write = await ignoreRules(this.ws.root);
+		if (write)
+			await this.ws.apply("history", {
+				writes: [write],
+				revision: this.ws.revision,
+				before: null,
+			});
+	}
 	init() {
 		return this.enqueue(async () => {
 			const repo = await NativeHistory.open(this.ws.root, true);
-			const write = await ignoreRules(this.ws.root);
-			if (write)
-				await this.ws.apply("history", {
-					writes: [write],
-					revision: this.ws.revision,
-					before: null,
-				});
+			await this.updateIgnore();
 			const scan = await repo.scan();
 			this.repo = repo;
 			this.state = {

@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { app, BrowserWindow, dialog } from "electron";
+import { app, BrowserWindow, dialog, shell } from "electron";
 const root = app.getAppPath();
 const seed = join(root, "tex-base-2026");
 const texBin = join(seed, "bin");
@@ -52,11 +52,7 @@ app.whenReady().then(async () => {
 
 	// The native binding and web server read their paths during module loading.
 	const { serve } = await import("./app/main.js");
-	const service = await serve(
-		library,
-		Number(process.env.LEAF_PORT),
-		process.env.LEAF_HOST,
-	);
+	const service = await serve({ root: library, trash: path => shell.trashItem(path) });
 	const window = new BrowserWindow({
 		width: 1360,
 		height: 900,

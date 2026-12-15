@@ -88,6 +88,9 @@ export class LibraryClient extends HttpClient {
 	async labels(change: LabelChange) {
 		return libraryLabel.array().parse(await this.put("/labels", change));
 	}
+	async delete(id: ProjectId) {
+		await this.request(`/${id}`, { method: "DELETE" });
+	}
 	async rename(id: ProjectId, name: string) {
 		return project.parse(await this.put(`/${id}/name`, { name }));
 	}
