@@ -3,13 +3,19 @@ import { environmentModels } from "@leaf/agent";
 import { expect, test } from "vitest";
 import { AccountsService } from "./accounts.ts";
 
-test("Codex SSE headers expose active windows until logout", async () => {
+const provider = "openai-codex";
+async function setup() {
 	const credentials = new InMemoryCredentialStore();
-	const accounts = new AccountsService(
-		await environmentModels(credentials),
-		credentials,
-	);
-	const provider = "openai-codex";
+	return new AccountsService(await environmentModels(credentials), credentials);
+}
+test("Codex responses without quota headers leave the plan unknown", async () => {
+	const accounts = await setup();
+	accounts.recordQuota(provider, {});
+	expect(await accounts.quota(provider)).toBeNull();
+});
+
+test("Codex SSE headers expose active windows until logout", async () => {
+	const accounts = await setup();
 	const headers = {
 		"x-codex-primary-reset-after-seconds": "579310",
 		"x-codex-primary-reset-at": "1797899262",

@@ -53,6 +53,7 @@ export class AccountsService {
 		this.credentials = credentials;
 	}
 	recordQuota = (provider: string, headers: Record<string, string>) => {
+		if (!("x-codex-primary-window-minutes" in headers)) return;
 		const windows = ["x-codex-primary", "x-codex-secondary"].flatMap(
 			(prefix) => {
 				const minutes = numeric.parse(headers[`${prefix}-window-minutes`]);
