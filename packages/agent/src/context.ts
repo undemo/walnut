@@ -1,4 +1,8 @@
 import type { Message } from "@earendil-works/pi-ai";
+import {
+	estimateContextTokens,
+	estimateMessageTokens,
+} from "@earendil-works/pi-ai/utils/estimate";
 import type { Question } from "@leaf/protocol";
 import type { AttachedFile, SelectionTarget } from "@leaf/workspace-port";
 
@@ -33,53 +37,50 @@ export function userPrompt(
 	return { question, input: `${text}\n本轮选区：${JSON.stringify(data)}` };
 }
 
-function shorten(message: Message): Message {
-	if (
-		message.role !== "toolResult" ||
-		JSON.stringify(message.content).length <= 256
-	)
-		return message;
-	return {
-		...message,
-		content: [
-			{
-				type: "text",
-				text: message.isError
-					? "工具参数无效，请按声明重试。"
-					: "旧结果已省略，需要时重新查询。",
-			},
-		],
-	};
+const compactAt = 128_000;
+const keepRecent = 20_000;
+export const summaryPrompt =
+	"把论文助手的旧对话压缩成摘要，供后续对话接续：用户目标与偏好、已确认的结论、已提出或已处理的修改（写块 ID）、未完成事项。只写事实，至多 600 字。";
+
+function plain(content: string | readonly { type: string; text?: string }[]) {
+	return typeof content === "string"
+		? content
+		: content.map((p) => p.text ?? "").join("");
 }
 
-/** Keep only complete earlier exchanges, preserving tool call/result pairs. */
-export async function transformContext(messages: Message[]) {
-	const start = messages.findLastIndex((m) => m.role === "user");
-	if (start < 1) return messages;
-	const system = messages.slice(0, start).filter((m) => m.role === "system");
-	const current = messages
-		.slice(start)
-		.map((m) => (m.role === "toolResult" && m.isError ? shorten(m) : m));
-	const history: Message[] = [];
-	let budget = 12000;
-	for (let end = start; end > 0; ) {
-		const begin = messages
-			.slice(0, end)
-			.findLastIndex((m) => m.role === "user");
-		if (begin < 0) break;
-		const turn = messages
-			.slice(begin, end)
-			.filter((m) => m.role !== "system")
-			.map(shorten);
-		budget -= JSON.stringify(turn).length;
-		if (budget < 0) break;
-		history.unshift(...turn);
-		end = begin;
+/** Index of the first kept question once the context passes the threshold. */
+export function compactionCut(messages: Message[]) {
+	if (estimateContextTokens(messages).tokens <= compactAt) return;
+	let kept = 0;
+	for (let i = messages.length - 1; i > 0; i--) {
+		const message = messages.at(i);
+		if (!message) break;
+		kept += estimateMessageTokens(message);
+		if (kept >= keepRecent && message.role === "user") return i;
 	}
-	if (JSON.stringify(current).length > 24000) {
-		const last = current.findLastIndex((m) => m.role === "toolResult");
-		for (const [i, msg] of current.entries())
-			if (i < last) current[i] = shorten(msg);
-	}
-	return [...system, ...history, ...current];
+}
+
+/** Old tool results are clipped: the summary needs decisions, not paper text. */
+export function transcript(messages: Message[]) {
+	return messages
+		.map((m) => {
+			if (m.role === "assistant")
+				return `助手：${m.content
+					.map((p) =>
+						p.type === "text"
+							? p.text
+							: p.type === "toolCall"
+								? `[${p.name} ${JSON.stringify(p.arguments)}]`
+								: "",
+					)
+					.join("")}`;
+			if (m.role === "toolResult")
+				return `结果：${plain(m.content).slice(0, 300)}`;
+			return `${m.role === "user" ? "用户" : "系统"}：${plain(m.content)}`;
+		})
+		.join("\n");
+}
+
+export function summaryMessage(summary: string): Message {
+	return { role: "user", content: `此前对话摘要：\n${summary}`, timestamp: 0 };
 }

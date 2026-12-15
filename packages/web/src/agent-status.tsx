@@ -141,7 +141,8 @@ function Usage({ agent, model }: { agent: AgentView; model: Model }) {
 					上下文 {compact.format(context)} / {compact.format(limit)}（
 					{Math.round(percent)}%）
 					<br />
-					本轮输入 {usage?.input ?? 0} · 输出 {usage?.output ?? 0}
+					本轮输入 {usage?.input ?? 0} · 输出 {usage?.output ?? 0}（思考{" "}
+					{usage?.reasoning ?? 0}）
 					<br />
 					缓存命中率{" "}
 					{input && usage ? Math.round((100 * usage.cacheRead) / input) : 0}%

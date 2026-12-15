@@ -69,6 +69,7 @@ const usage = z.object({
 	output: version,
 	cacheRead: version,
 	cacheWrite: version,
+	reasoning: version.default(0),
 	cost: z.number().default(0),
 });
 export const agentEvent = z.discriminatedUnion("type", [

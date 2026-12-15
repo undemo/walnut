@@ -1,5 +1,5 @@
 import type { AgentEvent as PiEvent } from "@earendil-works/pi-agent-core";
-import type { Message } from "@earendil-works/pi-ai";
+import type { Message, Usage as PiUsage } from "@earendil-works/pi-ai";
 import { calculateContextTokens } from "@earendil-works/pi-ai/utils/estimate";
 import { type AgentEvent, patchId, toolName, type Usage } from "@leaf/protocol";
 import { z } from "zod";
@@ -61,10 +61,18 @@ export class EventMapper {
 		output: 0,
 		cacheRead: 0,
 		cacheWrite: 0,
+		reasoning: 0,
 		cost: 0,
 	};
 	context = 0;
 	reason: Extract<AgentEvent, { type: "end" }>["reason"] = "completed";
+	add(usage: PiUsage) {
+		this.usage.requests++;
+		this.usage.cost += usage.cost.total;
+		this.usage.reasoning += usage.reasoning ?? 0;
+		for (const k of ["input", "output", "cacheRead", "cacheWrite"] as const)
+			this.usage[k] += usage[k];
+	}
 	end(reason = this.reason): AgentEvent {
 		return { type: "end", reason, usage: this.usage, context: this.context };
 	}
@@ -93,16 +101,8 @@ export class EventMapper {
 			case "message_end":
 				if (event.message.role === "assistant") {
 					const { usage, stopReason } = event.message;
-					this.usage.requests++;
-					this.usage.cost += usage.cost.total;
+					this.add(usage);
 					this.context = calculateContextTokens(usage);
-					for (const k of [
-						"input",
-						"output",
-						"cacheRead",
-						"cacheWrite",
-					] as const)
-						this.usage[k] += usage[k];
 					if (stopReason === "error" || stopReason === "length")
 						this.reason = "error";
 					if (stopReason === "aborted") this.reason = "aborted";

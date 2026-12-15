@@ -252,6 +252,43 @@ test("replays config after a model switch, preserves earlier turns and updates t
 	expect(transcript).not.toContain('"name":"view_image"');
 	expect(level).toBe("high");
 });
+test("compacts once past 128K tokens and replays the same prefix after restart", async () => {
+	const { root, faux, runtime, session, port } = await setup();
+	const stream = vi.spyOn(runtime.models, "streamSimple");
+	faux.setResponses([
+		fauxAssistantMessage("好"),
+		fauxAssistantMessage("好"),
+		fauxAssistantMessage("旧对话摘要"),
+		fauxAssistantMessage("好"),
+		fauxAssistantMessage("好"),
+	]);
+	// Selected text is the only unbounded part of a question.
+	for (const before of ["旧".repeat(500_000), "近".repeat(100_000), ""]) {
+		await session.prompt("问", before ? [{ anchor, before }] : [], port);
+		await session.waitForIdle();
+	}
+	const [restored] = await AgentSession.load(root, runtime);
+	if (!restored) throw Error("missing session");
+	await restored.prompt("四", [], port);
+	await restored.waitForIdle();
+	const roles = (i: number) =>
+		stream.mock.calls[i]?.[1].messages.map((m) =>
+			m.role === "user"
+				? JSON.stringify(m.content)
+						.replace(/[^\p{Script=Han}]/gu, "")
+						.slice(0, 4)
+				: m.role,
+		);
+	expect(roles(3)).toEqual([
+		"system",
+		"此前对话",
+		"问本轮选",
+		"assistant",
+		"问",
+	]);
+	expect(roles(4)).toEqual([...(roles(3) ?? []), "assistant", "四"]);
+	expect(stream.mock.calls[2]?.[1].systemPrompt).toContain("摘要");
+});
 test("legacy logs default to off and zero usage details", async () => {
 	const { root, runtime, path, session, faux, port } = await setup();
 	faux.setResponses([fauxAssistantMessage("ok")]);

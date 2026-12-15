@@ -112,6 +112,11 @@ const record = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("message"), message }),
 	z.object({ type: z.literal("finish"), events: z.array(agentEvent) }),
 	z.object({ type: z.literal("patch"), patch }),
+	z.object({
+		type: z.literal("compact"),
+		summary: z.string(),
+		keep: z.int().nonnegative(),
+	}),
 ]);
 export type Entry = z.infer<typeof record>;
 

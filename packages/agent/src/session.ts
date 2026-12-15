@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { Agent } from "@earendil-works/pi-agent-core";
 import {
+	type Api,
 	clampThinkingLevel,
 	type Message,
+	type Model,
 	type Models,
 	ModelsError,
 } from "@earendil-works/pi-ai";
@@ -22,7 +24,14 @@ import type {
 	SelectionTarget,
 	WorkspacePort,
 } from "@leaf/workspace-port";
-import { systemPrompt, transformContext, userPrompt } from "./context.ts";
+import {
+	compactionCut,
+	summaryMessage,
+	summaryPrompt,
+	systemPrompt,
+	transcript,
+	userPrompt,
+} from "./context.ts";
 import { EventMapper, replay } from "./events.ts";
 import { type Entry, Journal, persisted } from "./journal.ts";
 import { availableModel } from "./models.ts";
@@ -90,7 +99,10 @@ export class AgentSession {
 		let current: Run | undefined;
 		const messages: Message[] = [];
 		for (const item of entries) {
-			if (item.type === "config") {
+			if (item.type === "compact") {
+				const cut = this.messages.length - item.keep;
+				this.messages.splice(0, cut, summaryMessage(item.summary));
+			} else if (item.type === "config") {
 				this.journal.session.model = item.model;
 				this.journal.session.thinking = item.thinking;
 			} else if (item.type === "patch") {
@@ -168,39 +180,44 @@ export class AgentSession {
 					);
 				throw error;
 			});
-			const agent = new Agent({
-				initialState: {
-					model,
-					thinkingLevel: clampThinkingLevel(model, this.session.thinking),
-					systemPrompt: this.journal.instructions
-						? `${systemPrompt}\n\n${this.journal.instructions}`
-						: systemPrompt,
-					tools: paperTools(port, selections, model.input.includes("image")),
-					messages: this.messages,
-				},
-				streamFn: (m, c, o) =>
-					models.streamSimple(m, c, {
-						...o,
-						cacheRetention: "short",
-						...(m.provider === "openai-codex" && {
-							transport: "sse",
-							onResponse: ({ status, headers }) => {
-								if (status === 200)
-									this.runtime.recordQuota?.(m.provider, headers);
-							},
+			// Built after any compaction: pi derives the leading system message from initial state.
+			const create = () =>
+				new Agent({
+					initialState: {
+						model,
+						thinkingLevel: clampThinkingLevel(model, this.session.thinking),
+						systemPrompt: this.journal.instructions
+							? `${systemPrompt}\n\n${this.journal.instructions}`
+							: systemPrompt,
+						tools: paperTools(port, selections, model.input.includes("image")),
+						messages: this.messages,
+					},
+					streamFn: (m, c, o) =>
+						models.streamSimple(m, c, {
+							...o,
+							cacheRetention: "short",
+							// pi defaults Codex to low verbosity; the API path needs it explicitly.
+							...(m.provider === "openai" && {
+								onPayload: (payload) =>
+									Object.assign({}, payload, { text: { verbosity: "low" } }),
+							}),
+							...(m.provider === "openai-codex" && {
+								transport: "sse",
+								onResponse: ({ status, headers }) => {
+									if (status === 200)
+										this.runtime.recordQuota?.(m.provider, headers);
+								},
+							}),
 						}),
-					}),
-				sessionId: id,
-				transformContext,
-				toolExecution: "sequential",
-			});
+					sessionId: id,
+					toolExecution: "sequential",
+				});
 			const { question, input } = userPrompt(text, selections, files);
 			const run: Run = { runId: runId.parse(randomUUID()), events: [] };
 			await this.journal.append({ type: "start", runId: run.runId, question });
 			this.runs.push(run);
-			this.active = agent;
 			this.emit(run, { type: "start", question });
-			this.pending = this.generate(agent, run, input);
+			this.pending = this.generate(create, model, run, input);
 			return run.runId;
 		} catch (e) {
 			this.busy = false;
@@ -216,23 +233,56 @@ export class AgentSession {
 			event,
 		});
 	}
-	private async generate(agent: Agent, run: Run, input: string) {
+	/** Summarize old turns once past the threshold; the prefix stays stable until the next one. */
+	private async compact(model: Model<Api>, cut: number, mapper: EventMapper) {
+		const result = await this.runtime.models.completeSimple(model, {
+			systemPrompt: summaryPrompt,
+			messages: [
+				{
+					role: "user",
+					content: transcript(this.messages.slice(0, cut)),
+					timestamp: Date.now(),
+				},
+			],
+		});
+		if (result.stopReason !== "stop")
+			throw new Error(result.errorMessage || result.stopReason);
+		mapper.add(result.usage);
+		const summary = result.content
+			.map((c) => (c.type === "text" ? c.text : ""))
+			.join("");
+		const keep = this.messages.length - cut;
+		await this.journal.append({ type: "compact", summary, keep });
+		this.messages.splice(0, cut, summaryMessage(summary));
+	}
+	private async generate(
+		create: () => Agent,
+		model: Model<Api>,
+		run: Run,
+		input: string,
+	) {
 		const mapper = new EventMapper();
 		const messages: Message[] = [];
 		const emit = (e: AgentEvent) => this.emit(run, e);
-		const unsubscribe = agent.subscribe((e) =>
-			mapper.handle(e, emit, async (m) => {
-				const message = persisted(m);
-				await this.journal.append({ type: "message", message });
-				messages.push(message);
-			}),
-		);
 		try {
-			await agent.prompt(input);
+			const cut = compactionCut(this.messages);
+			if (cut !== undefined) await this.compact(model, cut, mapper);
+			const agent = create();
+			this.active = agent;
+			const unsubscribe = agent.subscribe((e) =>
+				mapper.handle(e, emit, async (m) => {
+					const message = persisted(m);
+					await this.journal.append({ type: "message", message });
+					messages.push(message);
+				}),
+			);
+			try {
+				await agent.prompt(input);
+			} finally {
+				unsubscribe();
+			}
 		} catch {
 			mapper.reason = "error";
-		} finally {
-			unsubscribe();
 		}
 		const events: AgentEvent[] = [];
 		if (mapper.reason === "error")

@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { patchId } from "@leaf/protocol";
 import { expect, test } from "vitest";
-import { transformContext } from "./context.ts";
 import { EventMapper } from "./events.ts";
 
 test("map visible text and omit reasoning", () => {
@@ -74,44 +73,9 @@ test("sum usage across requests and report abort", () => {
 		output: 16,
 		cacheRead: 14,
 		cacheWrite: 8,
+		reasoning: 0,
 		cost: 0.5,
 	});
 	expect(mapper.context).toBe(42);
 	expect(mapper.reason).toBe("aborted");
-});
-
-test("trim entire old turns without orphaning tool results", async () => {
-	const old = {
-		role: "user" as const,
-		content: "旧".repeat(13000),
-		timestamp: 1,
-	};
-	const result: Message = {
-		role: "toolResult",
-		toolCallId: "t",
-		toolName: "outline",
-		content: [{ type: "text", text: "旧工具".repeat(400) }],
-		isError: false,
-		timestamp: 2,
-	};
-	const current = { ...old, content: "现在" };
-	const input: Message[] = [
-		{ role: "system", content: "固定", timestamp: 0 },
-		old,
-		{ ...old, content: "先前" },
-		fauxAssistantMessage([
-			{ type: "toolCall", name: "outline", id: "t", arguments: {} },
-		]),
-		result,
-		fauxAssistantMessage("上次"),
-		current,
-		result,
-	];
-	const output = await transformContext(input);
-	expect(output.map((m) => m.role)).toEqual(
-		input.filter((m) => m !== old).map((m) => m.role),
-	);
-	expect(JSON.stringify(output[3])).toContain("省略");
-	expect(output.at(-1)).toEqual(result);
-	expect(result.content[0]).toMatchObject({ text: "旧工具".repeat(400) });
 });
