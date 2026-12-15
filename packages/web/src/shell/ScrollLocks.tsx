@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { type Alignment, scrollSync } from "./scrollSync.ts";
 import { useStudio } from "./workspace.ts";
 
 type Pair = {
@@ -6,7 +7,8 @@ type Pair = {
 	left: HTMLElement;
 	right: HTMLElement;
 	x: number;
-	y: number;
+	top: number;
+	bottom: number;
 };
 const selector =
 	".cm-scroller,.pdf .pages,.file-preview,.history-diff,.timeline";
@@ -26,12 +28,12 @@ function neighbors(root: HTMLElement) {
 				bottom = Math.min(a.box.bottom, b.box.bottom);
 			if (gap < 0 || gap > 40 || bottom - top < 48) continue;
 			const x = (b.box.left + a.box.right) / 2 - origin.left;
-			const y = (bottom + top) / 2 - origin.top;
 			pairs.push({
 				left: a.node,
 				right: b.node,
 				x,
-				y,
+				top: top - origin.top,
+				bottom: bottom - origin.top,
 				id:
 					[a.node, b.node]
 						.map(
@@ -46,10 +48,13 @@ function neighbors(root: HTMLElement) {
 		}
 	return pairs;
 }
-function connect(root: HTMLElement, pairs: Pair[], locks: Set<string>) {
-	const last = new Map<HTMLElement, number>();
-	for (const { left, right } of pairs)
-		for (const node of [left, right]) last.set(node, node.scrollTop);
+function connect(
+	root: HTMLElement,
+	pairs: Pair[],
+	locks: Set<string>,
+	anchors: Map<string, Alignment>,
+) {
+	const sync = scrollSync(pairs, locks, anchors);
 	let alt = false;
 	const controller = new AbortController();
 	const options = { signal: controller.signal, capture: true };
@@ -67,30 +72,27 @@ function connect(root: HTMLElement, pairs: Pair[], locks: Set<string>) {
 	);
 	root.addEventListener("wheel", key, options);
 	root.addEventListener("pointerdown", key, options);
-	root.addEventListener(
-		"scroll",
-		(e) => {
-			const source = e.target;
-			if (!(source instanceof HTMLElement)) return;
-			const before = last.get(source);
-			if (before === undefined || source.scrollTop === before) return;
-			const delta = source.scrollTop - before;
-			last.set(source, source.scrollTop);
-			const seen = new Set([source]);
-			for (const node of seen)
-				for (const { left, right, id } of pairs) {
-					if ((node !== left && node !== right) || locks.has(id) === alt)
-						continue;
-					const peer = node === left ? right : left;
-					if (seen.has(peer)) continue;
-					seen.add(peer);
-					peer.scrollTop += delta;
-					last.set(peer, peer.scrollTop);
-				}
-		},
-		options,
-	);
-	return () => controller.abort();
+	// Wrapped lines are measured by CodeMirror as they enter the viewport.
+	const resize = new ResizeObserver(sync.refresh);
+	const panels = new Set(pairs.flatMap(({ left, right }) => [left, right]));
+	for (const panel of panels) {
+		const content = panel.querySelector(".cm-content");
+		if (content) resize.observe(content);
+		panel.addEventListener(
+			"scroll",
+			() => {
+				const inverted = alt;
+				requestAnimationFrame(() => {
+					if (!controller.signal.aborted) sync.scroll(panel, inverted);
+				});
+			},
+			{ signal: controller.signal },
+		);
+	}
+	return () => {
+		resize.disconnect();
+		controller.abort();
+	};
 }
 
 export function ScrollLocks() {
@@ -98,6 +100,8 @@ export function ScrollLocks() {
 	const layer = useRef<HTMLDivElement>(null);
 	const [pairs, setPairs] = useState<Pair[]>([]);
 	const [locks, setLocks] = useState(new Set<string>());
+	const anchors = useRef(new Map<string, Alignment>());
+	const [near, setNear] = useState<string>();
 	useEffect(() => {
 		const root = layer.current?.parentElement;
 		if (!root) return;
@@ -113,7 +117,9 @@ export function ScrollLocks() {
 							p.left === next[i]?.left &&
 							p.right === next[i]?.right &&
 							p.x === next[i]?.x &&
-							p.y === next[i]?.y,
+							p.top === next[i]?.top &&
+							p.bottom === next[i]?.bottom &&
+							p.id === next[i]?.id,
 					)
 						? old
 						: next,
@@ -135,30 +141,51 @@ export function ScrollLocks() {
 	}, [studio]);
 	useEffect(() => {
 		const root = layer.current?.parentElement;
-		if (root) return connect(root, pairs, locks);
+		if (root) return connect(root, pairs, locks, anchors.current);
 	}, [pairs, locks]);
+	useEffect(() => {
+		const root = layer.current?.parentElement;
+		if (!root) return;
+		const origin = root.getBoundingClientRect();
+		const move = (e: PointerEvent) => {
+			const x = e.clientX - origin.left,
+				y = e.clientY - origin.top;
+			setNear(
+				pairs.find(
+					(p) => Math.abs(p.x - x) <= 16 && p.top <= y && y <= p.bottom,
+				)?.id,
+			);
+		};
+		const leave = () => setNear(undefined);
+		root.addEventListener("pointermove", move);
+		root.addEventListener("pointerleave", leave);
+		return () => {
+			root.removeEventListener("pointermove", move);
+			root.removeEventListener("pointerleave", leave);
+		};
+	}, [pairs]);
 	return (
 		<div ref={layer} className="scroll-locks">
-			{pairs.map(({ id, x, y }) => (
+			{pairs.map(({ id, x, bottom }) => (
 				<button
 					type="button"
 					key={id}
 					aria-label="同步滚动"
 					title="同步滚动 · 按住 Alt / Option 反转"
 					aria-pressed={locks.has(id)}
-					style={{ left: x, top: y }}
-					onClick={() =>
-						setLocks((old) => {
-							const next = new Set(old);
-							if (!next.delete(id)) next.add(id);
-							return next;
-						})
-					}
+					data-near={near === id || undefined}
+					style={{ left: x, top: bottom }}
+					onClick={() => {
+						anchors.current.delete(id);
+						const next = new Set(locks);
+						if (!next.delete(id)) next.add(id);
+						setLocks(next);
+					}}
 				>
 					<svg
-						width="32"
-						height="16"
-						viewBox="0 0 32 16"
+						width="13"
+						height="13"
+						viewBox="0 0 16 16"
 						fill="none"
 						stroke="currentColor"
 						strokeWidth="1.4"
@@ -166,13 +193,12 @@ export function ScrollLocks() {
 						strokeLinejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M8 8H2l3-3M2 8l3 3M24 8h6l-3-3M30 8l-3 3" />
-						<rect x="11" y="7" width="10" height="7" rx="1.5" />
+						<rect x="3" y="7" width="10" height="7" rx="1.5" />
 						<path
 							d={
 								locks.has(id)
-									? "M13 7V5a3 3 0 0 1 6 0v2"
-									: "M13 7V5a3 3 0 0 1 6 0"
+									? "M5 7V5a3 3 0 0 1 6 0v2"
+									: "M5 7V5a3 3 0 0 1 6 0"
 							}
 						/>
 					</svg>
