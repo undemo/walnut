@@ -11,6 +11,7 @@ services:
       CARGO_TARGET_DIR: /build
       XDG_CACHE_HOME: /cache
       CI: "true"
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ../:/workspace

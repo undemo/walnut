@@ -6,7 +6,14 @@
 #     -f src/docker/compose.yaml -f src/docker/compose.server.yaml up -d --force-recreate
 # 访问地址：docker logs walnut-dev-1 2>&1 | grep walnut.undem.cn | tail -1
 services:
+  egress:
+    image: ghcr.io/sagernet/sing-box:v1.14.9@sha256:50b11435f399d25940b5e78abd313a0b6b5a53a7e2ad0394180c8bdef1fa742f
+    command: ["run", "-c", "/etc/sing-box/config.json"]
+    restart: unless-stopped
+    volumes:
+      - /opt/walnut/sing-box.json:/etc/sing-box/config.json:ro
   dev:
+    depends_on: [egress]
     platform: linux/amd64
     build:
       args:
@@ -31,7 +38,7 @@ services:
       - /opt/walnut/library:/library
       - ./cargo-mirror.toml:/usr/local/cargo/config.toml:ro
     # TeXpresso 源码需预先放进 upstream 卷（GitHub 太慢），只在首次启动时编译。
-    command: sh -ec '[ -x /texpresso/live2/build/texpresso ] || sh crates/leaf-tex/texpresso/build; just app; exec node packages/server/src/main.ts /library'
+    command: sh -ec '[ -x /texpresso/live2/build/texpresso ] || sh crates/leaf-tex/texpresso/build; just app; exec env NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://egress:1080 node packages/server/src/main.ts /library'
     networks:
       default: {}
       edge:
