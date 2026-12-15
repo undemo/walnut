@@ -6,8 +6,11 @@
 #     -f src/docker/compose.yaml -f src/docker/compose.server.yaml up -d --force-recreate
 # 访问地址：docker logs walnut-dev-1 2>&1 | grep walnut.undem.cn | tail -1
 services:
+  # 服务器拉 ghcr.io 极慢：本机 docker pull --platform linux/amd64 后 docker save，上传再 docker load。
+  # 来源 digest sha256:50b11435f399d25940b5e78abd313a0b6b5a53a7e2ad0394180c8bdef1fa742f，
+  # 加载后 docker image inspect 的 Id 应为 sha256:bb7a99c5546a105f03a907723246b4fd1f9bfe5e919e0d47318110a48ff59a25。
   egress:
-    image: ghcr.io/sagernet/sing-box:v1.14.9@sha256:50b11435f399d25940b5e78abd313a0b6b5a53a7e2ad0394180c8bdef1fa742f
+    image: ghcr.io/sagernet/sing-box:v1.14.9
     command: ["run", "-c", "/etc/sing-box/config.json"]
     restart: unless-stopped
     volumes:
