@@ -5,9 +5,10 @@ await build({
 	root: "packages/web",
 	build: {
 		outDir:
-			process.platform === "win32"
-				? (process.env.LEAF_WEB_DIR ?? resolve("out/win/stage/web"))
-				: "/build/leaf-web",
+			process.env.LEAF_WEB_DIR ??
+			(process.platform === "win32"
+				? resolve("out/win/stage/web")
+				: "/build/leaf-web"),
 		emptyOutDir: false,
 		rollupOptions: {
 			output: {

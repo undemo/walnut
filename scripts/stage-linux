@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+mkdir -p /stage/build
+if [ "$1" = app ]; then
+    just js-deps
+    node scripts/tex.mjs --seed /stage/tex-base-2026 "$2"
+    node scripts/build-server.mjs packages/server/src/main.ts /stage/build/server.mjs
+    LEAF_WEB_DIR=/stage/build/leaf-web node scripts/build-web.mjs
+    exit
+fi
+
+sh crates/leaf-tex/texpresso/build
+cargo build --locked --release -p leaf-node
+mkdir -p /stage/bin
+cp /etc/ssl/certs/ca-certificates.crt /stage/
+cp /usr/local/bin/node /usr/local/bin/tectonic /texpresso/live2/build/texpresso /texpresso/live2/build/texpresso-xetex /stage/bin/
+cp /build/release/libleaf_node.so /stage/build/leaf.node
+strip /stage/bin/texpresso* /stage/build/leaf.node

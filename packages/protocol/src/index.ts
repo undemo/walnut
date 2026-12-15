@@ -14,3 +14,4 @@ export {
 export * from "./library.ts";
 export * from "./location.ts";
 export * from "./methods.ts";
+export * from "./tex.ts";

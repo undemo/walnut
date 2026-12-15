@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { LeafError } from "@leaf/protocol";
 import type { ImageInfo } from "@leaf/workspace-port";
 import { editable } from "../workspace/files.ts";
+import { windows } from "../workspace/paths.ts";
 
 const run = promisify(execFile);
 export const assetLimit = 50 * 1024 * 1024;
@@ -74,12 +75,16 @@ async function command(
 	input?: Buffer,
 	signal?: AbortSignal,
 ) {
+	const direct = windows && tool === "mutool";
 	const job = run(
-		"prlimit",
-		["--as=2147483648", `--fsize=${assetLimit + 1}`, "--", tool, ...args],
+		direct ? (process.env.LEAF_MUTOOL ?? tool) : "prlimit",
+		direct
+			? args
+			: ["--as=2147483648", `--fsize=${assetLimit + 1}`, "--", tool, ...args],
 		{
 			cwd: dir,
 			signal,
+			windowsHide: true,
 			timeout: 15000,
 			killSignal: "SIGKILL",
 			env: { PATH: process.env.PATH, VIPS_CONCURRENCY: "2", LANG: "C.UTF-8" },
@@ -137,27 +142,40 @@ async function result(dir: string, path: string) {
 	checkSize((await stat(full)).size);
 	return readFile(full);
 }
-async function temporary<T>(
-	name: string,
+async function withInput<T>(
 	bytes: Buffer,
-	fn: (dir: string, ext: string, mime: string) => Promise<T>,
+	fn: (dir: string) => Promise<T>,
 	signal?: AbortSignal,
 ) {
 	checkSize(bytes.length);
 	const dir = await mkdtemp(join(tmpdir(), "leaf-asset-"));
 	try {
 		await writeFile(join(dir, "input"), bytes, { signal });
-		const mime = await command(
-			dir,
-			"file",
-			["--brief", "--mime-type", "input"],
-			undefined,
-			signal,
-		);
-		return await fn(dir, validate(name, mime, bytes), mime);
+		return await fn(dir);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
+}
+function temporary<T>(
+	name: string,
+	bytes: Buffer,
+	fn: (dir: string, ext: string, mime: string) => Promise<T>,
+	signal?: AbortSignal,
+) {
+	return withInput(
+		bytes,
+		async (dir) => {
+			const mime = await command(
+				dir,
+				"file",
+				["--brief", "--mime-type", "input"],
+				undefined,
+				signal,
+			);
+			return fn(dir, validate(name, mime, bytes), mime);
+		},
+		signal,
+	);
 }
 /** Inspect input before choosing a decoder. Only final output leaves the temporary directory. */
 export function prepare(name: string, bytes: Buffer) {
@@ -234,7 +252,7 @@ async function pdfPage(dir: string, size: number) {
 
 /** Render only the first page, with the same constraints as uploaded PDF previews. */
 export function thumbnail(pdf: Buffer) {
-	return temporary("main.pdf", pdf, async (dir) => {
+	async function render(dir: string) {
 		const pages = Number(
 			await command(dir, "mutool", [
 				"show",
@@ -244,7 +262,9 @@ export function thumbnail(pdf: Buffer) {
 		);
 		if (!Number.isSafeInteger(pages) || pages < 1) throw invalid();
 		return { pages, image: await pdfPage(dir, 720) };
-	});
+	}
+	// Windows ships MuPDF but no Unix MIME tools. Only the compiler supplies this PDF.
+	return windows ? withInput(pdf, render) : temporary("main.pdf", pdf, render);
 }
 export function preview(name: string, bytes: Buffer, signal?: AbortSignal) {
 	return temporary(

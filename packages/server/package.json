@@ -13,6 +13,7 @@
 		"@leaf/workspace-port": "workspace:*",
 		"pino": "10.1.0",
 		"smol-toml": "1.9.1",
+		"tar": "8.1.8",
 		"write-file-atomic": "7.0.0",
 		"ws": "8.18.3",
 		"yauzl": "3.4.0",

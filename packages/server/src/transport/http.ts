@@ -6,11 +6,13 @@ import type { AccountsService } from "../services/accounts.ts";
 import type { AssetService } from "../services/assets.ts";
 import type { Library } from "../services/library.ts";
 import type { PreviewService } from "../services/preview.ts";
+import type { TexService } from "../services/tex/service.ts";
 import type { Workspace } from "../workspace/workspace.ts";
 import { accountRequest } from "./accounts.ts";
 import { assetRequest } from "./assets.ts";
 import { libraryRequest } from "./library.ts";
 import { reply } from "./reply.ts";
+import { texRequest } from "./tex.ts";
 
 const webDir =
 	process.platform === "win32"
@@ -73,6 +75,7 @@ export function httpHandler(
 		| undefined
 	>,
 	accounts: AccountsService,
+	tex: TexService,
 	library?: Library,
 ) {
 	return async (req: IncomingMessage, res: ServerResponse) => {
@@ -91,6 +94,8 @@ export function httpHandler(
 				return;
 			if (url.pathname === "/accounts" || url.pathname.startsWith("/accounts/"))
 				return await accountRequest(req, res, url, accounts);
+			if (url.pathname === "/tex" || url.pathname.startsWith("/tex/"))
+				return await texRequest(req, res, url, tex);
 			if (
 				library &&
 				(url.pathname === "/projects" || url.pathname.startsWith("/projects/"))

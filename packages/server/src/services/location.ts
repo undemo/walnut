@@ -12,6 +12,7 @@ import {
 	type Rect,
 	type View,
 } from "@leaf/protocol";
+import type { Logger } from "pino";
 import type { Revision } from "./convergence.ts";
 import type { LiveSession } from "./engines.ts";
 import type { Frames } from "./frames.ts";
@@ -26,14 +27,14 @@ type MapRequest = Omit<MapOptions, "waitMs">;
 type RequestView = View & Pick<MapOptions, "source">;
 type Result<T> = { value: T; revision: number; seq: number; ready: boolean };
 function mapRequest(
-	req: RequestView,
+	source: MapOptions["source"],
 	point: Page | undefined,
 	retained: boolean,
 ): MapRequest {
 	return {
 		retained,
 		...(point && { page: point.page, hash: point.hash }),
-		...(req.source && { source: req.source }),
+		...(source && { source }),
 	};
 }
 export class LocationFrames {
@@ -49,16 +50,19 @@ export class LocationFrames {
 	private live: () => Promise<Pick<LiveSession, "locationMap">>;
 	private paths: () => string[];
 	private publish: (f: PreviewFrame) => void;
+	private readonly log: Logger;
 	constructor(
 		frames: Frames,
 		live: () => Promise<Pick<LiveSession, "locationMap">>,
 		paths: () => string[],
 		publish: (f: PreviewFrame) => void,
+		log: Logger,
 	) {
 		this.frames = frames;
 		this.live = live;
 		this.paths = paths;
 		this.publish = publish;
+		this.log = log;
 	}
 	begin(job: Revision, live: boolean, retain: boolean) {
 		const last = this.frames.current;
@@ -91,7 +95,10 @@ export class LocationFrames {
 		const epoch = this.epoch;
 		const ready = await source
 			?.prepare(this.paths(), job.cancel)
-			.catch(() => null);
+			.catch((err) => {
+				this.log.warn({ err, revision: job.id }, "sync.prepare");
+				return null;
+			});
 		if (this.job !== job || this.epoch !== epoch) {
 			ready?.close();
 			return;
@@ -123,11 +130,7 @@ export class LocationFrames {
 				req.seq > frame.seq)
 		)
 			throw pending();
-		if (
-			this.frames.sealed ||
-			(frame.syncState === "unavailable" && frame.revision === job.id)
-		)
-			throw unavailable();
+		if (this.frames.sealed) throw unavailable();
 		const page = point
 			? frame.pages.find((p) => p.index === point.page)
 			: undefined;
@@ -148,7 +151,8 @@ export class LocationFrames {
 				...options,
 				waitMs,
 			})
-			.catch(() => {
+			.catch((err) => {
+				this.log.warn({ err, revision: job.id }, "sync.acquire");
 				throw unavailable();
 			});
 	}
@@ -163,7 +167,7 @@ export class LocationFrames {
 		) => Promise<T>,
 		complete: (value: T) => boolean = () => true,
 	) {
-		const { job, page, retained } = this.check(req, point),
+		const { frame, job, page, retained } = this.check(req, point),
 			epoch = this.epoch;
 		const guard = () => {
 			if (this.epoch !== epoch) throw pending();
@@ -173,11 +177,12 @@ export class LocationFrames {
 			guard();
 			try {
 				const value = await fn(map, page, job);
+				const current = guard();
 				return {
 					value,
 					revision: job.id,
-					seq: guard().seq,
-					ready: !!this.ready,
+					seq: current.seq,
+					ready: current.syncState !== "pending",
 				};
 			} catch (err) {
 				guard();
@@ -185,8 +190,19 @@ export class LocationFrames {
 			}
 		};
 		if (this.ready) return await read(this.ready);
-		if (selection || !this.liveAllowed) throw pending();
-		const options = mapRequest(req, point, retained);
+		// Only selection needs the converted PDF. The promoted Live session
+		// still owns the displayed pages and their SyncTeX records.
+		if (selection || !this.liveAllowed) {
+			if (frame.syncState === "unavailable" && frame.revision === job.id) {
+				if (selection && this.liveAllowed)
+					throw new LeafError("sync_unavailable", "当前排版无法框选取字");
+				throw unavailable();
+			}
+			throw pending();
+		}
+		// A finished document can refer to generated files such as main.bbl.
+		const source = frame.syncState === "unavailable" ? undefined : req.source;
+		const options = mapRequest(source, point, retained);
 		return await this.waitForMap(job, options, guard, read, complete);
 	}
 	private waitForMap<T>(
@@ -206,7 +222,7 @@ export class LocationFrames {
 				if (!map && options.retained) throw pending();
 				if (!map) return undefined;
 				const result = await read(map);
-				return frozen || complete(result.value) ? result : undefined;
+				return result.ready || complete(result.value) ? result : undefined;
 			} finally {
 				if (!frozen) map?.close();
 			}

@@ -1,10 +1,16 @@
-# walnut 服务器部署（阿里云 ECS，x86_64），叠加在 compose.yaml 之上。
-# 目录约定：仓库在 /opt/walnut/src，论文库 /opt/walnut/library，密钥在 /opt/walnut/.env：
-#   OPENROUTER_API_KEY=…   LEAF_TOKEN=<64 位十六进制，openssl rand -hex 32>
-# 启动 / 热更新（改了源码只需重新 up，容器会增量编译）：
-#   cd /opt/walnut && docker compose -p walnut --env-file .env \
-#     -f src/docker/compose.yaml -f src/docker/compose.server.yaml up -d --force-recreate
-# 访问地址：docker logs walnut-dev-1 2>&1 | grep walnut.undem.cn | tail -1
+# walnut 服务器部署与更新（阿里云 ECS，linux/amd64）。单独使用此文件。
+# 本机在仓库根目录构建，镜像只含运行程序和 TeX 底座。配置与凭据留在服务器上。
+#   scripts/dev image amd64 walnut:0.3.0-amd64
+#   mkdir -p out
+#   docker save walnut:0.3.0-amd64 | gzip -1 > out/walnut-amd64.tar.gz
+#   scp out/walnut-amd64.tar.gz docker/compose.server.yaml HOST:/opt/walnut/
+# 首次部署准备 /opt/walnut/{library,.env,sing-box.json} 和下方 edge 外部网络。
+# .env 沿用 LEAF_TOKEN（64 位十六进制）和可选 OPENROUTER_API_KEY。
+# 服务器首次启动及每次更新均执行以下命令，无需源码、GitHub、APT 或 crates。
+#   cd /opt/walnut && docker load -i walnut-amd64.tar.gz
+#   docker compose -p walnut --env-file .env -f compose.server.yaml up -d --no-build --force-recreate dev
+# 沿用 walnut 项目的 dev 服务名与 tex 卷，替换容器时保留论文和跨项目缓存。
+# 新版本可在 .env 指定 WALNUT_IMAGE。可在 LEAF_TEX_MIRRORS 中用逗号分隔多个 tlnet 根地址。
 services:
   # 服务器拉 ghcr.io 极慢：本机 docker pull --platform linux/amd64 后 docker save，上传再 docker load。
   # 来源 digest sha256:50b11435f399d25940b5e78abd313a0b6b5a53a7e2ad0394180c8bdef1fa742f，
@@ -18,15 +24,12 @@ services:
   dev:
     depends_on: [egress]
     platform: linux/amd64
-    build:
-      args:
-        APT_MIRROR: http://mirrors.cloud.aliyuncs.com
-        RUSTUP_DIST_SERVER: https://mirrors.ustc.edu.cn/rust-static
-        NPM_REGISTRY: https://registry.npmmirror.com
-        # 服务器访问 GitHub 很慢；重建镜像时可指向按相同路径存放发布文件的本地服务。
-        GITHUB_DOWNLOAD: ${GITHUB_DOWNLOAD:-https://github.com}
+    image: ${WALNUT_IMAGE:-walnut:0.3.0-amd64}
+    pull_policy: never
+    init: true
+    stop_grace_period: 60s
     restart: unless-stopped
-    # 2 核机器：留半核给 Caddy、Docker DNS 和云助手，重编译时网站也不会 502。
+    # 2 核机器留半核给 Caddy、Docker DNS 和云助手。
     cpus: 1.5
     mem_limit: 1400m
     memswap_limit: 4g
@@ -36,16 +39,19 @@ services:
       LEAF_ORIGIN: https://walnut.undem.cn
       LEAF_TOKEN: ${LEAF_TOKEN:?在 .env 设置 LEAF_TOKEN}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      npm_config_registry: https://registry.npmmirror.com
+      LEAF_TEX_MIRRORS: ${LEAF_TEX_MIRRORS:-}
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: http://egress:1080
+      NO_PROXY: localhost,127.0.0.1,.edu.cn,.aliyun.com,.aliyuncs.com,.tencent.com
     volumes:
       - /opt/walnut/library:/library
-      - ./cargo-mirror.toml:/usr/local/cargo/config.toml:ro
-    # TeXpresso 源码需预先放进 upstream 卷（GitHub 太慢），只在首次启动时编译。
-    command: sh -ec '[ -x /texpresso/live2/build/texpresso ] || sh crates/leaf-tex/texpresso/build; just app; exec env NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://egress:1080 node packages/server/src/main.ts /library'
+      - tex:/cache
     networks:
       default: {}
       edge:
         aliases: [walnut]
+volumes:
+  tex: {}
 networks:
   edge:
     external: true

@@ -1,0 +1,134 @@
+.pdf:has(> .tex-banner) {
+	display: flex;
+	flex-direction: column;
+}
+.tex-banner {
+	--dot: var(--accent);
+	font-size: 13px;
+	background: var(--bg-sidebar-in);
+	padding: 9px 12px;
+	border-left: 3px solid var(--dot);
+	border-bottom: 1px solid var(--seam-bar);
+	display: grid;
+	gap: 6px;
+	overflow-wrap: anywhere;
+}
+.tex-banner[data-kind="commercial"] {
+	--dot: var(--warn-ink);
+}
+.tex-banner[data-kind="offline"] {
+	--dot: var(--ink-3);
+}
+.tex-banner > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.tex-banner output:before,
+footer .tex-prefetch > summary:before {
+	content: "";
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	margin-right: 7px;
+	background: var(--dot, var(--accent));
+	vertical-align: middle;
+}
+.tex-banner .actions {
+	font-size: 12.5px;
+	flex-wrap: wrap;
+	color: var(--ink-2);
+}
+button.tex-primary,
+button.tex-primary:enabled:hover {
+	background: var(--accent);
+	color: #fff;
+	padding: 4px 10px;
+}
+button.tex-primary:enabled:hover {
+	background: var(--accent-hover);
+}
+.tex-banner code {
+	font: 12px var(--font-mono);
+	padding: 6px 9px;
+	background: var(--bg-card);
+	border: 1px solid var(--seam-bar);
+	border-radius: 6px;
+}
+.tex-banner progress,
+.tex-prefetch progress {
+	display: block;
+	width: 100%;
+	height: 4px;
+	border: 0;
+}
+.tex-banner progress::-webkit-progress-bar,
+.tex-prefetch progress::-webkit-progress-bar {
+	background: color-mix(in srgb, var(--ink-3) 25%, transparent);
+}
+.tex-banner progress::-webkit-progress-value,
+.tex-prefetch progress::-webkit-progress-value {
+	background: var(--accent);
+}
+.diagnostic button.tex-hint {
+	color: var(--accent);
+	width: auto;
+	flex: none;
+}
+.tex-prefetch {
+	margin-left: auto;
+	color: var(--ink-2);
+	font-size: 12px;
+}
+.tex-prefetch summary {
+	display: flex;
+	align-items: center;
+	border-radius: 99px;
+	padding: 2px 8px;
+}
+.tex-prefetch summary progress {
+	width: 44px;
+	margin-left: 7px;
+}
+.tex-prefetch[open] summary,
+.tex-prefetch summary:hover {
+	color: var(--accent);
+	background: var(--bg-active);
+}
+.tex-prefetch .drawer {
+	left: auto;
+	right: 12px;
+	width: min(280px, 92vw);
+	padding: 0 12px 4px;
+}
+.tex-prefetch h3 {
+	font-size: 12.5px;
+	background: var(--bg-card-head);
+	margin: 0 -12px;
+	padding: 9px 12px;
+	border-bottom: 1px solid var(--seam-bar);
+}
+.tex-prefetch .drawer div {
+	display: grid;
+	grid-template-columns: 14px 1fr auto;
+	gap: 8px;
+	padding: 7px 0;
+	align-items: center;
+	color: var(--ink-3);
+}
+.tex-prefetch .drawer div + div {
+	border-top: 1px solid var(--seam-bar);
+}
+.tex-prefetch code {
+	font: 12.5px var(--font-mono);
+	color: var(--ink-1);
+}
+.tex-prefetch code progress {
+	margin-top: 4px;
+}
+.tex-prefetch .drawer div:has(progress) span {
+	color: var(--accent);
+}

@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { lstatSync, readdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { environmentModels, fileCredentials } from "@leaf/agent";
 import {
 	defineHandlers,
@@ -33,6 +33,8 @@ import { Library } from "./services/library.ts";
 import { type Eviction, ProjectPool } from "./services/pool.ts";
 import { PreviewService } from "./services/preview.ts";
 import { SyncService } from "./services/sync.ts";
+import { TexService } from "./services/tex/service.ts";
+import { TexStore } from "./services/tex/store.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
 import { pathKey, projectRoot, windows } from "./workspace/paths.ts";
@@ -47,8 +49,9 @@ export async function serve(
 	idleDelay?: number,
 	models?: Catalog,
 	eviction?: Eviction,
+	texStore?: TexStore,
 ) {
-	if (windows) root = projectRoot(root);
+	root = projectRoot(root);
 	const log = pino();
 
 	const entries = new ProjectPool<ReturnType<typeof openProject>>(eviction);
@@ -69,8 +72,14 @@ export async function serve(
 	);
 	const catalog = models ?? (await environmentModels(credentials));
 	const accounts = new AccountsService(catalog, credentials);
-	const options = { previewDelay, idleDelay, models: catalog, accounts };
-	const library = single
+	const store = texStore ?? (await TexStore.open());
+	const tex: TexService = new TexService(
+		store,
+		() => library?.projects() ?? [{ path: root, name: basename(root) }],
+		log,
+	);
+	const options = { previewDelay, idleDelay, models: catalog, accounts, tex };
+	const library: Library | undefined = single
 		? undefined
 		: new Library(
 				root,
@@ -92,6 +101,7 @@ export async function serve(
 					counters.delete(pathKey(from));
 				},
 				catalog,
+				tex,
 			);
 	if (!library)
 		await entries.acquire(root, () => openProject(root, log, options));
@@ -130,7 +140,7 @@ export async function serve(
 	}
 	let stopped: Promise<void> | undefined;
 	let closing: Promise<void> | undefined;
-	const handle = httpHandler(access, log, project, accounts, library);
+	const handle = httpHandler(access, log, project, accounts, tex, library);
 	const server = createServer((req, res) => {
 		if (stopped) return res.writeHead(503).end();
 		return track(handle(req, res));
@@ -146,14 +156,15 @@ export async function serve(
 	const url = new URL(`/?token=${access.token}`, access.origin);
 	if (library) url.searchParams.set("library", "1");
 	async function close() {
+		tex.close();
 		if (!windows) {
 			server.close();
-			await Promise.all([library?.covers.close(), entries.close()]);
+			await Promise.all([library?.close(), entries.close()]);
 			return;
 		}
 		stopped ??= new Promise<void>((resolve) => server.close(() => resolve()));
 		await Promise.allSettled(requests);
-		await Promise.all([library?.covers.close(), entries.close(), stopped]);
+		await Promise.all([library?.close(), entries.close(), stopped]);
 	}
 	return {
 		url,
@@ -181,7 +192,7 @@ function openProject(
 	});
 	void workspace.blocks;
 	const services = attachWorkspace(workspace, ws, log, options, counter);
-	const { preview, history, agent, bilingual } = services;
+	const { preview, history, agent, bilingual, resources } = services;
 	let pending = 0;
 	return {
 		lastUse: performance.now(),
@@ -216,6 +227,7 @@ function openProject(
 			}
 			for (const client of ws.clients) client.terminate();
 			ws.close();
+			resources.close();
 			bilingual.close();
 			await agent.close();
 			await history.close();
@@ -227,7 +239,13 @@ function openProject(
 
 function connection(
 	workspace: Workspace,
-	{ preview, history, agent, bilingual }: ReturnType<typeof attachWorkspace>,
+	{
+		preview,
+		history,
+		agent,
+		bilingual,
+		resources,
+	}: ReturnType<typeof attachWorkspace>,
 	log: Logger,
 ) {
 	const sync = new SyncService(workspace, preview, log);
@@ -245,12 +263,18 @@ function connection(
 				...syncHandlers(sync, workspace),
 				...fsHandlers(workspace, files),
 				...previewHandlers(preview, key),
+				"tex.current": () => resources.current,
+				"tex.decide": async (decision) => {
+					await resources.decide(decision);
+					return {};
+				},
 			}),
 			log,
 		);
 	};
 }
 interface ProjectOptions {
+	tex: TexService;
 	previewDelay: number | undefined;
 	idleDelay: number | undefined;
 	models: Catalog;
@@ -265,12 +289,18 @@ function attachWorkspace(
 ) {
 	const { previewDelay, idleDelay, models } = options;
 	const broadcast = broadcaster(ws);
+	const resources = options.tex.open(
+		workspace.root,
+		(state) => broadcast("tex.changed", state),
+		() => preview.recompile(),
+	);
 	const preview = new PreviewService(
 		workspace,
-		nativeEngines,
+		nativeEngines(() => resources.fonts),
 		log,
 		(v) => broadcast("preview.frame", v),
 		previewDelay,
+		resources,
 	);
 	wireWorkspace(workspace, broadcast, log);
 	const changed = (v: Payload<"history.changed">) =>
@@ -292,7 +322,7 @@ function attachWorkspace(
 		broadcast,
 		log,
 	});
-	return { preview, history, agent, bilingual };
+	return { preview, history, agent, bilingual, resources };
 }
 function broadcaster(ws: WebSocketServer) {
 	return <K extends Notice>(method: K, params: Payload<K>) => {

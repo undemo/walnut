@@ -4,19 +4,18 @@ setup:
     sh spikes/live/build
     sh crates/leaf-tex/texpresso/build
     cargo build --locked --release --workspace
-    sh spikes/fullbuild/setup
-    pnpm install --frozen-lockfile
+    just tex-base
 
-bench engine fixture script *options:
+bench engine fixture script *options: tex-fixtures
     /usr/bin/python3 spikes/bench.py "{{engine}}" "{{fixture}}" "{{script}}" {{options}}
 
-spike-watch engine fixture:
+spike-watch engine fixture: tex-fixtures
     /usr/bin/python3 spikes/watch.py "{{engine}}" "{{fixture}}"
 
-layout:
+layout: tex-fixtures
     /usr/bin/python3 spikes/layout.py
 
-test: tex-bundle
+test: tex-fixtures
     cargo test --locked --workspace
     just app
     pnpm exec vitest run
@@ -31,10 +30,15 @@ lint: js-deps
     pnpm exec tsc
     node scripts/boundaries.mjs
 
-tex-bundle:
-    node scripts/tex-bundle.mjs
+tex-base: js-deps
+    node scripts/tex.mjs
 
-app: tex-bundle js-deps
+tex-fixtures: tex-base
+    node scripts/tex.mjs ctex xecjk l3packages tools amsmath graphics graphics-cfg geometry fandol fontspec etoolbox zhnumber \
+        ieeetran times psnfss dvips courier helvetic ec \
+        bibtex biblatex logreq url kvoptions kvsetkeys pdftexcmds ltxcmds infwarerr
+
+app: tex-base
     cargo build --locked --release -p leaf-node
     tmp=$(mktemp /build/leaf.XXXXXX) && cp /build/release/libleaf_node.so "$tmp" && mv -Tf "$tmp" /build/leaf.node
     node scripts/build-web.mjs
@@ -47,14 +51,14 @@ native-types:
     cp /build/p1-napi/binding.d.ts packages/native/src/binding.d.ts
     pnpm exec biome format --write packages/native/src/binding.d.ts
 
-e2e: app
+e2e: tex-fixtures app
     node scripts/e2e.mjs
 
-bench-ci profile="normal":
+bench-ci profile="normal": tex-fixtures
     cargo build --locked --release -p leaf-bench -p leaf-live
     node scripts/bench-ci.mjs "{{profile}}"
 
-resources profile="normal" rounds="3": app
+resources profile="normal" rounds="3": tex-fixtures app
     #!/bin/sh
     set -eu
     status=0

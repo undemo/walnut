@@ -53,6 +53,7 @@ import {
 	snapshotPath,
 	view,
 } from "./location.ts";
+import { texDecision, texState } from "./tex.ts";
 /** Tie wire schemas to the literal RPC name. */
 export function method<P extends z.ZodType, R extends z.ZodType>(
 	params: P,
@@ -81,6 +82,8 @@ const review = z.discriminatedUnion("outcome", [
 const sessionInfo = z.object({ session });
 export const methods = {
 	...historyMethods,
+	"tex.current": method(empty, texState),
+	"tex.decide": method(texDecision, empty),
 	"bilingual.configure": method(
 		z.strictObject({ retries: z.int().min(0).max(5) }),
 		empty,
@@ -272,6 +275,7 @@ export const notifications = {
 	]),
 	"doc.updates": changed,
 	"preview.frame": frame,
+	"tex.changed": texState,
 	"fs.changed": z.object({
 		added: z.array(filePath),
 		removed: z.array(filePath),

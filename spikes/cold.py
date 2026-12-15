@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from format import BOUNDARY, format_source
+from format import BOUNDARY, format_source, tex_root
 
 
 def first(engine, project, **settings):
@@ -29,6 +29,7 @@ def compare(engine, project, settings, reference, repeats=1):
 
 
 def measure(engine, fixture, scratch):
+    os.environ["LEAF_TEX_VIEW"] = str(tex_root())
     project = scratch / fixture.name
     shutil.copytree(fixture, project)
     main = project / "main.tex"
@@ -45,8 +46,8 @@ def measure(engine, fixture, scratch):
     if engine == "live":
         # TeXpresso bootstraps its native format from xelatex.ini in the project.
         # This temporary fixture is immutable for the duration of the cold test.
-        initializer = subprocess.check_output(["kpsewhich", "xelatex.ini"], text=True).strip()
-        (project / "xelatex.ini").write_text(format_source(initializer))
+        initializer = tex_root() / "xelatex.ini"
+        (project / "xelatex.ini").write_text(format_source(str(initializer)))
         (project / "prefix.tex").write_text(prefix)
         main.write_text(body)
     else:

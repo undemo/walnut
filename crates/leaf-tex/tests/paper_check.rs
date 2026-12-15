@@ -6,7 +6,7 @@ fn xdv_without_paper_special_matches_live_letter_default() -> Result<(), Box<dyn
     let root = tempfile::tempdir()?;
     fs::write(
         root.path().join("main.tex"),
-        r"\documentclass{article}\begin{document}Default paper.\end{document}",
+        r"\documentclass{article}\begin{document}Default paper. $x+1$\end{document}",
     )?;
     let mut live = Live::new(root.path(), 72)?;
     let token = CancelToken::default();
@@ -22,6 +22,14 @@ fn xdv_without_paper_special_matches_live_letter_default() -> Result<(), Box<dyn
     assert_eq!((p.width, p.height), (612., 792.));
     let text = pdf.text(1, p.width, p.height, &token)?;
     assert_eq!((text.width, text.height), (612., 792.));
+    let region = leaf_core::geometry::Rect {
+        x: 0.,
+        y: 0.,
+        width: text.width,
+        height: text.height,
+    };
+    assert!(text.extract(region).contains("Default paper."));
+    assert!(!pdf.index.forward("main.tex", 1).is_empty());
     assert!(matches!(
         pdf.text(1, 595., 842., &token),
         Err(leaf_tex::location::LocationError::Geometry)

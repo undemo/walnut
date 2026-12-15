@@ -21,6 +21,7 @@ pub struct LocationRequest {
     dir: TempDir,
     project: Arc<TempDir>,
     _export: Arc<TempDir>,
+    resources: Arc<crate::resources::Resources>,
     page: Option<usize>,
     published: BTreeMap<usize, (String, bool)>,
 }
@@ -85,6 +86,7 @@ impl FrozenLocation {
             self.request.dir.path(),
             self.request.project.path(),
             &self.sizes,
+            &self.request.resources,
             paths,
             cancel,
         )?))
@@ -133,6 +135,7 @@ impl Live {
             dir,
             project: Arc::clone(&self.project.dir),
             _export: Arc::clone(&child.output),
+            resources: Arc::clone(&child.resources),
             page: usize::try_from(page).ok().filter(|p| *p > 0),
             published: self
                 .pages

@@ -1,5 +1,8 @@
 use crate::{
-    Cancellation, blocking, engine_error, failure, location::NativeLocator, packet::NativePacket,
+    Cancellation, blocking, engine_error, failure,
+    live::{NativeSource, files},
+    location::NativeLocator,
+    packet::NativePacket,
 };
 use leaf_tex::{convergence::Convergence, engine::FullBuild};
 use napi::{Result, bindgen_prelude::Buffer};
@@ -25,10 +28,12 @@ impl NativeBuild {
         dpi: u16,
         fallback: bool,
         cancel: &Cancellation,
+        fonts: Option<Vec<NativeSource>>,
     ) -> Result<Self> {
         let token = cancel.inner.clone();
         blocking(move || {
             let mut engine = FullBuild::at_density(Path::new(&root), dpi).map_err(engine_error)?;
+            engine.font_files = files(fonts);
             let mut result = engine
                 .converge(revision, fallback, &token)
                 .map_err(engine_error)?;
@@ -78,5 +83,10 @@ impl NativeBuild {
     #[napi(getter, ts_return_type = "unknown")]
     pub fn stats(&self) -> Value {
         json!({"passes":self.result.passes,"bibliography":self.result.bibliography})
+    }
+    /// Input files from the completed PDF, absent when TeX failed.
+    #[napi(getter)]
+    pub fn inputs(&self) -> Option<Vec<String>> {
+        self.result.inputs.clone()
     }
 }

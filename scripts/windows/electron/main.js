@@ -1,14 +1,9 @@
 import { mkdirSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, dialog } from "electron";
-import manifest from "./package.json" with { type: "json" };
-
 const root = app.getAppPath();
-const { id, platform } = manifest.tex;
-const bundle = join(root, "tex", id);
-const texBin = join(root, "texlive", "bin", platform);
-const biber = join(root, "tools", "biber");
+const seed = join(root, "tex-base-2026");
+const texBin = join(seed, "bin");
 const cache = join(process.env.LOCALAPPDATA, "Leaf", "cache");
 Object.assign(process.env, {
 	LEAF_HOST: "127.0.0.1",
@@ -16,15 +11,14 @@ Object.assign(process.env, {
 	LEAF_NATIVE_PATH: join(root, "native", "leaf.node"),
 	LEAF_WEB_DIR: join(root, "web"),
 	LEAF_TEXPRESSO: join(root, "live", "texpresso.exe"),
-	LEAF_TEX_BUNDLE: bundle,
-	LEAF_TEX_BUNDLE_URL: pathToFileURL(bundle).href,
+	LEAF_TEX_SEED: seed,
+	LEAF_XZ: join(root, "tools", "xz", "xz.exe"),
 	LEAF_XDVIPDFMX: join(texBin, "xdvipdfmx.exe"),
 	LEAF_TECTONIC: join(root, "tools", "tectonic", "tectonic.exe"),
-	LEAF_BIBER: join(biber, "biber.exe"),
 	LEAF_MUTOOL: join(root, "tools", "mupdf", "mutool.exe"),
-	PATH: [texBin, biber, process.env.PATH].join(delimiter),
+	PATH: [texBin, process.env.PATH].join(delimiter),
 	XDG_CACHE_HOME: cache,
-	TECTONIC_CACHE_DIR: join(cache, "tectonic", id),
+	TECTONIC_CACHE_DIR: join(cache, "tectonic", "2026"),
 });
 
 function saveOnQuit(window, service) {

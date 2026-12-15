@@ -46,6 +46,12 @@ async function settings(page) {
 	await shot(page, "agent-min");
 	await page.getByLabel("模糊半径").press("End");
 	await page.getByLabel("不透明度").press("End");
+	await click(page, "TeX 资源");
+	await page.locator(".tex-list").waitFor();
+	await click(page, "浏览");
+	await page.locator(".tex-tabs button").filter({ hasText: "宏包" }).click();
+	await page.getByLabel("搜索资源").fill("booktabs");
+	await page.getByText("booktabs", { exact: true }).waitFor();
 	await click(page, "关闭设置");
 }
 async function create(page, root) {
@@ -66,6 +72,9 @@ async function create(page, root) {
 \begin{document}Journal sample.\end{document}`,
 		),
 	});
+	await page.getByRole("button", { name: "创建", exact: true }).waitFor();
+	assert.equal(await page.locator(".zip-missing").count(), 0);
+	await click(page, "创建");
 	await page.locator(".original").waitFor();
 	await page.keyboard.press("Control+k");
 	const panel = page.locator(".agent-float");

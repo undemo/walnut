@@ -9,6 +9,7 @@ import type {
 	Result,
 	RpcClient,
 	Selection,
+	TexState,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
 import { AgentView } from "./agent-view.ts";
@@ -37,6 +38,7 @@ export class WorkspaceView {
 	get storageId() {
 		return this.rpc.address.searchParams.get("project") ?? this.mainFile;
 	}
+	readonly tex = createStore<TexState>(() => ({ hints: [], prefetch: [] }));
 	readonly store = createStore<State>(() => ({
 		files: [],
 		blocks: [],
@@ -253,6 +255,7 @@ export class WorkspaceView {
 		}
 	}
 	async start() {
+		this.rpc.on("tex.changed", (state) => this.tex.setState(state, true));
 		this.rpc.on("preview.frame", this.show);
 		this.rpc.on("doc.updates", (e) =>
 			this.note(`doc.updates · ${e.path} v${e.version} · ${e.origin}`),
@@ -266,6 +269,10 @@ export class WorkspaceView {
 			this.history.state.setState({ repository: info.repository });
 			this.store.setState({ files: info.files });
 			void this.open(info.mainFile);
+			void this.rpc
+				.call("tex.current", {})
+				.then((state) => this.tex.setState(state, true))
+				.catch(this.fault);
 			const frame = await this.rpc.call("preview.current", {});
 			if (frame) this.show(frame);
 		} catch (err) {

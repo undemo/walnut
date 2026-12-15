@@ -15,7 +15,7 @@ pub(super) fn background(
     cwd: &Path,
     cancel: &CancelToken,
 ) -> Result<String, TexError> {
-    execute(program, args, cwd, cancel, true)
+    execute(program, args, cwd, cancel, true, None)
 }
 
 pub fn run(
@@ -24,15 +24,16 @@ pub fn run(
     cwd: &Path,
     cancel: &CancelToken,
 ) -> Result<String, TexError> {
-    execute(program, args, cwd, cancel, false)
+    execute(program, args, cwd, cancel, false, None)
 }
 
-fn execute(
+pub(super) fn execute(
     program: &str,
     args: &[&str],
     cwd: &Path,
     cancel: &CancelToken,
     background: bool,
+    resources: Option<&crate::resources::Resources>,
 ) -> Result<String, TexError> {
     cancel.check()?;
     let mut log = tempfile::tempfile()?;
@@ -42,6 +43,9 @@ fn execute(
     command.process_group(0);
     #[cfg(windows)]
     let mut command = windows_command(program, background)?;
+    if let Some(view) = resources {
+        view.configure(&mut command);
+    }
     let mut child = command
         .args(args)
         .current_dir(cwd)
@@ -79,17 +83,6 @@ fn windows_command(program: &str, background: bool) -> std::io::Result<Command> 
     if background {
         const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x4000;
         command.creation_flags(BELOW_NORMAL_PRIORITY_CLASS);
-    }
-    if program == "tectonic" {
-        command.arg("--only-cached");
-        // Tectonic launches biber.exe by name.
-        if let Some(biber) = env::var_os("LEAF_BIBER") {
-            let path = env::var_os("PATH").unwrap_or_default();
-            let dirs = Path::new(&biber).parent().into_iter().map(Path::to_owned);
-            let path = env::join_paths(dirs.chain(env::split_paths(&path)))
-                .map_err(std::io::Error::other)?;
-            command.env("PATH", path);
-        }
     }
     Ok(command)
 }

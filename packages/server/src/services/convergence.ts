@@ -7,8 +7,11 @@ import type { PreviewFrame } from "@leaf/protocol";
 import type { Logger } from "pino";
 import type { Candidate, Engines, FullResult, LiveSession } from "./engines.ts";
 import { delivery, discard } from "./frames.ts";
+import type { TexProject } from "./tex/project.ts";
+import { type Miss, missing } from "./tex/resolve.ts";
 
 export class Revision {
+	declare liveMiss?: Miss;
 	readPdf: FullResult["readPdf"];
 	readonly accepted = performance.now();
 	readonly cancel = new Cancellation();
@@ -26,6 +29,7 @@ export class Revision {
 }
 
 export interface Context {
+	resources: TexProject | undefined;
 	replaced(live: boolean): void;
 	prepare(source: Pick<NativeFrozen, "prepare"> | null, job: Revision): void;
 	active(job: Revision): boolean;
@@ -126,7 +130,29 @@ export class Convergence {
 		if (!current()) return;
 		job.readPdf = build.readPdf?.bind(build);
 		const packet = build.frame(),
-			data = delivery.parse(packet.data);
+			data = delivery.parse(packet.data),
+			inputs = build.inputs;
+		if (inputs !== undefined && data.kind === "frame" && this.ctx.resources) {
+			try {
+				await this.ctx.resources.compiled(
+					inputs,
+					data.frame.diagnostics,
+					job.liveMiss,
+					current,
+				);
+			} catch (err) {
+				this.log.warn({ err }, "tex.resolve");
+			}
+			if (!current()) {
+				discard(packet);
+				return;
+			}
+			if (inputs && job.liveMiss && !fallback) {
+				discard(packet);
+				this.ctx.fault(job, job.liveMiss);
+				return;
+			}
+		}
 		if (
 			fallback ||
 			this.ctx.sealed() ||
@@ -200,6 +226,17 @@ export class Convergence {
 			}
 			const frozen = this.freeze(next, stage);
 			if (promote(session, next, packet, notes)) this.ctx.promoted(scale);
+			else {
+				const data = delivery.parse(packet.data);
+				const miss = data.kind === "frame" && missing(data.frame.diagnostics);
+				if (miss) {
+					frozen?.close();
+					discard(packet);
+					job.liveMiss = miss;
+					if (build) this.ctx.fault(job, miss);
+					return;
+				}
+			}
 			this.ctx.emit(job, start, stage, packet);
 			if (stage === "converged" && next.freeze && !this.ctx.sealed())
 				this.prepare(frozen, job);

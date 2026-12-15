@@ -89,8 +89,17 @@ impl Live {
     /// # Errors
     /// Returns a project IO or unsupported density error.
     pub fn new(root: &Path, dpi: u16) -> Result<Self, TexError> {
+        Self::with_fonts(root, dpi, &[])
+    }
+
+    /// Open a mirror with project-scoped font settings, leaving source files untouched.
+    /// # Errors
+    /// Returns unsupported density or project I/O errors.
+    pub fn with_fonts(root: &Path, dpi: u16, files: &[(String, String)]) -> Result<Self, TexError> {
         crate::check_density(dpi)?;
-        Ok(Self::from_project(Project::new(root)?, dpi))
+        let project = Project::new(root)?;
+        crate::resources::font_files(files, root, project.dir.path())?;
+        Ok(Self::from_project(project, dpi))
     }
     fn from_project(project: Project, dpi: u16) -> Self {
         Self {

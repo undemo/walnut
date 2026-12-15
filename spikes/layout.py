@@ -11,6 +11,7 @@ from pathlib import Path
 import fitz
 
 from bench import long_survey
+from format import tex_root
 
 
 def normalize(text):
@@ -19,7 +20,7 @@ def normalize(text):
 
 
 def typeset(project):
-    subprocess.run(["tectonic", "-b", "/cache/leaf-bundle", "main.tex"],
+    subprocess.run(["tectonic", "-b", str(tex_root()), "main.tex"],
                    cwd=project, capture_output=True, check=True)
     with fitz.open(project / "main.pdf") as pdf:
         return [page.get_text().splitlines() for page in pdf]

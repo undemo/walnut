@@ -10,6 +10,7 @@ import { Options, Segments, Slider, Toggle, usePrefs } from "./Controls.tsx";
 import { EditorOptions } from "./EditorOptions.tsx";
 import { modes, type Preferences, palettes } from "./preferences.ts";
 import { Shortcuts } from "./Shortcuts.tsx";
+import { TexResources } from "./TexResources.tsx";
 import "./settings.css";
 
 const sections = [
@@ -18,6 +19,7 @@ const sections = [
 	"Agent",
 	"快捷键",
 	"双语与布局",
+	"TeX 资源",
 ] as const;
 function Accent() {
 	const { state } = usePrefs();
@@ -144,6 +146,16 @@ function Content({
 			return <EditorOptions />;
 		case "Agent":
 			return <AgentOptions source={source} />;
+		case "TeX 资源":
+			return (
+				<TexResources
+					address={
+						"studio" in source
+							? source.studio.ws.rpc.address
+							: source.library.home
+					}
+				/>
+			);
 		case "快捷键":
 			return (
 				<div className="setting-grid">

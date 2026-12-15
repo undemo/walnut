@@ -9,6 +9,7 @@
 		"@types/react": "19.2.7",
 		"@types/react-dom": "19.2.3",
 		"@types/ws": "8.18.1",
+		"esbuild": "0.25.12",
 		"playwright-core": "1.56.1",
 		"typescript": "5.9.3",
 		"vitest": "4.0.15",

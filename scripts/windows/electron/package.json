@@ -1,6 +1,6 @@
 {
 	"name": "walnut",
-	"version": "0.1.0",
+	"version": "0.3.0",
 	"private": true,
 	"type": "module",
 	"main": "main.js",
@@ -14,10 +14,10 @@
 		"files": [
 			"main.js",
 			"app/main.js",
+			"app/descriptions.zh.json",
 			"native/leaf.node",
 			"web/**/*",
-			"tex/**/*",
-			"texlive/**/*",
+			"tex-base-2026/**/*",
 			"live/**/*",
 			"tools/**/*"
 		],

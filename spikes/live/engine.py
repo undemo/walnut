@@ -6,6 +6,7 @@ import os
 import signal
 import subprocess
 
+from format import tex_root
 from protocol import CompileError
 
 
@@ -25,7 +26,7 @@ class Live:
                 ["/texpresso/source/build/texpresso", "-texlive", "-json",
                  "-lines", "main.tex"], cwd=self.root, stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=self.log, start_new_session=True,
-                env={**os.environ, "LEAF_EXPORT_DIR": str(self.images),
+                env={**os.environ, "TEXMFCNF": str(tex_root()), "LEAF_EXPORT_DIR": str(self.images),
                      "LEAF_VISIBLE_PAGE": str(visible or 0), "SDL_VIDEODRIVER": "dummy"})
         else:
             encoded = base64.b64encode(source.encode()).decode()

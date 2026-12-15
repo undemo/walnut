@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useStore } from "zustand";
 import { Inspector } from "../inspector.tsx";
 import { CopyDetail } from "./CopyDetail.tsx";
+import { Hint, Prefetch } from "./TexStatus.tsx";
 import { useStudio } from "./workspace.ts";
 
 function Group({
@@ -31,6 +32,7 @@ function Group({
 							{d.path}:{d.line}
 						</button>
 						<CopyDetail diagnostic={d}>{d.message}</CopyDetail>
+						{d.severity === "warning" && <Hint diagnostic={d} />}
 					</div>
 				))}
 			</div>
@@ -87,6 +89,7 @@ export function Footer() {
 					</button>
 				</div>
 			)}
+			<Prefetch />
 		</footer>
 	);
 }

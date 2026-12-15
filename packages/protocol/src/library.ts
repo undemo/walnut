@@ -2,6 +2,7 @@ import { z } from "zod";
 import { modelList } from "./agent.ts";
 import { filePath, texPath } from "./domain.ts";
 import { HttpClient } from "./http.ts";
+import { texDownload } from "./tex.ts";
 
 export const projectId = z
 	.string()
@@ -52,6 +53,9 @@ const project = z.object({
 	template: projectTemplate.optional(),
 });
 export type LibraryProject = z.infer<typeof project>;
+const entries = z.object({ entries: texPath.array() });
+const draft = z.object({ id: z.uuid(), items: texDownload.array() });
+export type ZipDraft = z.infer<typeof draft>;
 
 /** Navigate and manage a library without opening an editor connection. */
 export class LibraryClient extends HttpClient {
@@ -96,14 +100,14 @@ export class LibraryClient extends HttpClient {
 			}),
 		);
 	}
-	async importZip(
-		name: string,
+	private async uploadZip(
+		name: string | null,
 		file: Blob,
 		entry: string,
 		signal?: AbortSignal,
 	) {
 		const url = this.url("/zip");
-		url.searchParams.set("name", name);
+		if (name !== null) url.searchParams.set("name", name);
 		if (entry) url.searchParams.set("entry", entry);
 		const response = await fetch(url, {
 			method: "POST",
@@ -112,9 +116,39 @@ export class LibraryClient extends HttpClient {
 			signal: signal ?? null,
 		});
 		if (!response.ok) throw new Error(await response.text());
+		return response.json();
+	}
+	async importZip(
+		name: string,
+		file: Blob,
+		entry: string,
+		signal?: AbortSignal,
+	) {
 		return z
-			.union([project, z.object({ entries: texPath.array() })])
-			.parse(await response.json());
+			.union([project, entries])
+			.parse(await this.uploadZip(name, file, entry, signal));
+	}
+	async inspectZip(file: Blob, entry: string, signal?: AbortSignal) {
+		return z
+			.union([draft, entries])
+			.parse(await this.uploadZip(null, file, entry, signal));
+	}
+	async createZip(name: string, id: string) {
+		const url = this.url("/zip");
+		url.searchParams.set("id", id);
+		const response = await fetch(url, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name }),
+		});
+		if (!response.ok) throw Error(await response.text());
+		return project.parse(await response.json());
+	}
+	async discardZip(id: string) {
+		const url = this.url("/zip");
+		url.searchParams.set("id", id);
+		const response = await fetch(url, { method: "DELETE" });
+		if (!response.ok) throw Error(await response.text());
 	}
 	async tags(id: ProjectId, tags: string[]) {
 		return projectTags.parse(await this.put(`/${id}/tags`, tags));

@@ -3,7 +3,13 @@ services:
   dev:
     build:
       context: .
-    platform: linux/arm64
+      target: dev
+      args:
+        APT_MIRROR: ${APT_MIRROR:-https://deb.debian.org}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        GITHUB_DOWNLOAD: ${GITHUB_DOWNLOAD:-https://github.com}
+        RUSTUP_DIST_SERVER: ${RUSTUP_DIST_SERVER:-https://static.rust-lang.org}
+    platform: ${LEAF_DEV_PLATFORM:-linux/arm64}
     init: true
     shm_size: 512m
     working_dir: /workspace
@@ -12,6 +18,7 @@ services:
       XDG_CACHE_HOME: /cache
       CI: "true"
       HTTPS_PROXY: ${HTTPS_PROXY:-}
+      LEAF_TEX_MIRRORS: ${LEAF_TEX_MIRRORS:-}
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ../:/workspace

@@ -32,6 +32,9 @@ import { importArchive } from "./archive.ts";
 import { loadTable, shadow } from "./bilingual/storage.ts";
 import { Covers } from "./covers.ts";
 import type { PreviewService } from "./preview.ts";
+import type { TexPackage } from "./tex/catalog.ts";
+import { download } from "./tex/resolve.ts";
+import type { TexService } from "./tex/service.ts";
 
 const metadata = z.object({
 	tags: projectTags,
@@ -70,6 +73,11 @@ function identify(name: string) {
 
 /** Library metadata and generated covers live outside all manuscript histories. */
 export class Library {
+	private readonly tex: TexService;
+	private readonly drafts = new Map<
+		string,
+		{ dir: string; root: string; packages: TexPackage[]; timer: NodeJS.Timeout }
+	>();
 	private readonly names = new Map<ProjectId, string>();
 	private readonly root: string;
 	readonly covers: Covers;
@@ -87,7 +95,9 @@ export class Library {
 		preview: (path: string) => PreviewService | undefined,
 		move: Library["move"],
 		models: Catalog,
+		tex: TexService,
 	) {
+		this.tex = tex;
 		this.move = move;
 		this.catalog = models;
 		this.root = projectRoot(root);
@@ -97,7 +107,15 @@ export class Library {
 			(id) => this.path(id),
 			(id) => this.dataPath(id, "cover"),
 			preview,
+			tex,
 		);
+	}
+	projects() {
+		this.discover();
+		return Array.from(this.names, ([id, name]) => ({
+			path: this.path(id),
+			name,
+		}));
 	}
 	private discover() {
 		this.names.clear();
@@ -254,6 +272,7 @@ export class Library {
 			}
 			this.names.delete(id);
 			this.names.set(next, name);
+			this.tex.rename(source, dest);
 		});
 		return this.describe(next, name);
 	}
@@ -270,20 +289,55 @@ export class Library {
 		}
 	}
 	async importZip(
-		name: string,
+		name: string | null,
 		bytes: Buffer,
 		entry: string | null,
 		signal: AbortSignal,
 	) {
 		const dir = mkdtempSync(join(this.root, ".import-"));
+		let keep = false;
 		try {
 			const result = await importArchive(bytes, dir, entry, signal);
 			if ("entries" in result) return result;
+			const packages = await this.tex.inspect(result.root);
 			signal.throwIfAborted();
-			return this.publish(name, result.root, "zip");
+			const id = randomUUID();
+			const timer = setTimeout(() => this.discard(id), 30 * 60_000).unref();
+			this.drafts.set(id, { dir, root: result.root, packages, timer });
+			keep = true;
+			if (name) return this.createZip(name, id);
+			return {
+				id,
+				items: packages
+					.filter((p) => !this.tex.store.has(p.name))
+					.map(download),
+			};
 		} finally {
-			rmSync(dir, { recursive: true, force: true });
+			if (!keep) rmSync(dir, { recursive: true, force: true });
 		}
+	}
+	createZip(name: string, id: string) {
+		const draft = this.drafts.get(id);
+		if (!draft)
+			throw new LeafError("file_unavailable", "模板已过期，请重新选择");
+		try {
+			const project = this.publish(name, draft.root, "zip");
+			this.tex.prefetch(this.path(project.id), draft.packages);
+			return project;
+		} finally {
+			this.discard(id);
+		}
+	}
+	discard(id: string) {
+		const draft = this.drafts.get(id);
+		if (!draft) return;
+		clearTimeout(draft.timer);
+		this.drafts.delete(id);
+		rmSync(draft.dir, { recursive: true, force: true });
+	}
+	close() {
+		for (const id of this.drafts.keys()) this.discard(id);
+		return this.covers.close();
 	}
 	private publish(name: string, source: string, template: "blank" | "zip") {
 		const path = join(this.root, name),
@@ -300,6 +354,7 @@ export class Library {
 			throw error;
 		}
 		this.names.set(id, name);
+		this.tex.reset(path);
 		return this.describe(id, name);
 	}
 }

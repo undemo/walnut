@@ -2,15 +2,12 @@
 import { execFileSync } from "node:child_process";
 import {
 	copyFileSync,
-	cpSync,
 	existsSync,
-	globSync,
 	mkdirSync,
 	readFileSync,
-	renameSync,
 	writeFileSync,
 } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const stage = resolve(process.argv[2] ?? "out/win/stage");
 const msvcTarget = "x86_64-pc-windows-msvc";
@@ -47,56 +44,6 @@ function buildNative() {
 		join(cargoDir, msvcTarget, "release", "leaf_node.dll"),
 		join(native, "leaf.node"),
 	);
-}
-
-function stageTex() {
-	// Live reads a relocatable TeX Live tree. FullBuild uses a flat Tectonic bundle.
-	const root = process.env.LEAF_TEXLIVE_DIR ?? join(cache, "tools", "tl22");
-	const texlive = join(stage, "texlive");
-	cpSync(root, texlive, { recursive: true, dereference: true });
-	const kpsewhich =
-		process.env.LEAF_KPSEWHICH ??
-		globSync("bin/*/kpsewhich.exe", { cwd: texlive })[0];
-	const platform = basename(dirname(kpsewhich));
-	const bin = join(texlive, "bin", platform);
-	const tex = join(stage, "tex");
-	const bundle = join(tex, "build");
-	mkdirSync(tex, { recursive: true });
-	execFileSync(
-		process.execPath,
-		[
-			resolve("scripts/tex-bundle.mjs"),
-			"--kpsewhich",
-			join(bin, "kpsewhich.exe"),
-			"--dest",
-			bundle,
-		],
-		{ ...options, cwd: tex, env: { ...process.env, TEXMFHOME: tex } },
-	);
-	const id = readFileSync(join(bundle, "SHA256SUM"), "utf8").trim();
-	renameSync(bundle, join(tex, id));
-	return { id, platform };
-}
-
-async function buildServer() {
-	const { build } = await import("esbuild");
-	const entry = join(stage, "app", "main.js");
-	await build({
-		entryPoints: ["packages/server/src/index.ts"],
-		outfile: entry,
-		bundle: true,
-		platform: "node",
-		target: "node24",
-		format: "esm",
-		// CommonJS dependencies use require and write-file-atomic uses __filename.
-		banner: {
-			js: `import { createRequire as leafRequire } from "node:module";
-const require = leafRequire(import.meta.url);
-const __dirname = import.meta.dirname;
-const __filename = import.meta.filename;`,
-		},
-	});
-	execFileSync(process.execPath, ["--check", entry], options);
 }
 
 function stagePrograms() {
@@ -137,9 +84,9 @@ function stagePrograms() {
 		},
 		[bin],
 	);
+	install("tools/xz", { "xz.exe": join(bin, "xz.exe") });
 	for (const [dir, name] of [
 		["tectonic", "tectonic"],
-		["biber", "biber"],
 		["mupdf", "mutool"],
 	]) {
 		const exe = `${name}.exe`;
@@ -149,12 +96,11 @@ function stagePrograms() {
 	}
 }
 
-function stageElectron(tex) {
+function stageElectron() {
 	const source = "scripts/windows/electron";
 	const manifest = JSON.parse(
 		readFileSync(join(source, "package.json"), "utf8"),
 	);
-	manifest.tex = tex;
 	manifest.build.directories = { app: ".", output: resolve("dist") };
 	writeFileSync(join(stage, "package.json"), JSON.stringify(manifest, null, 2));
 	copyFileSync(join(source, "main.js"), join(stage, "main.js"));
@@ -163,8 +109,30 @@ function stageElectron(tex) {
 mkdirSync(cache, { recursive: true });
 buildNative();
 pnpm(".", "install", "--frozen-lockfile");
-stageElectron(stageTex());
-await buildServer();
+stageElectron();
+execFileSync(
+	process.execPath,
+	["scripts/tex.mjs", "--seed", join(stage, "tex-base-2026")],
+	{
+		...options,
+		env: {
+			...process.env,
+			LEAF_XZ: join(
+				process.env.LEAF_UCRT_BIN ?? "C:/msys64/ucrt64/bin",
+				"xz.exe",
+			),
+		},
+	},
+);
+execFileSync(
+	process.execPath,
+	[
+		"scripts/build-server.mjs",
+		"packages/server/src/index.ts",
+		join(stage, "app", "main.js"),
+	],
+	options,
+);
 stagePrograms();
 execFileSync(process.execPath, ["scripts/build-web.mjs"], {
 	...options,

@@ -23,6 +23,7 @@ export function Dialog({
 			ref={ref}
 			aria-label={name}
 			onCancel={(e) => {
+				e.stopPropagation();
 				e.preventDefault();
 				close();
 			}}

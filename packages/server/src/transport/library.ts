@@ -29,7 +29,7 @@ export async function libraryRequest(
 	res.setHeader("Cache-Control", "no-store");
 	try {
 		if (path === "/projects/zip" && req.method === "POST") {
-			const name = nameSchema.parse(url.searchParams.get("name"));
+			const name = nameSchema.nullable().parse(url.searchParams.get("name"));
 			const controller = new AbortController();
 			res.once("close", () => controller.abort());
 			const result = await library.importZip(
@@ -38,7 +38,25 @@ export async function libraryRequest(
 				url.searchParams.get("entry"),
 				controller.signal,
 			);
-			return json(res, "entries" in result ? 200 : 201, result);
+			if ("items" in result)
+				res.once("close", () => {
+					if (!res.writableFinished) library.discard(result.id);
+				});
+			return json(res, "template" in result ? 201 : 200, result);
+		}
+		if (
+			path === "/projects/zip" &&
+			(req.method === "PUT" || req.method === "DELETE")
+		) {
+			const id = z.uuid().parse(url.searchParams.get("id"));
+			if (req.method === "PUT")
+				return json(
+					res,
+					201,
+					library.createZip(named.parse(await body(req)).name, id),
+				);
+			library.discard(id);
+			return json(res, 200, {});
 		}
 		if (path === "/projects/labels" && req.method === "PUT")
 			return json(res, 200, library.labels(labelChange.parse(await body(req))));
@@ -66,23 +84,22 @@ export async function libraryRequest(
 				library.tags(id, projectTags.parse(await body(req))),
 			);
 		if (match[2] === "cover" && req.method === "GET") {
-			// 项目没改时浏览器复用缓存的封面，服务器只回 304。
-			const tag = `"${library.covers.stamp(id)}"`;
-			const cacheable = () => {
-				res.setHeader("Cache-Control", "private, no-cache");
-				res.setHeader("ETag", tag);
-			};
+			const controller = new AbortController();
+			res.once("close", () => controller.abort());
+			const { stamp, pages, image } = await library.covers.get(
+				id,
+				controller.signal,
+			);
+			// During refresh the response still describes the previous cover.
+			const tag = `"${stamp}"`;
+			res.setHeader("Cache-Control", "private, no-cache");
+			res.setHeader("ETag", tag);
 			if (req.headers["if-none-match"] === tag) {
-				cacheable();
 				res.statusCode = 304;
 				return res.end();
 			}
-			const controller = new AbortController();
-			res.once("close", () => controller.abort());
-			const { pages, image } = await library.covers.get(id, controller.signal);
 			res.setHeader("X-Page-Count", pages);
-			cacheable();
-			return reply(res, 200, image, "image/png");
+			return reply(res, 200, Buffer.from(image, "base64"), "image/png");
 		}
 		return reply(res, 405, "请求方式无效");
 	} catch (error) {

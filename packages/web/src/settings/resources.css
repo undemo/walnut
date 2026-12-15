@@ -1,0 +1,212 @@
+.settings-content:has(.tex-toolbar) {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+}
+.tex-toolbar,
+.tex-tabs,
+.tex-row {
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: 14px;
+	color: var(--ink-2);
+	font-size: 13.5px;
+	font-variant-numeric: tabular-nums;
+}
+.tex-toolbar {
+	flex-wrap: wrap;
+}
+.tex-toolbar .segments {
+	background: var(--bg-sidebar-in);
+	font-size: 13px;
+}
+.tex-toolbar :where(.segments) button {
+	padding: 4px 12px;
+}
+.tex-toolbar > :last-child {
+	margin-left: auto;
+}
+.tex-toolbar input {
+	width: min(220px, 100%);
+	height: 30px;
+	background: var(--bg-sidebar-in);
+	padding-inline: 10px;
+	font-size: 13px;
+}
+button.tex-soft {
+	background: var(--bg-card);
+	border: 1px solid var(--seam-ring);
+	padding: 3px 10px;
+	font-size: 12.5px;
+	color: var(--ink-2);
+}
+.tex-tabs {
+	border-bottom: 1px solid var(--seam-bar);
+	gap: 4px;
+	overflow: auto;
+	white-space: nowrap;
+}
+.tex-tabs button {
+	padding: 8px 12px 10px;
+	border-radius: 7px 7px 0 0;
+}
+.tex-tabs button[aria-current="true"] {
+	background: transparent;
+	box-shadow: inset 0 -2px var(--accent);
+}
+.tex-tabs small {
+	font-size: 12px;
+	margin-left: 6px;
+}
+.tex-tabs [aria-current="true"] small {
+	color: color-mix(in srgb, var(--accent) 80%, var(--ink-2));
+}
+.tex-list {
+	flex: 1;
+	overflow: auto;
+	border: 1px solid var(--seam-bar);
+	border-radius: 10px;
+}
+.tex-list .empty {
+	height: 100%;
+	display: grid;
+	place-items: center;
+}
+.tex-row {
+	gap: 10px;
+	padding: 11px 14px;
+	font-size: 12.5px;
+	white-space: nowrap;
+	position: relative;
+}
+.tex-row:not(:last-child) {
+	border-bottom: 1px solid var(--seam-bar);
+}
+.tex-row:hover {
+	background: var(--bg-hover);
+}
+.tex-row code,
+.tex-row > span:first-of-type {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.tex-row code {
+	font: 13px var(--font-mono);
+	color: var(--ink-1);
+}
+.tex-row > span:first-of-type {
+	color: var(--ink-3);
+	flex: 1;
+}
+.tex-row > div {
+	min-width: 80px;
+	text-align: right;
+	color: var(--accent);
+	font-size: 12px;
+}
+.tex-row > div span {
+	color: var(--ok-ink);
+}
+.tex-row .tex-soft {
+	font-size: 12px;
+	padding: 3px 10px;
+}
+.tex-delete,
+.tex-delete:enabled:hover {
+	color: var(--err-ink);
+	background: var(--err-bg);
+	font-size: 12px;
+	padding: 3px 8px;
+	margin-block: -3px;
+}
+@media (hover: hover) {
+	.tex-row:not(:hover, :focus-within) .tex-delete {
+		position: absolute;
+		right: 14px;
+		opacity: 0;
+	}
+}
+.tex-confirm::backdrop {
+	backdrop-filter: none;
+}
+.tex-confirm {
+	width: min(372px, 92vw);
+}
+.tex-confirm > div {
+	padding: 20px;
+	display: grid;
+	gap: 12px;
+	font-size: 13px;
+}
+.tex-confirm h3 {
+	font-size: 15px;
+	font-weight: 500;
+}
+.tex-confirm p {
+	color: var(--ink-2);
+	overflow-wrap: anywhere;
+}
+.tex-confirm ul {
+	max-height: 45vh;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	padding-left: 18px;
+	margin: 0;
+}
+.tex-confirm li + li {
+	margin-top: 5px;
+}
+.tex-confirm .actions {
+	justify-content: flex-end;
+	gap: 8px;
+}
+button.tex-danger,
+button.tex-danger:enabled:hover {
+	background: var(--err-ink);
+	color: var(--bg-card);
+	padding: 5px 13px;
+}
+@media (max-width: 640px) {
+	.settings-body:has(.tex-toolbar) .sections {
+		padding: 5px;
+	}
+	.settings-body:has(.tex-toolbar) .sections :is(button, h2) {
+		word-break: keep-all;
+		padding-inline: 5px;
+		font-size: 12px;
+	}
+	.tex-tabs {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	.tex-tabs small {
+		display: block;
+		margin: 0;
+	}
+	.tex-toolbar input {
+		width: 100%;
+	}
+	.tex-row {
+		padding: 9px 7px;
+		gap: 5px;
+	}
+	.tex-row > div {
+		min-width: 48px;
+	}
+	.tex-row > span:first-of-type {
+		visibility: hidden;
+	}
+	.tex-row code {
+		font-size: 12px;
+	}
+	.tex-toolbar {
+		gap: 6px;
+	}
+	.tex-tabs button {
+		padding: 6px;
+	}
+	.settings-content:has(.tex-toolbar) {
+		padding: 10px;
+	}
+}

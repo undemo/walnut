@@ -54,6 +54,7 @@ pub trait PreviewEngine: Send {
 
 pub struct FullBuild {
     pub(super) root: PathBuf,
+    pub font_files: Vec<(String, String)>,
     pub(super) frame: PreviewFrame,
     dpi: u16,
     vector_keys: HashMap<String, String>,
@@ -74,6 +75,7 @@ impl FullBuild {
         crate::check_density(dpi)?;
         Ok(Self {
             root: root.canonicalize()?,
+            font_files: vec![],
             images: tempfile::tempdir()?,
             dpi,
             vector_keys: HashMap::new(),
@@ -103,11 +105,12 @@ impl FullBuild {
         &self,
         locations: bool,
         cancel: &CancelToken,
-    ) -> Result<(TempDir, String), TexError> {
+    ) -> Result<(TempDir, String, Vec<String>), TexError> {
         let build = tempfile::tempdir()?;
+        crate::resources::font_files(&self.font_files, &self.root, build.path())?;
         let source = fs::read_to_string(self.root.join("main.tex"))?;
-        let log = format::compile(&source, &self.root, build.path(), locations, cancel)?;
-        Ok((build, log))
+        let (log, inputs) = format::compile(&source, &self.root, build.path(), locations, cancel)?;
+        Ok((build, log, inputs))
     }
 
     pub(super) fn inspect_pdf(

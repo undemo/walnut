@@ -18,6 +18,7 @@ pub struct Convergence {
     pub passes: usize,
     pub location: Option<tempfile::TempDir>,
     pub bibliography: Option<String>,
+    pub inputs: Option<Vec<String>>,
 }
 
 impl Convergence {
@@ -70,7 +71,25 @@ fn build_diagnostics(log: &str, root: &Path, success: bool) -> Vec<Diagnostic> {
     } else {
         log
     };
-    let mut diagnostics = diagnostics::parse(last_pass, root);
+    let mut diagnostics = diagnostics::parse(
+        &last_pass.replace(": \nMissing character:", ": Missing character:"),
+        root,
+    );
+    // XeTeX sometimes prints replacement characters before the intact Unicode value.
+    for note in &mut diagnostics {
+        if note.message.starts_with("Missing character:")
+            && note.message.contains(char::REPLACEMENT_CHARACTER)
+            && let Some((_, suffix)) = note.message.split_once("(U+")
+            && let Some((hex, _)) = suffix.split_once(')')
+            && let Some(glyph) = u32::from_str_radix(hex, 16).ok().and_then(char::from_u32)
+        {
+            note.message = format!("Missing character: There is no {glyph} (U+{suffix}");
+        }
+    }
+    if !success && let Some(first) = diagnostics.iter_mut().find(|d| d.severity == "error") {
+        // The terminal error can omit the missing filename printed earlier by XeTeX.
+        log.clone_into(&mut first.raw);
+    }
     let limit = log.contains("TeX rerun seems needed, but stopping at");
     if limit || (!success && !diagnostics.iter().any(|d| d.severity == "error")) {
         diagnostics.push(Diagnostic {
@@ -114,8 +133,10 @@ impl FullBuild {
         let mut aux = Vec::new();
         let mut location = None;
         let mut pdf = None;
+        let mut inputs = None;
         let (log, success) = match self.compile_pdf(fallback, cancel) {
-            Ok((build, log)) => {
+            Ok((build, log, files)) => {
+                inputs = Some(files);
                 collect(build.path(), build.path(), &mut aux)?;
                 #[cfg(unix)]
                 let document = fs::File::open(build.path().join("main.pdf"))?;
@@ -148,6 +169,7 @@ impl FullBuild {
             passes,
             location,
             bibliography: bibliography(&log),
+            inputs,
         })
     }
 }

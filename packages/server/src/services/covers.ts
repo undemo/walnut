@@ -8,6 +8,7 @@ import { inventory } from "../workspace/files.ts";
 import { windows } from "../workspace/paths.ts";
 import { thumbnail } from "./images.ts";
 import type { PreviewService } from "./preview.ts";
+import type { TexService } from "./tex/service.ts";
 
 const cached = z.object({
 	stamp: z.string(),
@@ -20,15 +21,14 @@ function version(root: string) {
 	if (windows) visible.sort();
 	return hash("sha256", JSON.stringify(visible));
 }
-function read(path: string, stamp: string) {
+function read(path: string) {
 	if (!existsSync(path)) return;
-	const data = cached.parse(JSON.parse(readFileSync(path, "utf8")));
-	if (data.stamp === stamp)
-		return { pages: data.pages, image: Buffer.from(data.image, "base64") };
+	return cached.parse(JSON.parse(readFileSync(path, "utf8")));
 }
 
 /** Serve cache hits immediately. Serialize cold builds without opening live workspaces. */
 export class Covers {
+	private readonly tex: TexService;
 	private queue = Promise.resolve();
 	private readonly cancel = new Cancellation();
 	private readonly path: (id: ProjectId) => string;
@@ -38,46 +38,58 @@ export class Covers {
 		path: Covers["path"],
 		cache: Covers["cache"],
 		preview: Covers["preview"],
+		tex: TexService,
 	) {
+		this.tex = tex;
 		this.path = path;
 		this.cache = cache;
 		this.preview = preview;
 	}
-	/** 项目文件版本；封面由它唯一决定，可作 HTTP ETag。 */
-	stamp(id: ProjectId) {
-		return version(this.path(id));
+	private stamp(id: ProjectId) {
+		const path = this.path(id);
+		return hash("sha256", version(path) + JSON.stringify(this.tex.fonts(path)));
 	}
 	async get(id: ProjectId, signal: AbortSignal) {
-		const hit = read(this.cache(id), this.stamp(id));
-		if (hit) return hit;
+		const hit = read(this.cache(id));
+		if (hit?.stamp === this.stamp(id)) return hit;
+		// A refresh outlives the request that received the previous cover.
 		const job = this.queue.then(() => {
-			signal.throwIfAborted();
+			if (!hit) signal.throwIfAborted();
 			return this.generate(id);
 		});
 		this.queue = job.then(
 			() => {},
-			() => {},
+			(err) => {
+				if (hit) this.tex.log.warn({ err, id }, "cover.refresh");
+			},
 		);
-		return job;
+		return hit ?? job;
 	}
 	private async generate(id: ProjectId) {
 		const path = this.path(id),
-			stamp = version(path);
-		const hit = read(this.cache(id), stamp);
-		if (hit) return hit;
+			stamp = this.stamp(id);
+		const hit = read(this.cache(id));
+		if (hit?.stamp === stamp) return hit;
 		const preview = this.preview(path);
 		const pdf = preview?.current && preview.pdf(preview.current.revision);
-		const data = await thumbnail(await (pdf ?? this.compile(path)));
-		if (version(this.path(id)) !== stamp)
+		const { pages, image } = await thumbnail(await (pdf ?? this.compile(path)));
+		if (this.stamp(id) !== stamp)
 			throw new LeafError("version_conflict", "封面生成期间项目已更改");
-		writeAtomic.sync(
-			this.cache(id),
-			JSON.stringify({ ...data, stamp, image: data.image.toString("base64") }),
-		);
+		const data = { stamp, pages, image: image.toString("base64") };
+		writeAtomic.sync(this.cache(id), JSON.stringify(data));
 		return data;
 	}
 	private async compile(path: string) {
-		const build = await NativeBuild.run(path, 1, 72, false, this.cancel);
+		const build = await NativeBuild.run(
+			path,
+			1,
+			72,
+			false,
+			this.cancel,
+			this.tex.fonts(path),
+		);
+		const inputs = build.inputs;
+		if (inputs) this.tex.record(path, inputs);
 		return build.readPdf();
 	}
 	close() {

@@ -2,6 +2,22 @@
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 export COMPOSE_FILE=${COMPOSE_FILE:-"$root/docker/compose.yaml"}
+if [ "${1:-}" = image ]; then
+    cd "$root"
+    arch=${2:-arm64}
+    image=${3:-walnut:0.3.0}
+    export LEAF_DEV_PLATFORM="linux/$arch"
+    export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-walnut-build-$arch}
+    stage=$(mktemp -d)
+    trap 'rm -rf "$stage"' EXIT
+    host=$(docker version --format '{{.Server.Arch}}')
+    project=$COMPOSE_PROJECT_NAME
+    if [ "$host" != "$arch" ]; then project="$project-$host"; fi
+    LEAF_DEV_PLATFORM="linux/$host" docker compose -p "$project" run --rm --build -T -v "$stage:/stage" dev sh scripts/stage-linux app "$arch"
+    docker compose run --rm --build -T -v "$stage:/stage" dev sh scripts/stage-linux native
+    docker buildx build --build-arg APT_MIRROR="${APT_MIRROR:-https://deb.debian.org}" --platform "$LEAF_DEV_PLATFORM" --target runtime -f docker/Dockerfile --load -t "$image" "$stage"
+    exit
+fi
 if [ "${1:-} ${2:-}" = "just e2e-latency" ]; then
     exec sh "$root/scripts/latency/run.sh" "${3:-normal}"
 fi

@@ -1,16 +1,11 @@
 import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
 
-let nativePath = "/build/leaf.node";
-if (process.platform === "win32") {
-	nativePath =
-		process.env.LEAF_NATIVE_PATH ?? resolve("out/win/stage/native/leaf.node");
-	process.env.LEAF_TEX_BUNDLE ??= resolve(dirname(nativePath), "../tex");
-	process.env.LEAF_TEX_BUNDLE_URL ??= pathToFileURL(
-		process.env.LEAF_TEX_BUNDLE,
-	).href;
-}
+const nativePath =
+	process.platform === "win32"
+		? (process.env.LEAF_NATIVE_PATH ??
+			resolve("out/win/stage/native/leaf.node"))
+		: "/build/leaf.node";
 
 const binding: typeof import("./binding.d.ts") = createRequire(import.meta.url)(
 	nativePath,

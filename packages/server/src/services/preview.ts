@@ -10,6 +10,8 @@ import { IdleRecovery } from "./idle.ts";
 import { type Inputs, PendingInputs } from "./inputs.ts";
 import { LocationFrames } from "./location.ts";
 import { Rebuild } from "./rebuild.ts";
+import type { TexProject } from "./tex/project.ts";
+import { missing, type Notes } from "./tex/resolve.ts";
 
 export class PreviewService {
 	private frames = new Frames();
@@ -31,6 +33,7 @@ export class PreviewService {
 	private readonly full: Convergence;
 	private readonly delay: number;
 	private readonly openLive: () => Promise<LiveSession>;
+	private readonly flush: () => void;
 	private readonly log: Logger;
 	private readonly publish: (frame: PreviewFrame) => void;
 	constructor(
@@ -39,8 +42,10 @@ export class PreviewService {
 		log: Logger,
 		publish: (frame: PreviewFrame) => void,
 		delay = 180,
+		resources?: TexProject,
 	) {
 		this.log = log;
+		this.flush = () => workspace.flush();
 		this.openLive = () => engines.open(workspace.root, 72);
 		this.publish = publish;
 		this.delay = delay;
@@ -49,14 +54,16 @@ export class PreviewService {
 			() => this.live(),
 			() => texPaths(workspace),
 			publish,
+			log,
 		);
 		this.full = new Convergence(
 			{
+				resources,
 				active: (j) => this.active(j),
 				replaced: (live) => this.locations.replace(live),
 				prepare: (source, job) => void this.locations.prepare(source, job),
 				scale: () => this.scale,
-				flush: () => workspace.flush(),
+				flush: this.flush,
 				session: () => this.live(),
 				promoted: (scale) => this.promoted(scale),
 				sealed: () => this.frames.sealed,
@@ -136,6 +143,30 @@ export class PreviewService {
 	private active(job: Revision) {
 		return !this.closed && job === this.job;
 	}
+	/** A new engine must reopen its TeX tree, even if no source text changed. */
+	recompile() {
+		if (this.closed) return;
+		this.flush();
+		this.rebuild.cancel();
+		const previous = this.session;
+		this.session = undefined;
+		this.liveScale = 1;
+		this.fallback = false;
+		this.schedule();
+		void previous
+			?.then((s) => s.stop())
+			.catch((err) => this.log.warn({ err }, "preview.stop"));
+	}
+	private sourceError(job: Revision, notes: Notes) {
+		const miss = missing(notes);
+		if (!miss) return true;
+		job.liveMiss = miss;
+		if (!this.full.busy) {
+			clearTimeout(this.timer);
+			void this.full.run(job, this.fallback);
+		}
+		return false;
+	}
 	private schedule(retain = false) {
 		if (this.closed) return;
 		clearTimeout(this.timer);
@@ -204,7 +235,9 @@ export class PreviewService {
 				data.frame.diagnostics.some((d) => d.severity === "error");
 			if (
 				this.active(job) &&
-				(sourceError || (!this.fallback && this.scale === this.liveScale))
+				(sourceError
+					? this.sourceError(job, data.frame.diagnostics)
+					: !this.fallback && this.scale === this.liveScale)
 			)
 				this.emit(job, start, "live", packet);
 			else discard(packet);
@@ -230,7 +263,8 @@ export class PreviewService {
 		if (
 			this.active(job) &&
 			data.kind === "frame" &&
-			data.frame.diagnostics.some((d) => d.severity === "error")
+			data.frame.diagnostics.some((d) => d.severity === "error") &&
+			this.sourceError(job, data.frame.diagnostics)
 		)
 			this.emit(job, start, "live", packet);
 		else discard(packet);

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "biber.aarch64-linux",
+    "size": 32338980,
+    "checksum": "2ed5f4726d879597e77aa084807937cdd290a3519e7dcb038dca8a8d87633aa435d6ae75b4258e34d17cce7ab8b7f968a6546a1ee8e404fa6da814a426b93c0f"
+  },
+  {
+    "name": "biber.windows",
+    "size": 24399136,
+    "checksum": "581521bdfc97ded828ff3d9575ab8b450f6d55a4429f0b55c3e299c8b948b1ff635dd4ce7735e5393dc45937f251b519ca212e3fc2e77c955d4d92bff4cc0dc5"
+  },
+  {
+    "name": "biber.x86_64-linux",
+    "size": 25113016,
+    "checksum": "f80dd070b822630cb3e4659cb823cb6755b6454665fcb2b18d9d870f575351ad2bc0e59407f4990a682b2fb7bcc000f7e076e9937705949281adbe98efc7d541"
+  },
+  {
+    "name": "dvipdfmx.aarch64-linux",
+    "size": 420892,
+    "checksum": "047b494c5285c848bc49eb73e6458e2abd24ab53bc49c5ae53d780c87818e86912d4ed520e705fef6272c744a42dafc0b23597d59d3436671135feea3d1d74b5"
+  },
+  {
+    "name": "dvipdfmx.windows",
+    "size": 353448,
+    "checksum": "07885b62cc03a8c40a96d09b8d5b07ac8bbc21bacc32a0d3888972b0f59d6a25c8636bcf427bdbd9ef85b5cd6ae6c4a91c59b4aa52e1137f3362a4521cc07674"
+  },
+  {
+    "name": "dvipdfmx.x86_64-linux",
+    "size": 447296,
+    "checksum": "dc72e7c73b097a4fa54c09237daa6e575ecb3faa3e31d0e3b5797c63418f9f2989f85b56627e74f3988d0a2e2b5b548a7789ce4b85cd1bdb98c8f3fc0b48c58d"
+  },
+  {
+    "name": "kpathsea.aarch64-linux",
+    "size": 38648,
+    "checksum": "81591533385c91f2c63aa8698bf84aa74cba272b5c335cf9f407ce24fb9b23e373d3d1d9047c79b6716aa0bd6135c082f087e8afb6e62a386e05cccb6d34bb1d"
+  },
+  {
+    "name": "kpathsea.windows",
+    "size": 518904,
+    "checksum": "5fbd94efe5f18ee6e4cf27447105563d9b4d9c9fe580ca881fedc3490f02efe85f35108a1097f927bcff0d9af3641432bfbd0e83d87903cb60ff86fceb7447b8"
+  },
+  {
+    "name": "kpathsea.x86_64-linux",
+    "size": 41020,
+    "checksum": "3aa76bb9285baa254ee705da97a65714c06589e7a8f57f6fdc72848b4ff2e3d9f0168120429c124c9dc69ad46348a0906468f53dd7c903c1ab463d7fae28d0fa"
+  }
+]

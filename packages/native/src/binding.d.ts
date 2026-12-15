@@ -57,6 +57,7 @@ export declare class NativeBuild {
 		dpi: number,
 		fallback: boolean,
 		cancel: Cancellation,
+		fonts?: Array<NativeSource> | undefined | null,
 	): Promise<NativeBuild>;
 	frame(): NativePacket;
 	/** Return the full vector document of this build on demand. */
@@ -66,6 +67,8 @@ export declare class NativeBuild {
 		cancel: Cancellation,
 	): Promise<NativeLocator | null>;
 	get stats(): unknown;
+	/** Input files from the completed PDF, absent when TeX failed. */
+	get inputs(): Array<string> | null;
 }
 export declare class NativeCatalog {}
 export declare class NativeBlocks {
@@ -121,7 +124,11 @@ export declare class NativeScan {
 export declare class NativeView {}
 /** Blocking workers deliver ordered page events and release the session when an edit is cancelled. */
 export declare class NativeLive {
-	static open(root: string, dpi: number): Promise<NativeLive>;
+	static open(
+		root: string,
+		dpi: number,
+		fonts?: Array<NativeSource> | undefined | null,
+	): Promise<NativeLive>;
 	submit(
 		revision: number,
 		texts: Array<NativeSource>,

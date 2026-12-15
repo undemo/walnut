@@ -178,7 +178,12 @@ it("shares edits only within a project and isolates preview, PDF, and cached cov
 		expect(before.pages).toBe(1);
 		const cache = join(root, ".walnut", `${a.id}.cover`);
 		const first = (await stat(cache)).ino;
-		await library.cover(a.id);
+		const cover = new URL(server.url);
+		cover.pathname = `/projects/${a.id}/cover`;
+		const tag = (await fetch(cover)).headers.get("etag");
+		if (!tag) throw Error("Missing cover ETag");
+		const refresh = () => fetch(cover, { headers: { "If-None-Match": tag } });
+		expect((await refresh()).status).toBe(304);
 		expect((await stat(cache)).ino).toBe(first);
 		const client = new RpcClient(library.projectUrl(a.id));
 		const other = new RpcClient(library.projectUrl(b.id));
@@ -214,10 +219,16 @@ it("shares edits only within a project and isolates preview, PDF, and cached cov
 			await pdfText(root, await other.pdf(original.revision)),
 		).not.toContain("Changed in project A.");
 		await expect(other.pdf(changed.revision)).rejects.toThrow("预览已更新");
-		const after = await library.cover(a.id);
+		const stale = await refresh();
+		expect(stale.status).toBe(304);
+		expect(stale.headers.get("etag")).toBe(tag);
+		await expect.poll(async () => (await stat(cache)).ino).not.toBe(first);
+		const after = await refresh();
+		expect(after.status).toBe(200);
+		expect(after.headers.get("etag")).not.toBe(tag);
 		expect(
 			hash("sha256", new Uint8Array(await before.image.arrayBuffer())),
-		).not.toBe(hash("sha256", new Uint8Array(await after.image.arrayBuffer())));
+		).not.toBe(hash("sha256", new Uint8Array(await after.arrayBuffer())));
 	} finally {
 		await server.close();
 		await rm(root, { recursive: true, force: true });

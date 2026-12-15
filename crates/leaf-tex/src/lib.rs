@@ -8,6 +8,7 @@ pub mod live;
 pub mod location;
 mod pages;
 mod raster;
+mod resources;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 #[derive(Default)]

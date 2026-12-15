@@ -56,6 +56,38 @@ fn both_engines_keep_same_source_location_artifacts() -> Result<(), Box<dyn Erro
     Ok(())
 }
 
+#[test]
+fn frozen_location_with_ec_typewriter_without_cm_super() -> Result<(), Box<dyn Error>> {
+    let root = tempfile::tempdir()?;
+    fs::write(
+        root.path().join("main.tex"),
+        r"\documentclass{article}
+\usepackage[T1]{fontenc}
+\begin{document}
+{\footnotesize\ttfamily Correspondence}
+\end{document}",
+    )?;
+    let token = CancelToken::default();
+    let mut live = Live::new(root.path(), 72)?;
+    live.update(&[], &token)?;
+    let mut candidate = live.candidate(1, &[])?;
+    candidate.compile(&token)?;
+    let pdf = candidate
+        .freeze_location()?
+        .ok_or("missing freeze")?
+        .prepare(&BTreeSet::from(["main.tex".into()]), &token)?
+        .ok_or("missing locator")?;
+    let hits = pdf.index.forward("main.tex", 4);
+    let hit = hits.first().ok_or("missing forward hit")?;
+    let r = hit.rect;
+    let source = pdf
+        .index
+        .backward(hit.page, r.x + r.width / 2., r.y + r.height / 2.)
+        .ok_or("missing backward hit")?;
+    assert_eq!((source.path.as_str(), source.line), ("main.tex", 4));
+    Ok(())
+}
+
 fn concurrent_reads(
     live: &Live,
     hash: &str,

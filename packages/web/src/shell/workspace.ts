@@ -185,6 +185,7 @@ export class Studio {
 		const { overlay, trial, explained, seam } = this.state.getState();
 		const target = e.target instanceof Element ? e.target : null;
 		const agent = this.ws.agent.state.getState().active;
+		if (id === "close" && target?.closest("dialog dialog")) return;
 		if (id === "close" && !overlay && !agent && !trial && !explained && !seam)
 			return;
 		if (

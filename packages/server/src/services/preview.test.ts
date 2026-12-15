@@ -234,3 +234,39 @@ it("seals the displayed table when a source error arrives during a density trans
 		f.close();
 	}
 });
+
+it("uses the successful PDF if only the candidate reports a missing file", async () => {
+	const f = fixture();
+	try {
+		await vi.waitFor(() => expect(f.poll.length).toBe(1));
+		const error = diagnostic(
+			"error",
+			"! LaTeX Error: File 'booktabs.sty' not found.",
+		);
+		f.session.candidate.mockImplementationOnce(async (id) => ({
+			compile: async () => notes(id, [error]),
+			close: async () => {},
+		}));
+		f.poll[0]?.resolve(packet(1));
+		await vi.waitFor(() => expect(f.builds.length).toBe(1));
+		f.builds[0]?.resolve({
+			frame: () => notes(1, []),
+			inputs: ["article.cls"],
+			stats: {},
+		});
+		await vi.waitFor(() => expect(f.builds.length).toBe(2));
+		const readPdf = async () => Buffer.from("original");
+		f.builds[1]?.resolve({
+			frame: () => packet(1),
+			inputs: ["article.cls"],
+			stats: {},
+			readPdf,
+		});
+		await vi.waitFor(() => expect(f.service.current?.stage).toBe("converged"));
+		expect(f.session.promote).not.toHaveBeenCalled();
+		expect(f.frames.flatMap((frame) => frame.diagnostics)).toEqual([]);
+		expect(await f.service.pdf(1)).toEqual(await readPdf());
+	} finally {
+		f.close();
+	}
+});

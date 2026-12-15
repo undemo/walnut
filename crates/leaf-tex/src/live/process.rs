@@ -5,7 +5,7 @@ mod windows;
 pub(super) use windows::now;
 
 use super::replies::Replies;
-use crate::TexError;
+use crate::{TexError, resources::Resources};
 #[cfg(unix)]
 use rustix::{
     process::{Pid, Signal, kill_process_group},
@@ -47,6 +47,7 @@ pub(super) struct Process {
     pub(super) rx: Receiver<Result<Vec<Value>, TexError>>,
     pub(super) output: std::sync::Arc<TempDir>,
     pub(super) serial: u32,
+    pub(super) resources: std::sync::Arc<Resources>,
     pub(super) replies: Replies,
     #[cfg(unix)]
     suspended: bool,
@@ -61,10 +62,11 @@ impl Process {
     ) -> Result<Self, TexError> {
         let output = tempfile::tempdir_in(temp_root())?;
         fs::create_dir(output.path().join("1"))?;
-        let cmd = command(root, output.path(), dpi, visible, cursor);
+        let resources = std::sync::Arc::new(Resources::open()?);
+        let mut cmd = command(root, output.path(), dpi, visible, cursor);
+        resources.configure(&mut cmd);
         #[cfg(unix)]
         let (child, input, stdout) = {
-            let mut cmd = cmd;
             let mut child = cmd.spawn()?;
             let stdout = child
                 .stdout
@@ -92,6 +94,7 @@ impl Process {
             rx,
             output: std::sync::Arc::new(output),
             serial: 1,
+            resources,
             #[cfg(unix)]
             suspended: false,
         })

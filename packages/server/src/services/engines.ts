@@ -8,6 +8,7 @@ import {
 	type NativeSource,
 } from "@leaf/native";
 export interface FullResult {
+	readonly inputs?: string[] | null;
 	readPdf?(): Promise<Buffer>;
 	prepare?: NativeFrozen["prepare"];
 	frame(): NativePacket;
@@ -48,27 +49,29 @@ export interface Engines {
 		cancel: InstanceType<typeof Cancellation>,
 	): Promise<FullResult>;
 }
-export const nativeEngines: Engines = {
-	open: async (root, dpi) => {
-		const live = await NativeLive.open(root, dpi);
-		return {
-			submit: live.submit.bind(live),
-			next: live.next.bind(live),
-			restart: live.restart.bind(live),
-			stop: live.stop.bind(live),
-			locationMap: live.locationMap.bind(live),
-			candidate: (rev, density, build) =>
-				live.candidate(
-					rev,
-					density,
-					build instanceof NativeBuild ? build : undefined,
-				),
-			promote: (candidate) => {
-				if (!(candidate instanceof NativeCandidate))
-					throw Error("候选引擎类型不匹配");
-				live.promote(candidate);
-			},
-		};
-	},
-	build: (...args) => NativeBuild.run(...args),
-};
+export function nativeEngines(fonts: () => NativeSource[]): Engines {
+	return {
+		open: async (root, dpi) => {
+			const live = await NativeLive.open(root, dpi, fonts());
+			return {
+				submit: live.submit.bind(live),
+				next: live.next.bind(live),
+				restart: live.restart.bind(live),
+				stop: live.stop.bind(live),
+				locationMap: live.locationMap.bind(live),
+				candidate: (rev, density, build) =>
+					live.candidate(
+						rev,
+						density,
+						build instanceof NativeBuild ? build : undefined,
+					),
+				promote: (candidate) => {
+					if (!(candidate instanceof NativeCandidate))
+						throw Error("候选引擎类型不匹配");
+					live.promote(candidate);
+				},
+			};
+		},
+		build: (...args) => NativeBuild.run(...args, fonts()),
+	};
+}

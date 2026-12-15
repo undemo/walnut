@@ -7,11 +7,11 @@ from pathlib import Path
 
 import fitz
 
-from format import BOUNDARY, format_source
+from format import BOUNDARY, format_source, tex_root
 from protocol import CompileError
 
 
-BUNDLE = Path("/cache/leaf-bundle")
+BUNDLE = tex_root()
 
 
 def tectonic(args, root):

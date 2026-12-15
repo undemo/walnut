@@ -775,6 +775,20 @@ R 保留 `doc.blocks`、`preview.setScale` 和客户端 `pageUrl`。R2 增量如
 
 ---
 
+## 0.3.0 · TeX 资源
+
+见 [0.3.0 规格与验收计划](0.3.0.md)。资源操作沿用启动令牌、同源校验和项目 RPC。客户端不传本机路径、包下载地址或任意 TeX 配置。
+
+| 接口 | 协议 |
+|---|---|
+| → `tex.current {}`、← `tex.changed` | 同一份项目状态。可选 `issue` 含决策 ID、类型、资源及下载字节、可用字体选项。另有诊断下标对应的 `hints` 和 ZIP 预取进度 `prefetch`。|
+| → `tex.decide {id, choice}` | 对当前提示选择 `download`、`system` 或 `retry`。失效的决策返回 `version_conflict`。|
+| GET `/tex`、`/tex?category=…` | 列出可删缓存或指定分类的可安装目录。分类为 `fonts`、`packages`、`bibliography`、`other`。缓存显示实际文件字节，浏览显示归档下载字节。`description` 优先显示中文，浏览列表还返回 `english` 用于英文检索。|
+| POST `/tex/install`、GET `/tex/downloads` | 按包名安装，查询正在传输的字节和总量。使用该资源的打开项目重编一次。|
+| POST `/tex/remove` | 指定 `name` 删除单包，省略表示清空全部。返回 `projects`。有 `confirmation` 时尚未删除，确认后带回该值，范围变化需要重新确认。|
+| POST `/projects/zip` | 不带项目名时校验和解压，返回候选 `entries` 或临时 `id` 与缺项 `items`。多入口使用 `entry` 重传选定主文件。带 `name` 时沿用直接创建。|
+| PUT、DELETE `/projects/zip?id=…` | 提交项目名并创建或取消。临时目录保留至创建、取消、关闭服务或 30 分钟到期。创建后异步预取小包。|
+
 ## 待办（未排期）
 
 - 已支持 ChatGPT 套餐登录和 OpenAI、Gemini、OpenRouter API key。其他官方订阅登录待做，包括 Claude Pro/Max、GitHub Copilot 和 OpenRouter OAuth。Google AI Ultra 需自备经 Google 批准的 OAuth 客户端。

@@ -128,7 +128,16 @@ pub(crate) fn live(lines: &[String], root: &Path, fallback: &str) -> Vec<Diagnos
     if messages.is_empty() {
         messages = format!("error: {fallback}:1: No valid TeX page was produced.\n");
     }
-    parse(&(messages + &log), root)
+    let mut diagnostics = parse(&(messages + &log), root);
+    if let Some(first) = diagnostics.first_mut()
+        && let Some(index) = lines
+            .iter()
+            .position(|line| line.trim_start().starts_with('!'))
+    {
+        // fontspec wraps the family name onto subsequent output lines.
+        first.raw = lines[index.saturating_sub(2)..(index + 5).min(lines.len())].join("\n");
+    }
+    diagnostics
 }
 
 #[cfg(test)]

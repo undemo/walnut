@@ -22,6 +22,7 @@ scripts/dev sh -ec '
     else
         just setup
     fi
+    just tex-fixtures
     just app
     sha256sum /build/leaf.node /texpresso/live2/build/texpresso /texpresso/live2/build/texpresso-xetex packages/server/src/services/preview.ts packages/server/src/services/rebuild.ts packages/server/src/services/inputs.ts
 ' >"$dir/build.log" 2>&1

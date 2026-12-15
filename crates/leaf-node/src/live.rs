@@ -19,6 +19,13 @@ pub struct NativeSource {
     pub path: String,
     pub text: String,
 }
+pub(crate) fn files(sources: Option<Vec<NativeSource>>) -> Vec<(String, String)> {
+    sources
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| (s.path, s.text))
+        .collect()
+}
 
 #[napi(object)]
 pub struct SourceLines {
@@ -89,11 +96,14 @@ pub struct NativeLive {
 #[napi]
 impl NativeLive {
     #[napi(factory)]
-    pub async fn open(root: String, dpi: u16) -> Result<Self> {
+    pub async fn open(root: String, dpi: u16, fonts: Option<Vec<NativeSource>>) -> Result<Self> {
         blocking(move || {
             Ok(Self {
                 engine: Arc::new(Session {
-                    engine: Mutex::new(Live::new(Path::new(&root), dpi).map_err(engine_error)?),
+                    engine: Mutex::new(
+                        Live::with_fonts(Path::new(&root), dpi, &files(fonts))
+                            .map_err(engine_error)?,
+                    ),
                     reader: Mutex::default(),
                     waiting: AtomicBool::default(),
                 }),

@@ -1,5 +1,6 @@
 import type { NativeLocator } from "@leaf/native";
 import type { PreviewFrame } from "@leaf/protocol";
+import { pino } from "pino";
 import { expect, it, vi } from "vitest";
 import { Revision } from "./convergence.ts";
 import type { LiveSession } from "./engines.ts";
@@ -7,9 +8,13 @@ import { Frames } from "./frames.ts";
 import { LocationFrames } from "./location.ts";
 
 const hash = "a".repeat(32);
-function fixture(live?: () => Promise<Pick<LiveSession, "locationMap">>) {
+function fixture(
+	live?: () => Promise<Pick<LiveSession, "locationMap">>,
+	stage: PreviewFrame["stage"] = "live",
+) {
 	const frames = new Frames(),
 		publish = vi.fn();
+	const log = pino({ enabled: false });
 	const locations = new LocationFrames(
 		frames,
 		live ??
@@ -18,6 +23,7 @@ function fixture(live?: () => Promise<Pick<LiveSession, "locationMap">>) {
 			}),
 		() => [],
 		publish,
+		log,
 	);
 	const job = new Revision(1);
 	locations.begin(job, !!live, false);
@@ -29,7 +35,7 @@ function fixture(live?: () => Promise<Pick<LiveSession, "locationMap">>) {
 			data: { kind: "page", revision: 1, page },
 			images: [{ render: async () => Buffer.alloc(0), release: () => {} }],
 		},
-		"live",
+		stage,
 		timings,
 	);
 	const map: NativeLocator = {
@@ -38,9 +44,65 @@ function fixture(live?: () => Promise<Pick<LiveSession, "locationMap">>) {
 		backward: vi.fn(),
 		select: vi.fn(),
 	};
-	return { frames, job, locations, map, timings };
+	return { frames, job, locations, map, timings, log };
 }
 const req = { revision: 1, seq: 0, page: 1, hash };
+it("logs the original live and frozen locator errors before reporting unavailable", async () => {
+	const err = Error("missing physical font");
+	const fail = async () => {
+		throw err;
+	};
+	const { locations, job, log } = fixture(async () => ({ locationMap: fail }));
+	const warn = vi.spyOn(log, "warn");
+	await expect(
+		locations.query(req, req, false, async () => 1),
+	).rejects.toMatchObject({ code: "sync_unavailable" });
+	expect(warn).toHaveBeenCalledWith({ err, revision: 1 }, "sync.acquire");
+	await locations.prepare({ prepare: fail }, job);
+	expect(warn).toHaveBeenCalledWith({ err, revision: 1 }, "sync.prepare");
+	locations.close();
+});
+it("uses the displayed Live pages for jumps if a template font breaks PDF conversion", async () => {
+	const read = vi.fn<NonNullable<LiveSession["locationMap"]>>();
+	const { frames, job, locations, map } = fixture(
+		async () => ({ locationMap: read }),
+		"converged",
+	);
+	await locations.prepare(
+		{
+			prepare: async () => {
+				throw Error("missing template font");
+			},
+		},
+		job,
+	);
+	const current = frames.current as PreviewFrame;
+	const point = { ...req, seq: current.seq };
+	expect(current.syncState).toBe("unavailable");
+	await expect(
+		locations.query(point, point, true, async () => 1),
+	).rejects.toMatchObject({ code: "sync_unavailable" });
+	const stale = { ...point, hash: "b".repeat(32) };
+	await expect(
+		locations.query(stale, stale, false, async () => 1),
+	).rejects.toMatchObject({ code: "sync_pending" });
+	expect(read).not.toHaveBeenCalled();
+	read.mockResolvedValue(map);
+	const source = { path: "main.tex", lines: [4] };
+	const result = await locations.query(
+		{ ...point, source },
+		undefined,
+		false,
+		async () => [],
+		() => false,
+	);
+	expect(result).toMatchObject({ ready: true, value: [] });
+	await locations.query(point, point, false, async () => 1);
+	expect(read.mock.calls[0]?.[3].source).toBeUndefined();
+	expect(read.mock.calls[1]?.[3]).toMatchObject({ page: 1, hash });
+	expect(map.close).toHaveBeenCalledTimes(2);
+	locations.close();
+});
 it("refuses pending and wrong-image selections and allows a delayed valid selection as other pages publish", async () => {
 	const { frames, job, locations, map } = fixture();
 	await expect(

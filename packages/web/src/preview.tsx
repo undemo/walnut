@@ -1,4 +1,5 @@
 import { Sheet } from "./pdf/Sheet.tsx";
+import { TexBanner } from "./shell/TexStatus.tsx";
 import "./pdf/view.css";
 import {
 	type CSSProperties,
@@ -225,6 +226,7 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 	const fit = useStore(state, (s) => s.fit);
 	return (
 		<section className={invert ? "pdf invert" : "pdf"} aria-label="PDF 预览">
+			<TexBanner />
 			<PdfSelection />
 			{enabled && !seam && <Resume />}
 			<section
