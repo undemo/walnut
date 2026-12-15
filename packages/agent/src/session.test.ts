@@ -46,7 +46,7 @@ afterEach(async () => {
 
 function workspace(session: AgentSession): WorkspacePort {
 	return {
-		files: { list: vi.fn(), image: vi.fn(), text: vi.fn() },
+		files: { list: vi.fn(), image: vi.fn(), view: vi.fn(), text: vi.fn() },
 		blocks: async () => [],
 		current: () => null,
 		async propose(target, { after }) {
@@ -206,6 +206,9 @@ test("busy guard, abort and retention of a previous proposal", async () => {
 	});
 	f.faux.setResponses([proposal(), fauxAssistantMessage("继续".repeat(120))]);
 	const start = f.session.prompt("试试", [selection], f.port);
+	await expect(
+		f.session.configure(f.session.session.model, "high"),
+	).rejects.toMatchObject({ code: "session_busy" });
 	await expect(f.session.prompt("并发", [], f.port)).rejects.toMatchObject({
 		code: "session_busy",
 	});
@@ -217,6 +220,55 @@ test("busy guard, abort and retention of a previous proposal", async () => {
 	expect(f.session.session.running).toBe(false);
 });
 
+test("replays config after a model switch, preserves earlier turns and updates tools", async () => {
+	const { root, runtime, session, faux, port, path } = await setup();
+	faux.setResponses([fauxAssistantMessage("上一轮")]);
+	await session.prompt("第一轮", [], port);
+	await session.waitForIdle();
+	const next = fauxProvider({
+		provider: "second",
+		models: [{ id: "reason", reasoning: true, input: ["text"] }],
+	});
+	runtime.models.setProvider(next.provider);
+	const model = { provider: "second", id: "reason" };
+	await session.configure(model, "low");
+	await session.configure(model, "high");
+	expect(await readFile(path, "utf8")).toContain('"type":"config"');
+	const [loaded] = await AgentSession.load(root, runtime);
+	if (!loaded) throw Error("missing session");
+	expect(loaded.session).toMatchObject({ model, thinking: "high" });
+	let transcript = "",
+		level: string | undefined;
+	next.setResponses([
+		(context, options) => {
+			transcript = JSON.stringify(context.messages);
+			level = options?.reasoning;
+			return fauxAssistantMessage("下轮");
+		},
+	]);
+	await loaded.prompt("继续", [], port);
+	await loaded.waitForIdle();
+	expect(transcript).toContain("上一轮");
+	expect(transcript).not.toContain('"name":"view_image"');
+	expect(level).toBe("high");
+});
+test("legacy logs default to off and zero usage details", async () => {
+	const { root, runtime, path, session, faux, port } = await setup();
+	faux.setResponses([fauxAssistantMessage("ok")]);
+	await session.prompt("hello", [], port);
+	await session.waitForIdle();
+	const old = (await readFile(path, "utf8"))
+		.replace(',"thinking":"off"', "")
+		.replace(/,"context":\d+/, "")
+		.replace(/,"cost":0\b/, "");
+	await writeFile(path, old);
+	const [loaded] = await AgentSession.load(root, runtime);
+	expect(loaded?.session.thinking).toBe("off");
+	expect(loaded?.snapshot().runs[0]?.events.at(-1)).toMatchObject({
+		context: 0,
+		usage: { cost: 0 },
+	});
+});
 test("no raw provider error in history or client events", async () => {
 	const { faux, events, session, port, path } = await setup();
 	const privateMessage = randomUUID();

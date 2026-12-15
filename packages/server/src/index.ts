@@ -60,7 +60,7 @@ export async function serve(
 	);
 	const catalog = models ?? (await environmentModels(credentials));
 	const accounts = new AccountsService(catalog, credentials);
-	const options = { previewDelay, idleDelay, models: catalog };
+	const options = { previewDelay, idleDelay, models: catalog, accounts };
 	const library = single
 		? undefined
 		: new Library(
@@ -221,6 +221,7 @@ interface ProjectOptions {
 	previewDelay: number | undefined;
 	idleDelay: number | undefined;
 	models: Catalog;
+	accounts: AccountsService;
 }
 function attachWorkspace(
 	workspace: Workspace,
@@ -248,6 +249,7 @@ function attachWorkspace(
 		history,
 		broadcast,
 		models,
+		options.accounts,
 	);
 	const bilingual = new BilingualService({
 		counter,

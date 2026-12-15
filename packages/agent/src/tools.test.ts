@@ -18,7 +18,7 @@ const proposal = patchId.parse(randomUUID());
 
 function fixture() {
 	const port: WorkspacePort = {
-		files: { list: vi.fn(), image: vi.fn(), text: vi.fn() },
+		files: { list: vi.fn(), image: vi.fn(), view: vi.fn(), text: vi.fn() },
 		blocks: vi.fn(async () => blocks),
 		current: () => null,
 		propose: vi.fn(async () => proposal),

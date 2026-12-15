@@ -57,11 +57,16 @@ test("sum usage across requests and report abort", () => {
 		output: 8,
 		cacheRead: 7,
 		cacheWrite: 4,
+		cost: { ...message.usage.cost, total: 0.25 },
 	};
 	mapper.map({ type: "message_end", message });
 	mapper.map({
 		type: "message_end",
-		message: { ...message, stopReason: "aborted" },
+		message: {
+			...message,
+			usage: { ...message.usage, totalTokens: 42 },
+			stopReason: "aborted",
+		},
 	});
 	expect(mapper.usage).toEqual({
 		requests: 2,
@@ -69,7 +74,9 @@ test("sum usage across requests and report abort", () => {
 		output: 16,
 		cacheRead: 14,
 		cacheWrite: 8,
+		cost: 0.5,
 	});
+	expect(mapper.context).toBe(42);
 	expect(mapper.reason).toBe("aborted");
 });
 

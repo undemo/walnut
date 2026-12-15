@@ -1,4 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
+import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
 import {
 	blockId,
 	filePath,
@@ -65,11 +66,14 @@ function argumentsFor<T extends z.ZodObject>(schema: T, input: unknown) {
 	);
 }
 
-function tool<T extends z.ZodObject>(
+function tool<T extends z.ZodObject, D extends object>(
 	name: ToolName,
 	description: string,
 	schema: T,
-	run: (params: z.output<T>, signal?: AbortSignal) => Promise<object> | object,
+	run: (params: z.output<T>, signal?: AbortSignal) => Promise<D> | D,
+	content: (data: D) => (TextContent | ImageContent)[] = (data) => [
+		{ type: "text", text: JSON.stringify(data) },
+	],
 ): AgentTool {
 	const { $schema: _schema, ...parameters } = z.toJSONSchema(schema);
 	return {
@@ -82,13 +86,12 @@ function tool<T extends z.ZodObject>(
 			try {
 				signal?.throwIfAborted();
 				const data = await run(argumentsFor(schema, input), signal);
-				const text = JSON.stringify(data);
 				const summary =
 					"items" in data && Array.isArray(data.items)
 						? `返回 ${data.items.length} 项`
 						: "已完成";
 				return {
-					content: [{ type: "text", text }],
+					content: content(data),
 					details: { summary, ...("patchId" in data ? data : {}) },
 				};
 			} catch (error) {
@@ -160,8 +163,8 @@ function readTool(
 	);
 }
 
-function fileTools({ files }: WorkspacePort) {
-	return [
+function fileTools({ files }: WorkspacePort, image: boolean) {
+	const tools = [
 		tool(
 			"list_dir",
 			"列项目目录，默认根目录，按 next 续取。",
@@ -182,10 +185,28 @@ function fileTools({ files }: WorkspacePort) {
 			({ path }, signal) => files.image(path, signal),
 		),
 	];
+	if (image)
+		tools.push(
+			tool(
+				"view_image",
+				"看图片或 PDF 首页内容。",
+				z.strictObject({ path: filePath }),
+				({ path }, signal) => files.view(path, signal),
+				({ width, height, data, mimeType }) => [
+					{ type: "image", data, mimeType },
+					{ type: "text", text: `${width} × ${height} px` },
+				],
+			),
+		);
+	return tools;
 }
 
 /** Attachments and read permissions belong to a single user question. */
-export function paperTools(port: WorkspacePort, selections: SelectionTarget[]) {
+export function paperTools(
+	port: WorkspacePort,
+	selections: SelectionTarget[],
+	image = false,
+) {
 	const read = new ReadSet();
 	const chinese = new Set(
 		selections.filter((s) => s.anchor.zh).map((s) => s.anchor.blockId),
@@ -220,6 +241,6 @@ export function paperTools(port: WorkspacePort, selections: SelectionTarget[]) {
 			z.strictObject({ offset }),
 			({ offset = 0 }) => diagnostics(port.current(), offset),
 		),
-		...fileTools(port),
+		...fileTools(port, image),
 	];
 }

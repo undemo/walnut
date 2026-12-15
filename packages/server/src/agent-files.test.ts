@@ -1,4 +1,5 @@
-import { rm, symlink, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { copyFile, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	fauxToolCall,
@@ -12,7 +13,9 @@ import {
 	type ToolName,
 } from "@leaf/protocol";
 import { expect, test, vi } from "vitest";
+import { AgentFiles } from "./services/agentFiles.ts";
 import { createSession, project, send, start, stop } from "./testPaper.ts";
+import { Workspace } from "./workspace/workspace.ts";
 
 const path = filePath.parse("main.tex");
 const image = filePath.parse("figures/pulse-window.pdf");
@@ -237,5 +240,74 @@ test("reject missing, hidden, linked and excessive attachments before prompting"
 	} finally {
 		await stop(s);
 		await rm(root, { recursive: true });
+	}
+});
+
+test("HEIC and TIFF figures are decoded as PNG before viewing", async () => {
+	const root = await project();
+	await copyFile(
+		"fixtures/assets/courtyard-layout.heic",
+		join(root, "paper.heic"),
+	);
+	execFileSync("vips", ["black", join(root, "paper.tiff"), "50", "30"]);
+	const workspace = new Workspace(root);
+	try {
+		const files = new AgentFiles(workspace);
+		for (const ext of ["heic", "tiff"]) {
+			const figure = await files.view(filePath.parse(`paper.${ext}`));
+			expect(figure.mimeType).toBe("image/png");
+			expect(figure.data).toMatch(/^iVBOR/);
+		}
+	} finally {
+		await workspace.close();
+		await rm(root, { recursive: true });
+	}
+});
+test("view_image returns a PDF page to the model and only dimensions in the journal", async () => {
+	const root = await project();
+	const s = await start(root);
+	try {
+		await send(s.server.url, "pulse-window.svg");
+		const sessionId = await createSession(s.rpc);
+		let content: unknown;
+		s.fake.setResponses([
+			call("view_image", { path: image }),
+			({ messages }) => {
+				const result = messages.at(-1);
+				if (result?.role === "toolResult") content = result.content;
+				return reply("看到了");
+			},
+		]);
+		await s.rpc.call("agent.prompt", {
+			sessionId,
+			text: "描述图",
+			anchors: [],
+		});
+		await vi.waitFor(
+			async () =>
+				expect(
+					(
+						await s.rpc.call("agent.getSession", { sessionId })
+					).runs[0]?.events.at(-1),
+				).toMatchObject({ type: "end", reason: "completed" }),
+			{ timeout: 5000 },
+		);
+		expect(content).toMatchObject([
+			{
+				type: "image",
+				mimeType: "image/png",
+				data: expect.stringMatching(/^iVBOR/),
+			},
+			{ type: "text", text: expect.stringMatching(/\d+ × \d+ px/) },
+		]);
+		const journal = await readFile(
+			join(root, ".leaf/sessions", `${sessionId}.jsonl`),
+			"utf8",
+		);
+		expect(journal).not.toContain("iVBOR");
+		expect(journal).toContain(" px");
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true, force: true });
 	}
 });

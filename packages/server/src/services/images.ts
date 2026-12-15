@@ -246,14 +246,37 @@ export function thumbnail(pdf: Buffer) {
 		return { pages, image: await pdfPage(dir, 720) };
 	});
 }
-export function preview(name: string, bytes: Buffer) {
-	return temporary(name, bytes, async (dir, ext, mime) => {
-		if (ext === "pdf") {
-			return { mime: "image/png", bytes: await pdfPage(dir, 1600) };
-		}
-		if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext))
-			throw new LeafError("type_mismatch", "不支持预览该文件");
-		await dimensions(dir, "input");
-		return { mime, bytes };
-	});
+export function preview(name: string, bytes: Buffer, signal?: AbortSignal) {
+	return temporary(
+		name,
+		bytes,
+		async (dir, ext, mime) => {
+			if (ext === "pdf") {
+				const page = await pdfPage(dir, 1600);
+				return {
+					mime: "image/png",
+					bytes: page,
+					...(await dimensions(dir, "page.png", signal)),
+				};
+			}
+			if (["heic", "heif", "tiff", "tif"].includes(ext)) {
+				await command(
+					dir,
+					"vips",
+					["copy", "input", "image.png"],
+					undefined,
+					signal,
+				);
+				return {
+					mime: "image/png",
+					bytes: await result(dir, "image.png"),
+					...(await dimensions(dir, "image.png", signal)),
+				};
+			}
+			if (!["png", "jpg", "jpeg", "gif", "webp"].includes(ext))
+				throw new LeafError("type_mismatch", "不支持预览该文件");
+			return { mime, bytes, ...(await dimensions(dir, "input", signal)) };
+		},
+		signal,
+	);
 }

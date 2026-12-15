@@ -59,6 +59,29 @@ test("single papers keep credentials outside the manuscript and share them with 
 		expect((await rpc.call("agent.listModels", {})).models).toContainEqual(
 			expect.objectContaining(agent.translator),
 		);
+		const get = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(
+				Response.json({ data: { limit_remaining: 3.12, usage: 1.88 } }),
+			)
+			.mockResolvedValueOnce(
+				Response.json({ data: { limit_remaining: null, usage: 5 } }),
+			)
+			.mockResolvedValueOnce(new Response("invalid key", { status: 401 }));
+		const balance = () => rpc.call("agent.quota", { provider: "openrouter" });
+		expect(await rpc.call("agent.quota", { provider: "google" })).toEqual({
+			quota: null,
+		});
+		expect(await balance()).toEqual({
+			quota: { kind: "balance", remaining: 3.12, used: 1.88 },
+		});
+		expect(get).toHaveBeenCalledWith("https://openrouter.ai/api/v1/key", {
+			headers: { Authorization: "Bearer local-test-key" },
+		});
+		expect(await balance()).toEqual({
+			quota: { kind: "balance", remaining: null, used: 5 },
+		});
+		await expect(balance()).rejects.toThrow("invalid key");
 	} finally {
 		rpc.socket.close();
 	}

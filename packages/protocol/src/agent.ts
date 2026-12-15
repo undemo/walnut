@@ -31,9 +31,10 @@ export const modelList = z.object({
 		})
 		.array(),
 });
+export const modelConfig = { model: modelRef, thinking: modelThinkingLevel };
 export const session = z.object({
 	id: sessionId,
-	model: modelRef,
+	...modelConfig,
 	createdAt: version,
 	running: z.boolean(),
 });
@@ -60,6 +61,7 @@ export const toolName = z.enum([
 	"list_dir",
 	"read_file",
 	"image_info",
+	"view_image",
 ]);
 const usage = z.object({
 	requests: version,
@@ -67,6 +69,7 @@ const usage = z.object({
 	output: version,
 	cacheRead: version,
 	cacheWrite: version,
+	cost: z.number().default(0),
 });
 export const agentEvent = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("start"), question }),
@@ -93,9 +96,28 @@ export const agentEvent = z.discriminatedUnion("type", [
 		type: z.literal("end"),
 		reason: z.enum(["completed", "aborted", "error"]),
 		usage,
+		context: version.default(0),
 	}),
 ]);
 export const run = z.object({ runId, events: z.array(agentEvent) });
+export const quota = z.discriminatedUnion("kind", [
+	z.object({
+		kind: z.literal("plan"),
+		windows: z.array(
+			z.object({
+				minutes: z.number(),
+				usedPercent: z.number(),
+				resetsAt: z.number(),
+			}),
+		),
+	}),
+	z.object({
+		kind: z.literal("balance"),
+		remaining: z.number().nullable(),
+		used: z.number(),
+	}),
+]);
+export type Quota = z.infer<typeof quota>;
 export const patchStatus = z.enum([
 	"proposed",
 	"accepted",

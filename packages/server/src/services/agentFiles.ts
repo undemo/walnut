@@ -8,7 +8,7 @@ import {
 import type { AttachedFile, ProjectFiles } from "@leaf/workspace-port";
 import { sourcePath } from "../workspace/files.ts";
 import type { Workspace } from "../workspace/workspace.ts";
-import { imageInfo } from "./images.ts";
+import { imageInfo, preview, readImage } from "./images.ts";
 
 function unavailable(): never {
 	throw new LeafError("file_unavailable", "文件不可用，请重新选择项目文件");
@@ -38,6 +38,15 @@ export class AgentFiles implements ProjectFiles {
 	text(path: FilePath) {
 		if (!this.file(path).entry.editable) unavailable();
 		return this.ws.read(path).text;
+	}
+	async view(path: FilePath, signal?: AbortSignal) {
+		const { full } = this.file(path);
+		const { bytes, mime, width, height } = await preview(
+			path,
+			await readImage(full, signal),
+			signal,
+		);
+		return { width, height, data: bytes.toString("base64"), mimeType: mime };
 	}
 	async image(path: FilePath, signal?: AbortSignal) {
 		const { entry, full } = this.file(path);

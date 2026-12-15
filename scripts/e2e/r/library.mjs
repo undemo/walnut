@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import {
-	createModels,
-	fauxAssistantMessage,
-	fauxProvider,
-} from "@earendil-works/pi-ai";
+import { createModels, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { chromium } from "playwright-core";
 import {
 	fakeTranslation,
+	fakeTranslator,
 	preparePaper,
 } from "../../../packages/server/src/fakeTranslation.ts";
 import { serve } from "../../../packages/server/src/index.ts";
@@ -38,11 +35,7 @@ async function settings(page) {
 	await page.getByLabel("代码主题").selectOption("auto");
 	await page.getByLabel("编辑器字体").selectOption("mono");
 	await click(page, "Agent");
-	await page
-		.getByLabel("默认模型")
-		.locator("option")
-		.first()
-		.waitFor({ state: "attached" });
+	await page.getByText("ChatGPT 套餐", { exact: true }).waitFor();
 	await shot(page, "agent");
 	await click(page, "宽幅");
 	await click(page, "平铺");
@@ -271,7 +264,7 @@ export async function libraryAcceptance(browser) {
 	const root = await mkdtemp("/tmp/leaf-library-");
 	const result = { translations: 0, errors: [] };
 	const models = createModels(),
-		fake = fauxProvider({ tokensPerSecond: 100000 });
+		fake = fakeTranslator();
 	models.setProvider(fake.provider);
 	fake.setResponses(
 		Array.from({ length: 200 }, () => ({ messages }) => {

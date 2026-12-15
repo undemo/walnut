@@ -1,9 +1,9 @@
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { Conversation } from "./agent-messages.tsx";
-import type { AgentView } from "./agent-view.ts";
+import { AgentStatus, useChoice } from "./agent-status.tsx";
+import type { AgentView, Choice } from "./agent-view.ts";
 import { drop } from "./file-actions.ts";
-import { ModelSelect, useModel } from "./settings/Model.tsx";
 import "./agent.css";
 type Props = { agent: AgentView };
 function Sessions({ agent }: Props) {
@@ -116,12 +116,12 @@ function Missing({ hasModels }: { hasModels: boolean }) {
 	return (
 		<small>
 			{hasModels
-				? "当前模型不可用，请新建会话。"
-				: "未检测到模型密钥，请设置环境变量并重启服务。"}
+				? "当前模型不可用，请在下方切换。"
+				: "请在设置 → Agent 登录账号。"}
 		</small>
 	);
 }
-function Compose({ agent, model }: Props & { model: number }) {
+function Compose({ agent, choice }: Props & { choice: Choice | undefined }) {
 	const { draft, models, session, busy, loading, error } = useStore(
 		agent.state,
 		useShallow((s) => ({
@@ -134,60 +134,44 @@ function Compose({ agent, model }: Props & { model: number }) {
 		})),
 	);
 
-	const selected = models[model];
-	const current = session
-		? models.some(
-				(m) =>
-					m.provider === session.model.provider && m.id === session.model.id,
-			)
-		: selected;
 	const pending = useStore(agent.selections.state, (s) => s.busy);
-	const disabled = pending || busy || loading || !current || !draft.trim();
+	const disabled = pending || busy || loading || !choice || !draft.trim();
 	return (
 		<form
 			onSubmit={(e) => {
 				e.preventDefault();
-				if (!disabled) agent.send(selected);
+				if (!disabled && choice) agent.send(choice);
 			}}
 		>
 			<Bulk agent={agent} />
 			<Attachments agent={agent} />
 			{error && <p role="alert">{error}</p>}
-			{!current && !loading && <Missing hasModels={!!models.length} />}
+			{!choice && !loading && <Missing hasModels={!!models.length} />}
 			<Input agent={agent} running={!!session?.running} disabled={disabled} />
 		</form>
 	);
 }
 
 export function AgentPanel({ agent }: Props) {
-	const models = useStore(agent.state, (s) => s.models);
+	const choice = useChoice(agent);
 	const id = useStore(agent.state, (s) => s.id);
 	const busy = useStore(agent.state, (s) => s.busy || s.loading);
-	const choice = useModel(agent.ws.prefs, models);
+
 	return (
 		<div className="agent" {...drop(agent.ws, { agent: true })}>
 			<div className="session-tools">
 				<Sessions agent={agent} />
-				<div className="actions">
-					<ModelSelect
-						prefs={agent.ws.prefs}
-						models={models}
-						name="新会话模型"
-					/>
-					<button
-						type="button"
-						disabled={busy || !models[choice]}
-						onClick={() => {
-							const m = models[choice];
-							if (m) agent.newSession(m);
-						}}
-					>
-						新建会话
-					</button>
-				</div>
+				<button
+					type="button"
+					disabled={busy || !choice}
+					onClick={() => choice && agent.newSession(choice)}
+				>
+					新建会话
+				</button>
 			</div>
 			<Conversation key={id} agent={agent} />
-			<Compose agent={agent} model={choice} />
+			<Compose agent={agent} choice={choice} />
+			<AgentStatus agent={agent} choice={choice} />
 		</div>
 	);
 }

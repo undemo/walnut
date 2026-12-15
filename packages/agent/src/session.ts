@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Agent } from "@earendil-works/pi-agent-core";
-import { type Message, type Models, ModelsError } from "@earendil-works/pi-ai";
+import {
+	clampThinkingLevel,
+	type Message,
+	type Models,
+	ModelsError,
+} from "@earendil-works/pi-ai";
 import {
 	type AgentEvent,
 	appendEvent,
@@ -29,7 +34,7 @@ type Runtime = { models: Models; publish: Publish };
 function interrupted(): AgentEvent[] {
 	return [
 		{ type: "error", code: "interrupted", message: "服务重启，生成已中断" },
-		{ type: "end", reason: "error", usage: new EventMapper().usage },
+		new EventMapper().end("error"),
 	];
 }
 
@@ -57,6 +62,7 @@ export class AgentSession {
 		model: Session["model"],
 		runtime: Runtime,
 		instructions?: string,
+		thinking: Session["thinking"] = "off",
 	) {
 		await availableModel(runtime.models, model);
 		const header = {
@@ -65,6 +71,7 @@ export class AgentSession {
 			running: false,
 			model,
 			instructions,
+			thinking,
 		};
 		return new AgentSession(await Journal.create(root, header), runtime);
 	}
@@ -79,7 +86,10 @@ export class AgentSession {
 		let current: Run | undefined;
 		const messages: Message[] = [];
 		for (const item of entries) {
-			if (item.type === "patch") {
+			if (item.type === "config") {
+				this.journal.session.model = item.model;
+				this.journal.session.thinking = item.thinking;
+			} else if (item.type === "patch") {
 				if (item.patch.sessionId !== this.session.id)
 					throw new LeafError("session_io", "补丁会话不符");
 				this.proposals.set(item.patch.id, item.patch);
@@ -118,14 +128,27 @@ export class AgentSession {
 		await this.journal.append({ type: "patch", patch });
 		this.proposals.set(patch.id, patch);
 	}
+	private reserve() {
+		if (this.busy) throw new LeafError("session_busy", "会话忙，请稍后重试");
+		this.busy = true;
+	}
+	async configure(model: Session["model"], thinking: Session["thinking"]) {
+		this.reserve();
+		try {
+			await availableModel(this.runtime.models, model);
+			await this.journal.append({ type: "config", model, thinking });
+			Object.assign(this.journal.session, { model, thinking });
+		} finally {
+			this.busy = false;
+		}
+	}
 	async prompt(
 		text: string,
 		selections: SelectionTarget[],
 		port: WorkspacePort,
 		files: AttachedFile[] = [],
 	) {
-		if (this.busy) throw new LeafError("session_busy", "本会话正在生成");
-		this.busy = true;
+		this.reserve();
 		try {
 			const { models } = this.runtime;
 			const { id } = this.session;
@@ -144,10 +167,11 @@ export class AgentSession {
 			const agent = new Agent({
 				initialState: {
 					model,
+					thinkingLevel: clampThinkingLevel(model, this.session.thinking),
 					systemPrompt: this.journal.instructions
 						? `${systemPrompt}\n\n${this.journal.instructions}`
 						: systemPrompt,
-					tools: paperTools(port, selections),
+					tools: paperTools(port, selections, model.input.includes("image")),
 					messages: this.messages,
 				},
 				streamFn: (m, c, o) =>
@@ -203,7 +227,7 @@ export class AgentSession {
 				code: "model_error",
 				message: "模型生成失败或超出限制",
 			});
-		events.push({ type: "end", reason: mapper.reason, usage: mapper.usage });
+		events.push(mapper.end());
 		try {
 			await this.journal.append({ type: "finish", events });
 			if (mapper.reason === "completed") this.messages.push(...messages);
@@ -211,7 +235,7 @@ export class AgentSession {
 			events.length = 0;
 			events.push(
 				{ type: "error", code: "session_io", message: "会话未保存" },
-				{ type: "end", reason: "error", usage: mapper.usage },
+				mapper.end("error"),
 			);
 		}
 		this.active = undefined;

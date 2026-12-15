@@ -4,7 +4,6 @@ import type {
 	PatchView,
 	Question,
 	Run,
-	Usage,
 } from "@leaf/protocol";
 import { memo, useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
@@ -115,17 +114,6 @@ function PatchCard({ agent, id }: Props & { id: Patch["id"] }) {
 	);
 }
 
-function Tokens({ usage: u }: { usage: Usage }) {
-	return (
-		<details className="usage">
-			<summary>用量</summary>
-			<small>
-				请求 {u.requests} 次 · 输入 {u.input} · 输出 {u.output} · 缓存命中{" "}
-				{u.cacheRead} · 缓存写入 {u.cacheWrite}
-			</small>
-		</details>
-	);
-}
 function Call({
 	e,
 	run,
@@ -195,19 +183,14 @@ function Message({
 		case "error":
 			return <p role="alert">{e.message}</p>;
 		case "end":
-			return (
-				<>
-					{e.reason === "aborted" && <small>已停止生成</small>}
-					<Tokens usage={e.usage} />
-				</>
-			);
+			return e.reason === "aborted" ? <small>已停止生成</small> : null;
 	}
 }
 
 const Exchange = memo(function Exchange({ agent, run }: Props & { run: Run }) {
 	return (
 		<ProjectContext value={agent.ws}>
-			<div className="exchange">
+			<div className="exchange" aria-busy={run.events.at(-1)?.type !== "end"}>
 				{run.events.map((event, i) => (
 					<Message
 						key={`${event.type}-${i}`}

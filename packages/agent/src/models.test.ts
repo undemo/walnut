@@ -22,7 +22,7 @@ const preset = {
 	id: "deepseek/deepseek-v4.1-flash-1017",
 };
 const port = {
-	files: { list: vi.fn(), image: vi.fn(), text: vi.fn() },
+	files: { list: vi.fn(), image: vi.fn(), view: vi.fn(), text: vi.fn() },
 	blocks: async () => [],
 	current: () => null,
 	propose: vi.fn(),

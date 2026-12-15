@@ -61,7 +61,7 @@ async function reopen({ page }) {
 	await sessions.selectOption({ index: 1 });
 	await cards(page, "accepted").waitFor();
 	await cards(page, "conflicted").waitFor();
-	assert.equal(await page.locator(".usage").count(), 2);
+	assert.equal(await page.locator(".exchange[aria-busy=false]").count(), 2);
 	await shot(page, "06-past");
 	await sessions.selectOption({ index: 0 });
 	await page.getByText("第三章讲了什么", { exact: true }).waitFor();

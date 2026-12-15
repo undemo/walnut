@@ -35,7 +35,10 @@ async function agent({ rpc, fake }: Service) {
 	]);
 	const [model] = (await rpc.call("agent.listModels", {})).models;
 	if (!model) throw Error("missing model");
-	const { session } = await rpc.call("agent.createSession", { model });
+	const { session } = await rpc.call("agent.createSession", {
+		model,
+		thinking: "off",
+	});
 	const { text, version } = await rpc.call("doc.open", { path });
 	const from = text.indexOf("Test");
 	const { anchors } = await rpc.call("agent.selection", {

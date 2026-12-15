@@ -1,10 +1,9 @@
-import type { LibraryClient, Result } from "@leaf/protocol";
-import { type CSSProperties, useEffect, useState } from "react";
+import type { LibraryClient } from "@leaf/protocol";
+import type { CSSProperties } from "react";
 import { useStore } from "zustand";
 import type { Studio } from "../shell/workspace.ts";
 import { Accounts } from "./Accounts.tsx";
 import { Segments, Slider, usePrefs } from "./Controls.tsx";
-import { ModelSelect } from "./Model.tsx";
 import { widths } from "./preferences.ts";
 import "./agent-preview.css";
 
@@ -57,34 +56,6 @@ function Sample() {
 	);
 }
 type Source = { studio: Studio } | { library: LibraryClient };
-function DefaultModel({ source }: { source: Source }) {
-	const prefs = usePrefs();
-	const client = "studio" in source ? source.studio.ws.rpc : source.library;
-	const [models, set] = useState<Result<"agent.listModels">["models"]>();
-	const [error, warn] = useState("");
-	useEffect(() => {
-		const controller = new AbortController();
-		const { signal } = controller;
-		const request =
-			"call" in client
-				? client.call("agent.listModels", {}, signal).then((r) => r.models)
-				: client.models(signal);
-		request.then(set).catch(() => {
-			if (!signal.aborted) warn("暂时无法读取模型");
-		});
-		return () => controller.abort();
-	}, [client]);
-	return (
-		<div className="setting">
-			默认模型
-			{models ? (
-				<ModelSelect name="默认模型" models={models} prefs={prefs} />
-			) : (
-				<small>{error || "正在读取…"}</small>
-			)}
-		</div>
-	);
-}
 export function AgentOptions({ source }: { source: Source }) {
 	const { state } = usePrefs();
 	const { size, radius, density, messages, instructions } = useStore(state);
@@ -151,7 +122,6 @@ export function AgentOptions({ source }: { source: Source }) {
 					</label>
 				</Slider>
 			</div>
-			<DefaultModel source={source} />
 			<label className="setting prompt">
 				<span>
 					全局提示词<small>追加到系统提示末尾，仅对新会话生效。</small>

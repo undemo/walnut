@@ -12,7 +12,10 @@ import { createStore } from "zustand/vanilla";
 import { AgentSelections } from "./agent-selections.ts";
 import type { WorkspaceView } from "./store.ts";
 
-type Model = Result<"agent.listModels">["models"][number];
+export type Model = Result<"agent.listModels">["models"][number];
+export type Choice = { model: Model; thinking: Session["thinking"] };
+export const modelKey = (model: Session["model"]) =>
+	`${model.provider}/${model.id}`;
 type Id = Session["id"];
 type State = {
 	active: boolean;
@@ -167,20 +170,29 @@ export class AgentView {
 	select(id: Id) {
 		void this.load(id).catch(this.fail);
 	}
-	private async create(model: Model) {
+	configure({ model, thinking }: Choice) {
+		const sessionId = this.state.getState().id;
+		void this.action(async () => {
+			if (sessionId)
+				await this.rpc.call("agent.configure", { sessionId, model, thinking });
+			this.ws.prefs.state.setState({ model: modelKey(model), thinking });
+		});
+	}
+	private async create({ model, thinking }: Choice) {
 		const { session } = await this.rpc.call("agent.createSession", {
-			model: { id: model.id, provider: model.provider },
+			model,
+			thinking,
 			instructions: this.ws.prefs.state.getState().instructions || undefined,
 		});
 		await this.load(session.id);
 		return session.id;
 	}
-	newSession(model: Model) {
+	newSession(choice: Choice) {
 		void this.action(async () => {
-			await this.create(model);
+			await this.create(choice);
 		});
 	}
-	send(model: Model | undefined) {
+	send(choice: Choice) {
 		const { draft, id } = this.state.getState();
 		const { cards, busy } = this.selections.state.getState();
 		if (busy) return;
@@ -189,8 +201,7 @@ export class AgentView {
 			c.file ? [{ kind: "file" as const, path: c.file }] : [],
 		);
 		void this.action(async () => {
-			const sessionId = id ?? (model && (await this.create(model)));
-			if (!sessionId) return;
+			const sessionId = id ?? (await this.create(choice));
 			await this.rpc.call("agent.prompt", {
 				sessionId,
 				text: draft,

@@ -353,13 +353,17 @@ type HistoryChange = { restored: true } | { entry: HistoryEntry } | { repository
 
 **协议增量**
 
-沿用 [领域模型](architecture.md#4-领域模型) 的 Anchor、TextRange、Patch 和 PatchView。SessionId、PatchId、RunId 均为有品牌的 UUID，时间为 Unix 毫秒，计数和版本为非负整数。模型按 provider 和 id 唯一定位，会话创建后固定。工具定义与并发规则见 [第 9 节](architecture.md#9-agent)。
+沿用 [领域模型](architecture.md#4-领域模型) 的 Anchor、TextRange、Patch 和 PatchView。SessionId、PatchId、RunId 均为有品牌的 UUID，时间为 Unix 毫秒，计数和版本为非负整数。模型按 provider 和 id 唯一定位，可在会话空闲时切换模型和思考等级。工具定义与并发规则见 [第 9 节](architecture.md#9-agent)。
 
 ```ts
 type ModelRef = { provider: string; id: string };
-type Session = { id: SessionId; model: ModelRef; createdAt: number; running: boolean };
-type Tool = 'outline' | 'read_blocks' | 'search' | 'propose_edit' | 'compile_status';
-type Usage = { requests: number; input: number; output: number; cacheRead: number; cacheWrite: number };
+type ModelThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+type Session = { id: SessionId; model: ModelRef; thinking: ModelThinkingLevel; createdAt: number; running: boolean };
+type Tool = 'outline' | 'read_blocks' | 'search' | 'propose_edit' | 'compile_status' | 'list_dir' | 'read_file' | 'image_info' | 'view_image';
+type Usage = { requests: number; input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
+type Quota =
+  | { kind: "plan"; windows: { minutes: number; usedPercent: number; resetsAt: number }[] }
+  | { kind: "balance"; remaining: number | null; used: number };
 type Question = { text: string; anchors: Anchor[] };
 type AgentEvent =
   | { type: 'start'; question: Question }
@@ -368,7 +372,7 @@ type AgentEvent =
   | { type: 'tool-end'; callId: string; name: Tool; isError: boolean; summary: string }
   | { type: 'patch'; patchId: PatchId }
   | { type: 'error'; code: 'model_error' | 'session_io' | 'interrupted'; message: string }
-  | { type: 'end'; reason: 'completed' | 'aborted' | 'error'; usage: Usage };
+  | { type: 'end'; reason: 'completed' | 'aborted' | 'error'; usage: Usage; context: number };
 type Run = { runId: RunId; events: AgentEvent[] };
 type Review =
   | { item: PatchView; outcome: 'conflicted' }
@@ -376,13 +380,15 @@ type Review =
   | { item: PatchView; outcome: 'snapshot_failed'; snapshotError: string };
 ```
 
-每个 Run 从 start 开始，按序包含问题、文本、工具与补丁引用。历史可合并相邻文本增量。生成失败先 error 再 end，停止以 aborted 结束。用量是本次提问所有模型请求之和，工具摘要最多 160 码元。补丁正文只经 patch 接口传输，当前状态由服务端确定。
+每个 Run 从 start 开始，按序包含问题、文本、工具与补丁引用。历史可合并相邻文本增量。生成失败先 error 再 end，停止以 aborted 结束。用量是本次提问所有模型请求之和，cost 是按目录价格估算的美元花费，context 是最后一次请求的上下文 token 数。工具摘要最多 160 码元。补丁正文只经 patch 接口传输，当前状态由服务端确定。
 
 | → 请求 | 结果 | 领域错误 |
 |---|---|---|
 | `agent.listModels {}` | `{models: (ModelRef & {name:string, account:string, thinking:ModelThinkingLevel[], contextWindow:number, image:boolean})[]}`，仅列凭据可用的预设，无密钥为空 | 无 |
 | `agent.listSessions {}` | `{sessions:Session[]}`，新建在前 | session_io |
-| `agent.createSession {model:ModelRef}` | `{session:Session}`，仅接受有凭据的预设，路由由服务端绑定 | model_unavailable、session_io |
+| `agent.createSession {model:ModelRef, thinking:ModelThinkingLevel, instructions?:string}` | `{session:Session}`，仅接受有凭据的预设，路由由服务端绑定 | model_unavailable、session_io |
+| `agent.quota {provider}` | `{quota:Quota|null}`，套餐窗口含分钟数、已用百分比与重置时间，OpenRouter 返回美元余额及用量 | model_unavailable |
+| `agent.configure {sessionId, model, thinking}` | `{session:Session}`，切换当前会话预设与思考等级并记入日志 | session_not_found、session_busy、model_unavailable、session_io |
 | `agent.getSession {sessionId:SessionId}` | `{session:Session,seq:number,runs:Run[]}`，含未结束轮次 | session_not_found、session_io |
 | `agent.selection {path:FilePath,version:number,range:TextRange}` | `{anchors:Anchor[]}` | path_outside_project、file_unavailable、version_conflict、anchor_lost、selection_too_large |
 | `agent.locateBlock {id:BlockId}` | `{path:FilePath,version:number,range:TextRange} \| null`，未命中返回 null | file_unavailable、version_conflict |
@@ -396,7 +402,7 @@ type Review =
 - 共同错误为 invalid_params 和 internal_error，沿用第 6 节 LeafError。问题去空白后非空，最多 4096 码元。无选区传空数组。最多 8 个锚点且展开后原文共 ≤4096 码元。空选区、空批次和重复 ID 无效。选区过大返回 selection_too_large。服务端隐藏底层认证和 IO 错误详情。
 - 文件链接复用项目清单。可编辑文件用 doc.open，其他文件使用带启动令牌的 `GET /file?path=<相对路径>`。常见位图原样查看，其他类型下载。未授权 403，越界、隐藏或已失效的路径 404。
 - 审阅错误为 patch_not_found（含跨会话 ID）、patch_closed、version_conflict、history_disabled、history_unavailable、session_io。批次先校验 ID 和状态。原文变化、定位丢失、提案重叠返回 conflicted 和具体 reason，不中止批次。成功写入的 Review 带 snapshotId，若快照失败则改带 snapshotError，保留 accepted 并停止批次。其他中途错误沿用 RPC 错误返回。已处理项通过 patch.changed 通知，客户端出错后用 patch.list 重新核对状态。
-- ← `agent.sessionChanged {session:Session}` 通知新建和运行状态。← `agent.event {sessionId:SessionId,runId:RunId,seq:number,event:AgentEvent}` 按会话递增，重连用 getSession 补齐。← `patch.changed {item:PatchView}` 通知提案、状态或位置变化。文档、预览与历史复用既有通知。
+- ← `agent.sessionChanged {session:Session}` 通知新建、配置和运行状态。← `agent.event {sessionId:SessionId,runId:RunId,seq:number,event:AgentEvent}` 按会话递增，重连用 getSession 补齐。← `patch.changed {item:PatchView}` 通知提案、状态或位置变化。文档、预览与历史复用既有通知。
 
 **人工验收**
 
@@ -562,7 +568,7 @@ type Status = {
 **范围**
 
 - 文件树支持根目录和子目录上传、创建文件和空文件夹、重命名、拖动移动、确认删除和图片预览。编辑器接收外部文件，只有插图才插入源码。逐文件显示传输进度、处理状态与错误。
-- 项目文件可右键或拖给 Agent，外部文件可直接拖进 Agent 上传并附加。只给模型受限的目录、文本、图片元信息和已有提案工具。图片内容由用户描述，不发像素。
+- 项目文件可右键或拖给 Agent，外部文件可直接拖进 Agent 上传并附加。模型可读受限的目录、文本与图片元信息。支持图片输入的模型可调用 `view_image` 查看图片或 PDF 首页，日志只保留尺寸。
 - 不改编译入口，不自动改写引用，不让模型操作文件系统，不从 PDF 提取引用，不做写作质量或正式视觉。
 
 **交付**
@@ -590,7 +596,7 @@ type Upload = { path: FilePath; snippet: string | null };
 type FileAnchor = { kind: 'file'; path: FilePath };
 type Question = { text: string; anchors: AgentAnchor[]; files?: FileAnchor[] };
 type Tool = 'outline' | 'read_blocks' | 'search' | 'propose_edit' | 'compile_status'
-  | 'list_dir' | 'read_file' | 'image_info';
+  | 'list_dir' | 'read_file' | 'image_info' | 'view_image';
 ```
 
 | → 请求或 ← 通知 | 结果或载荷 | 领域错误 |
@@ -686,7 +692,7 @@ R 保留 `doc.blocks`、`preview.setScale` 和客户端 `pageUrl`。R2 增量如
 
 | 请求或通知 | 返回或新增字段 |
 | --- | --- |
-| → `agent.createSession { model, instructions? }` | 可选全局提示词，最长 4096 个 UTF-16 码元。创建时写入会话头并固定为系统提示后缀，列表、通知和用户消息不携带该字段。 |
+| → `agent.createSession { model, thinking, instructions? }` | 可选全局提示词，最长 4096 个 UTF-16 码元。创建时写入会话头并固定为系统提示后缀，列表、通知和用户消息不携带该字段。 |
 | → `GET /projects/models` | 与 `agent.listModels` 返回相同的可用预设及能力，不打开项目或调用生成。 |
 | → `GET /accounts` | 单稿与项目库共用，返回 `{accounts: {provider, name, type, state}[]}`。状态为 signed_in、env 或 none。 |
 | → `GET /accounts/{provider}/login` | SSE 推送登录步骤，断开连接取消登录。 |
@@ -712,7 +718,7 @@ R 保留 `doc.blocks`、`preview.setScale` 和客户端 `pageUrl`。R2 增量如
 
 1. 以 1440×900 打开，核对页面标题、空状态、顶栏和设置为 walnut。顶栏非绿色、字重 400，左边侧栏开关和文字标识，中间文件名，右边双语、布局和轮齿清晰的设置图标。保存前无常驻保存提示。
 2. 点齿轮，依次检查外观与配色、编辑器、Agent、快捷键、双语与布局。分别单击五套配色，在白天和夜间核对顶栏、卡片、编辑器、行号、选区、差异与浮窗。默认浅绿分界阴影、淡蓝栏底，换色两者联动。改强调色，选跟随系统并切换系统明暗，夜间 PDF 默认白纸，开关反色只影响页图。
-3. 分别调界面与编辑器字号，两者独立，双语两栏同改。调代码主题、字体、行高和行内 KaTeX，对照独立预览。拖动透明度、模糊度，改圆角、宽度、密度、气泡样式，对照 ⌘K 浮窗。确认默认模型与新会话模型一致，修改全局提示词只影响新会话。改绑 ⌘B，检查冲突提示、旧键失效和新键有效，恢复默认。刷新核对偏好仍在，项目目录无偏好文件。
+3. 分别调界面与编辑器字号，两者独立，双语两栏同改。调代码主题、字体、行高和行内 KaTeX，对照独立预览。拖动透明度、模糊度，改圆角、宽度、密度、气泡样式，对照 ⌘K 浮窗。确认新会话沿用浮窗底栏的模型和思考等级，修改全局提示词只影响新会话。改绑 ⌘B，检查冲突提示、旧键失效和新键有效，恢复默认。刷新核对偏好仍在，项目目录无偏好文件。
 4. 点文档名或按 ⌘P，输入关键词，用方向键和回车分别切模式、配色、布局、跳标题、建里程碑；Esc 退出并回到原焦点。⌘, 打开设置，输入法选字时命令不误触。
 5. 文件页上树下纲，拖分隔条并折叠层级。打开 main.tex，核对八个章节及子节的顺序。从大纲和命令面板跨文件跳转，光标换节高亮当前标题，点标题源码与 PDF 同跳。切历史再返回，只有两个标签且宽度不变。点左上开关、按 ⌘B 收起和恢复。
 6. 试经典三栏、源码与 PDF 上下、双语四栏和专注写作，再重置。悬停标题显示抓手和窗口操作。拖标签检查五向停靠提示，依次拆分、合并、排序、浮动、缩放浮卡、最大化和还原。五套配色的白天和夜间分别核对浮卡、文件、编辑器和 PDF 卡的 6px 圆角，四角无方框和双层描边。边距和缝隙 3px，分隔条拖动热区 9px。宽度 ≤1320px 时分别为 5px、2px 和 8px。保留一处分屏和浮卡，记录宽度与标签顺序，关页、停服，以原端口和副本重启，确认布局恢复。重置回经典布局。

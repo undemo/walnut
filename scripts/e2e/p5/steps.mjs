@@ -26,15 +26,15 @@ export const tab = (page) => page.keyboard.press("Control+k");
 export const first = "排水泵启动的振动",
 	second = "按净变化的符号记";
 export async function send(page, message, wait = true) {
-	const usage = page.locator(".usage");
-	const n = await usage.count();
+	const completed = page.locator(".exchange[aria-busy=false]");
+	const n = await completed.count();
 	await page.locator(".agent textarea").fill(message);
 	await button(page, "发送").click();
 	if (!wait) return;
-	await usage.nth(n).waitFor();
+	await completed.nth(n).waitFor();
 	await button(page, "发送").waitFor();
-	await usage.nth(n).locator("summary").click();
-	return usage.nth(n).innerText();
+	await page.getByLabel("上下文用量").hover();
+	return page.locator(".agent-context [role=tooltip]").innerText();
 }
 function mark(quote) {
 	return quote === first
@@ -110,7 +110,7 @@ export async function create({ page, events, root }) {
 	await selectFile(page, chapter);
 	await go(page, await text(root), "H22cA", "值得调整仪器");
 	const drag = await dragSource(page, events);
-	const models = page.getByLabel("新会话模型");
+	const models = page.getByLabel("模型", { exact: true });
 	await button(page, "新建会话").click();
 	await waitUntil(
 		async () => await page.getByLabel("会话", { exact: true }).inputValue(),

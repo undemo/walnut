@@ -1,7 +1,17 @@
 import { type AuthPrompt, accounts, type CredentialStore } from "@leaf/agent";
-import { type Account, type LoginStep, loginStep } from "@leaf/protocol";
+import {
+	type Account,
+	LeafError,
+	type LoginStep,
+	loginStep,
+	type Quota,
+} from "@leaf/protocol";
+import { z } from "zod";
 import type { Catalog } from "./agent.ts";
 
+const keyInfo = z.object({
+	data: z.object({ usage: z.number(), limit_remaining: z.number().nullable() }),
+});
 type Login = { controller: AbortController; answer?: (text: string) => void };
 
 async function ask(
@@ -39,6 +49,28 @@ export class AccountsService {
 	constructor(catalog: Catalog, credentials: CredentialStore) {
 		this.catalog = catalog;
 		this.credentials = credentials;
+	}
+	async quota(provider: string): Promise<Quota | null> {
+		if (provider !== "openrouter") return null;
+		try {
+			const key = (await this.catalog.getAuth(provider))?.auth.apiKey;
+			if (!key) throw new Error("请先登录 OpenRouter");
+			const response = await fetch("https://openrouter.ai/api/v1/key", {
+				headers: { Authorization: `Bearer ${key}` },
+			});
+			if (!response.ok) throw new Error(await response.text());
+			const { data } = keyInfo.parse(await response.json());
+			return {
+				kind: "balance",
+				remaining: data.limit_remaining,
+				used: data.usage,
+			};
+		} catch (error) {
+			throw new LeafError(
+				"model_unavailable",
+				error instanceof Error ? error.message : String(error),
+			);
+		}
 	}
 	async list() {
 		const saved = await this.credentials.list();

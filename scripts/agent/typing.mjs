@@ -50,7 +50,7 @@ async function run(rpc) {
 	} = await rpc.call("agent.listModels", {});
 	const {
 		session: { id: sessionId },
-	} = await rpc.call("agent.createSession", { model });
+	} = await rpc.call("agent.createSession", { model, thinking: "off" });
 	await until(() => frames.at(-1)?.stage === "converged");
 	const { runId } = await rpc.call("agent.prompt", {
 		sessionId,

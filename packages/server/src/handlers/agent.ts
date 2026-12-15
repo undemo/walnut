@@ -11,11 +11,15 @@ export function agentHandlers(service: AgentService, ws: Workspace) {
 	return {
 		"agent.locateBlock": ({ id }) => locateBlock(ws, id),
 		"agent.selection": (p) => selection(ws, p, service.patches.bilingual),
+		"agent.quota": async ({ provider }) => ({
+			quota: await service.accounts.quota(provider),
+		}),
 		"agent.listModels": () => service.models(),
 		"agent.listSessions": async () => (await ready()).list(),
 		"agent.getSession": async (p) =>
 			(await ready()).get(p.sessionId).snapshot(),
 		"agent.createSession": (p) => service.create(p),
+		"agent.configure": async (p) => (await ready()).configure(p),
 		"agent.prompt": async (p) => (await ready()).prompt(p),
 		"agent.abort": async (p) => (await ready()).abort(p),
 		"patch.list": async (p) => (await ready()).patches.list(p),

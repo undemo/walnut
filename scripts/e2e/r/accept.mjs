@@ -125,7 +125,10 @@ async function proposal(page, path) {
 		.locator(".agent textarea")
 		.fill("请在话筒高度一节插入这幅地面反射图。");
 	await click(page, "发送");
-	await page.locator(".agent-float .usage").last().waitFor();
+	await page
+		.locator(".agent-float .exchange[aria-busy=false]")
+		.last()
+		.waitFor();
 	await page.locator(".agent-float [data-status=proposed]").waitFor();
 }
 async function pending(page) {

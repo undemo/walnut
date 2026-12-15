@@ -41,7 +41,10 @@ async function proposal(
 	]);
 	const [model] = (await rpc.call("agent.listModels", {})).models;
 	if (!model) throw Error("missing model");
-	const { session } = await rpc.call("agent.createSession", { model });
+	const { session } = await rpc.call("agent.createSession", {
+		model,
+		thinking: "off",
+	});
 	const { anchors } = await select(
 		rpc,
 		source,

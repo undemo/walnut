@@ -72,10 +72,10 @@ async function attach(ctx, pin = false) {
 }
 async function propose(ctx, instruction) {
 	const { page } = ctx;
-	const count = await page.locator(".usage").count();
+	const count = await page.locator(".exchange[aria-busy=false]").count();
 	await page.locator(".agent textarea").fill(instruction);
 	await click(page, "发送");
-	await page.locator(".usage").nth(count).waitFor();
+	await page.locator(".exchange[aria-busy=false]").nth(count).waitFor();
 	const card = page.locator('.agent-patch[data-status="proposed"]');
 	await card.waitFor();
 

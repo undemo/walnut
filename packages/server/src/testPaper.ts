@@ -69,7 +69,7 @@ export async function createSession(rpc: RpcClient) {
 	if (!model) throw Error("missing model");
 	const {
 		session: { id: sessionId },
-	} = await rpc.call("agent.createSession", { model });
+	} = await rpc.call("agent.createSession", { model, thinking: "off" });
 	return sessionId;
 }
 

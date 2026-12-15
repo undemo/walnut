@@ -15,6 +15,7 @@ import {
 } from "@leaf/protocol";
 import type { Logger } from "pino";
 import type { Workspace } from "../workspace/workspace.ts";
+import type { AccountsService } from "./accounts.ts";
 import { AgentFiles } from "./agentFiles.ts";
 import { attachments, sourceBlocks } from "./agentSource.ts";
 import type { HistoryService } from "./history.ts";
@@ -28,6 +29,7 @@ type Broadcast = <K extends Notice>(method: K, params: Payload<K>) => void;
 export class AgentService {
 	private readonly sessions = new Map<Session["id"], AgentSession>();
 	readonly patches: PatchService;
+	readonly accounts: AccountsService;
 	private readonly ws: Workspace;
 	private readonly preview: PreviewService;
 	private readonly broadcast: Broadcast;
@@ -41,11 +43,13 @@ export class AgentService {
 		history: HistoryService,
 		broadcast: Broadcast,
 		models: Catalog,
+		accounts: AccountsService,
 	) {
 		this.ws = ws;
 		this.preview = preview;
 		this.broadcast = broadcast;
 		this.catalog = models;
+		this.accounts = accounts;
 		this.patches = new PatchService(ws, this.sessions, history, (item) =>
 			broadcast("patch.changed", { item }),
 		);
@@ -117,15 +121,28 @@ export class AgentService {
 			.sort((a, b) => b.createdAt - a.createdAt);
 		return { sessions };
 	}
-	async create({ model, instructions }: Params<"agent.createSession">) {
+	async create({
+		model,
+		instructions,
+		thinking,
+	}: Params<"agent.createSession">) {
 		const item = await AgentSession.create(
 			this.ws.root,
 			model,
 			await this.ready(),
 			instructions,
+			thinking,
 		);
+		this.sessions.set(item.session.id, item);
+		return this.changed(item);
+	}
+	async configure({ sessionId, model, thinking }: Params<"agent.configure">) {
+		const item = this.get(sessionId);
+		await item.configure(model, thinking);
+		return this.changed(item);
+	}
+	private changed(item: AgentSession) {
 		const { session } = item;
-		this.sessions.set(session.id, item);
 		this.broadcast("agent.sessionChanged", { session });
 		return { session };
 	}

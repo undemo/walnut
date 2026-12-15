@@ -31,6 +31,10 @@ export type AttachedFile = { path: FilePath } & Partial<ImageInfo>;
 export interface ProjectFiles {
 	list(path: FilePath | ""): { path: FilePath; kind: "file" | "directory" }[];
 	text(path: FilePath): string;
+	view(
+		path: FilePath,
+		signal?: AbortSignal,
+	): Promise<{ width: number; height: number; data: string; mimeType: string }>;
 	image(path: FilePath, signal?: AbortSignal): Promise<ImageInfo>;
 }
 /** Only public project files and explicit proposals are available to the model. */

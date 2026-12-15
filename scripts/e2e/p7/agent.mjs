@@ -30,12 +30,12 @@ async function proposal(ctx, path, dual, file) {
 	const question = dual
 		? "这是脉冲积分窗口，请在 Window Length 合适位置插图。"
 		: "这是低位话筒与地面反射示意图，请把这张图插到论文合适的位置。";
-	const turns = await page.locator(".usage").count();
+	const turns = await page.locator(".exchange[aria-busy=false]").count();
 	await page.locator(".agent textarea").fill(question);
 	await click(page, "发送");
 	const card = page.locator('.agent-patch[data-status="proposed"]');
 	await card.waitFor();
-	await page.locator(".usage").nth(turns).waitFor();
+	await page.locator(".exchange[aria-busy=false]").nth(turns).waitFor();
 	assert.equal(await card.locator(".path").innerText(), file);
 	await click(card, "原位试读");
 	await page.locator(".original .trial").waitFor();

@@ -13,6 +13,8 @@ import {
 	agentEvent,
 	instructions,
 	LeafError,
+	modelConfig,
+	modelThinkingLevel,
 	patch,
 	question,
 	runId,
@@ -23,7 +25,10 @@ import {
 import { z } from "zod";
 import { details } from "./events.ts";
 
-const journalHeader = session.extend({ instructions });
+const journalHeader = session.extend({
+	instructions,
+	thinking: modelThinkingLevel.default("off"),
+});
 type Header = z.infer<typeof journalHeader>;
 const text = z.object({ type: z.literal("text"), text: z.string() });
 const toolCall = z.object({
@@ -85,6 +90,11 @@ export function persisted(m: Message) {
 			...m,
 			content: m.content.filter((p) => p.type !== "thinking"),
 		});
+	if (m.role === "toolResult" && m.toolName === "view_image" && !m.isError)
+		return message.parse({
+			...m,
+			content: m.content.filter((p) => p.type === "text"),
+		});
 	if (m.role === "toolResult" && m.isError) {
 		const info = details.safeParse(m.details).data;
 		return message.parse({
@@ -97,6 +107,7 @@ export function persisted(m: Message) {
 }
 
 const record = z.discriminatedUnion("type", [
+	z.object({ type: z.literal("config"), ...modelConfig }),
 	z.object({ type: z.literal("start"), runId, question }),
 	z.object({ type: z.literal("message"), message }),
 	z.object({ type: z.literal("finish"), events: z.array(agentEvent) }),

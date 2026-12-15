@@ -1,3 +1,4 @@
+import type { ModelThinkingLevel } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
 import type { Preset } from "../shell/layout.ts";
 export const palettes = {
@@ -21,6 +22,10 @@ export const fonts = {
 	serif: "宋体 / 衬线",
 };
 export const widths = { compact: 360, standard: 440, wide: 560 };
+const modelDefaults: { model: string; thinking: ModelThinkingLevel } = {
+	model: "",
+	thinking: "off",
+};
 const defaults = {
 	labels: undefined as Partial<Record<string, string>> | undefined,
 	list: false,
@@ -37,7 +42,7 @@ const defaults = {
 	blur: 8,
 	density: "normal",
 	messages: "bubble",
-	model: "",
+	...modelDefaults,
 	instructions: "",
 	layout: "classic" as Exclude<Preset, "reset">,
 	floatBox: null as FloatBox | null,
