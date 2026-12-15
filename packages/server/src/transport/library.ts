@@ -9,20 +9,9 @@ import {
 import { ZodError, z } from "zod";
 import type { Library } from "../services/library.ts";
 import { uploadBody } from "./assets.ts";
-import { json, reply } from "./reply.ts";
+import { body, json, reply } from "./reply.ts";
 
 const named = z.strictObject({ name: projectName });
-async function body(req: IncomingMessage): Promise<unknown> {
-	if (req.headers["content-type"] !== "application/json")
-		throw new LeafError("invalid_params", "请提交 JSON");
-	let text = "";
-	req.setEncoding("utf8");
-	for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-		text += chunk;
-		if (text.length > 2048) throw new LeafError("invalid_params", "请求过长");
-	}
-	return JSON.parse(text);
-}
 
 export async function libraryRequest(
 	req: IncomingMessage,

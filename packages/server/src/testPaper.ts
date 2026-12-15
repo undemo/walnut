@@ -5,7 +5,6 @@ import { ChangeSet } from "@codemirror/state";
 import {
 	createModels,
 	fauxAssistantMessage,
-	fauxProvider,
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import {
@@ -17,7 +16,7 @@ import {
 	upload,
 } from "@leaf/protocol";
 import { expect } from "vitest";
-import { fakeTranslation } from "./fakeTranslation.ts";
+import { fakeTranslation, fakeTranslator } from "./fakeTranslation.ts";
 import { serve } from "./index.ts";
 
 export function answer({ messages }: TranscriptContext) {
@@ -29,7 +28,7 @@ export function answer({ messages }: TranscriptContext) {
 
 export async function start(root: string, authorized = true, idle?: number) {
 	const models = createModels();
-	const fake = fauxProvider({ tokensPerSecond: 100000 });
+	const fake = fakeTranslator();
 	if (authorized) models.setProvider(fake.provider);
 	fake.setResponses(Array.from({ length: 120 }, () => answer));
 	const server = await serve(root, 0, "127.0.0.1", undefined, idle, models);

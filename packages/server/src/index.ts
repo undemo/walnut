@@ -2,7 +2,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { lstatSync } from "node:fs";
 import { createServer, type Server } from "node:http";
+import { homedir } from "node:os";
 import { join } from "node:path";
+import { environmentModels, fileCredentials } from "@leaf/agent";
 import {
 	defineHandlers,
 	LeafError,
@@ -20,6 +22,7 @@ import { historyHandlers } from "./handlers/history.ts";
 import { previewHandlers } from "./handlers/preview.ts";
 import { projectHandlers } from "./handlers/project.ts";
 import { syncHandlers } from "./handlers/sync.ts";
+import { AccountsService } from "./services/accounts.ts";
 import { AgentService, type Catalog } from "./services/agent.ts";
 import { AssetService } from "./services/assets.ts";
 import { BilingualService } from "./services/bilingual/service.ts";
@@ -45,34 +48,42 @@ export async function serve(
 	eviction?: Eviction,
 ) {
 	const log = pino();
-	const options = { previewDelay, idleDelay, models };
+
 	const entries = new ProjectPool<ReturnType<typeof openProject>>(eviction);
 	const counters = new Map<string, { requests: number }>();
 	const main = lstatSync(join(root, "main.tex"), { throwIfNoEntry: false });
-	const library =
-		main && !main.isDirectory()
-			? undefined
-			: new Library(
-					root,
-					(path) => {
-						const current = entries.get(path);
-						current?.workspace.scan("poll");
-						return current?.preview;
-					},
-					async (from, to, move) => {
-						await entries.retire(from);
-						if (entries.get(from))
-							throw new LeafError(
-								"version_conflict",
-								"项目正在使用，请关闭编辑页并等后台任务完成后重试",
-							);
-						move();
-						const counter = counters.get(from);
-						if (counter) counters.set(to, counter);
-						counters.delete(from);
-					},
-					models,
-				);
+	const single = main && !main.isDirectory();
+	const credentials = fileCredentials(
+		single
+			? join(homedir(), ".config", "walnut", "credentials.json")
+			: join(root, ".walnut", "credentials.json"),
+	);
+	const catalog = models ?? (await environmentModels(credentials));
+	const accounts = new AccountsService(catalog, credentials);
+	const options = { previewDelay, idleDelay, models: catalog };
+	const library = single
+		? undefined
+		: new Library(
+				root,
+				(path) => {
+					const current = entries.get(path);
+					current?.workspace.scan("poll");
+					return current?.preview;
+				},
+				async (from, to, move) => {
+					await entries.retire(from);
+					if (entries.get(from))
+						throw new LeafError(
+							"version_conflict",
+							"项目正在使用，请关闭编辑页并等后台任务完成后重试",
+						);
+					move();
+					const counter = counters.get(from);
+					if (counter) counters.set(to, counter);
+					counters.delete(from);
+				},
+				catalog,
+			);
 	if (!library)
 		await entries.acquire(root, () => openProject(root, log, options));
 	else entries.start((err) => log.error({ err }, "project.eviction"));
@@ -102,7 +113,9 @@ export async function serve(
 		token: fixed ?? randomBytes(32).toString("hex"),
 		origin: "",
 	};
-	const server = createServer(httpHandler(access, log, project, library));
+	const server = createServer(
+		httpHandler(access, log, project, accounts, library),
+	);
 	attachRpc(server, access, project, log);
 	server.listen(port, host);
 	await once(server, "listening");
@@ -207,7 +220,7 @@ function connection(
 interface ProjectOptions {
 	previewDelay: number | undefined;
 	idleDelay: number | undefined;
-	models: Catalog | undefined;
+	models: Catalog;
 }
 function attachWorkspace(
 	workspace: Workspace,

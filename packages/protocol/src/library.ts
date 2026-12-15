@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { modelList } from "./agent.ts";
 import { filePath, texPath } from "./domain.ts";
+import { HttpClient } from "./http.ts";
 
 export const projectId = z
 	.string()
@@ -53,30 +54,15 @@ const project = z.object({
 export type LibraryProject = z.infer<typeof project>;
 
 /** Navigate and manage a library without opening an editor connection. */
-export class LibraryClient {
-	readonly home: URL;
+export class LibraryClient extends HttpClient {
 	constructor(address: URL) {
-		this.home = new URL("/", address);
-		this.home.searchParams.set(
-			"token",
-			address.searchParams.get("token") ?? "",
-		);
+		super(address, "/projects");
 		this.home.searchParams.set("library", "1");
 	}
 	projectUrl(id: ProjectId) {
 		const url = new URL(this.home);
 		url.searchParams.set("project", id);
 		return url;
-	}
-	private url(path: string) {
-		const url = new URL(this.home);
-		url.pathname = `/projects${path}`;
-		return url;
-	}
-	private async request(path: string, init: RequestInit) {
-		const response = await fetch(this.url(path), init);
-		if (!response.ok) throw new Error(await response.text());
-		return response.json();
 	}
 	private put(path: string, data: unknown) {
 		return this.request(path, {

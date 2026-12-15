@@ -2,6 +2,7 @@ import type { LibraryClient, Result } from "@leaf/protocol";
 import { type CSSProperties, useEffect, useState } from "react";
 import { useStore } from "zustand";
 import type { Studio } from "../shell/workspace.ts";
+import { Accounts } from "./Accounts.tsx";
 import { Segments, Slider, usePrefs } from "./Controls.tsx";
 import { ModelSelect } from "./Model.tsx";
 import { widths } from "./preferences.ts";
@@ -89,6 +90,13 @@ export function AgentOptions({ source }: { source: Source }) {
 	const { size, radius, density, messages, instructions } = useStore(state);
 	return (
 		<>
+			<Accounts
+				address={
+					"studio" in source
+						? source.studio.ws.rpc.address
+						: source.library.home
+				}
+			/>
 			<Sample />
 			<div className="setting-grid agent-settings">
 				<div className="setting">

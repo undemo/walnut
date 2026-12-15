@@ -3,11 +3,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
 	createModels,
 	fauxAssistantMessage,
-	fauxProvider,
 	fauxToolCall,
 } from "@earendil-works/pi-ai";
 import {
 	fakeTranslation,
+	fakeTranslator,
 	initial,
 } from "../../../packages/server/src/fakeTranslation.ts";
 import { serve } from "../../../packages/server/src/index.ts";
@@ -131,7 +131,7 @@ async function answer({ messages }) {
 	);
 }
 const models = createModels(),
-	fake = fauxProvider({ tokensPerSecond: 100000 });
+	fake = fakeTranslator();
 if (import.meta.main) models.setProvider(fake.provider);
 fake.setResponses(Array.from({ length: 150 }, () => answer));
 const server = await serve(

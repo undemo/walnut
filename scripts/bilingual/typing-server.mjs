@@ -1,13 +1,10 @@
 import { setTimeout as pause } from "node:timers/promises";
-import {
-	createModels,
-	fauxAssistantMessage,
-	fauxProvider,
-} from "@earendil-works/pi-ai";
+import { createModels, fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { fakeTranslator } from "../../packages/server/src/fakeTranslation.ts";
 import { serve } from "../../packages/server/src/index.ts";
 
 const models = createModels(),
-	fake = fauxProvider({ tokensPerSecond: 100000 });
+	fake = fakeTranslator();
 models.setProvider(fake.provider);
 fake.setResponses(
 	Array.from({ length: 400 }, () => async ({ messages }) => {

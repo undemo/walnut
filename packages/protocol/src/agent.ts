@@ -10,8 +10,26 @@ export const modelRef = z.object({
 	id: z.string().min(1),
 });
 export const instructions = z.string().trim().max(4096).optional();
+export const modelThinkingLevel = z.enum([
+	"off",
+	"minimal",
+	"low",
+	"medium",
+	"high",
+	"xhigh",
+	"max",
+]);
+export type ModelThinkingLevel = z.infer<typeof modelThinkingLevel>;
 export const modelList = z.object({
-	models: modelRef.extend({ name: z.string() }).array(),
+	models: modelRef
+		.extend({
+			name: z.string(),
+			account: z.string(),
+			thinking: modelThinkingLevel.array(),
+			contextWindow: z.number(),
+			image: z.boolean(),
+		})
+		.array(),
 });
 export const session = z.object({
 	id: sessionId,

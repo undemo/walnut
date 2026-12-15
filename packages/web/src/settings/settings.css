@@ -252,3 +252,23 @@ dialog::backdrop {
 .setting input[type="checkbox"]:checked::before {
 	transform: translateX(14px);
 }
+.setting.accounts {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 5px;
+}
+.accounts > div {
+	border-top: 1px solid var(--seam-bar);
+	padding-top: 5px;
+}
+.accounts .actions small {
+	margin: 0 6px 0 auto;
+}
+.accounts button {
+	color: var(--accent);
+	background: var(--bg-card);
+}
+.accounts .device-code {
+	font: bold 1.45em var(--font-mono);
+	letter-spacing: 0.08em;
+}

@@ -1,6 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { cp, readFile, writeFile } from "node:fs/promises";
 
+import { fauxProvider } from "@earendil-works/pi-ai";
+import { translator } from "@leaf/agent";
+
+export function fakeTranslator() {
+	return fauxProvider({
+		provider: translator.provider,
+		models: [translator],
+		tokensPerSecond: 100000,
+	});
+}
+
 export async function preparePaper(root: string) {
 	await cp("fixtures/en-ieee", root, { recursive: true });
 	execFileSync("git", ["init", "-q", root]);

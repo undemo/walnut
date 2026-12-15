@@ -167,7 +167,7 @@ export class BilingualService {
 		}
 	}
 	private async models() {
-		this.available = (await this.options.agent.models()).models.length > 0;
+		this.available = await this.options.agent.translatorAvailable();
 		return this.available;
 	}
 	private model: Model = (system, user, signal) => {
@@ -241,8 +241,8 @@ export class BilingualService {
 		await this.file(path);
 		if (!this.options.ws.blocks.has(path))
 			throw new LeafError("file_unavailable", "源文件不可用");
-		if (!this.table) await this.models();
-		else if (this.scope) this.scope = manuscript(this.options.ws);
+		await this.models();
+		if (this.scope) this.scope = manuscript(this.options.ws);
 		return this.snapshot(path);
 	}
 	async registered(path: FilePath) {

@@ -1,19 +1,16 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
-import {
-	createModels,
-	fauxAssistantMessage,
-	fauxProvider,
-} from "@earendil-works/pi-ai";
+import { createModels, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { filePath, LibraryClient, RpcClient } from "@leaf/protocol";
 import { expect, it, vi } from "vitest";
+import { fakeTranslator } from "./fakeTranslation.ts";
 import { serve } from "./index.ts";
 import { articleZip, createSession } from "./testPaper.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
 it("drains disconnected generation and translation under pressure and restores both after eviction", async () => {
 	const root = await mkdtemp("/tmp/evict-");
-	const fake = fauxProvider({ tokensPerSecond: 100000 }),
+	const fake = fakeTranslator(),
 		models = createModels();
 	models.setProvider(fake.provider);
 	const gate = Promise.withResolvers<void>();

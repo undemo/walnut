@@ -11,7 +11,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { environmentModels, listModels } from "@leaf/agent";
+import { listModels } from "@leaf/agent";
 import {
 	type LabelChange,
 	LeafError,
@@ -77,19 +77,18 @@ export class Library {
 		to: string,
 		commit: () => void,
 	) => Promise<void>;
-	private catalog: Promise<Catalog> | undefined;
+	private readonly catalog: Catalog;
 	async models() {
-		this.catalog ??= environmentModels();
-		return { models: await listModels(await this.catalog) };
+		return { models: await listModels(this.catalog) };
 	}
 	constructor(
 		root: string,
 		preview: (path: string) => PreviewService | undefined,
 		move: Library["move"],
-		models?: Catalog,
+		models: Catalog,
 	) {
 		this.move = move;
-		if (models) this.catalog = Promise.resolve(models);
+		this.catalog = models;
 		this.root = realpathSync(root);
 		mkdirSync(join(this.root, ".walnut"), { recursive: true });
 		this.discover();

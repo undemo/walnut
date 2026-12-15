@@ -1,16 +1,33 @@
 import {
 	type Api,
+	type CredentialStore,
 	createModels,
+	getSupportedThinkingLevels,
 	type Model,
 	type Models,
 } from "@earendil-works/pi-ai";
 import { LeafError, type Session } from "@leaf/protocol";
 
-const presets: Pick<Model<Api>, "provider" | "id" | "name" | "compat">[] = [
+export const accounts = [
+	{ provider: "openai-codex", type: "oauth", name: "ChatGPT 套餐" },
+	{ provider: "openai", type: "api_key", name: "OpenAI API" },
+	{ provider: "google", type: "api_key", name: "Gemini" },
+	{ provider: "openrouter", type: "api_key", name: "OpenRouter" },
+] as const;
+export const translator = {
+	provider: "openrouter",
+	id: "deepseek/deepseek-v4.1-flash-1017",
+};
+const presets: Pick<Model<Api>, "provider" | "id" | "compat">[] = [
+	...["openai-codex", "openai"].flatMap((provider) =>
+		["gpt-6.3-astra", "gpt-6.2-sol"].map((id) => ({ provider, id })),
+	),
+	...["gemini-4-neon", "gemini-4-hydrogen"].map((id) => ({
+		provider: "google",
+		id,
+	})),
 	{
-		provider: "openrouter",
-		id: "deepseek/deepseek-v4.1-flash-1017",
-		name: "DeepSeek V4.1 Flash · Pearl Research",
+		...translator,
 		compat: {
 			openRouterRouting: { only: ["pearl-research"], allow_fallbacks: false },
 		},
@@ -18,29 +35,38 @@ const presets: Pick<Model<Api>, "provider" | "id" | "name" | "compat">[] = [
 ];
 
 /** Register only preset models, keeping pi's built-in auth and streaming implementations. */
-export async function environmentModels() {
+export async function environmentModels(credentials: CredentialStore) {
 	const { builtinProviders } = await import(
 		"@earendil-works/pi-ai/providers/all"
 	);
 	const models = createModels({
+		credentials,
 		authContext: {
 			env: async (name) =>
 				/(_API_KEY|_TOKEN)$/.test(name) ? process.env[name] : undefined,
 			fileExists: async () => false,
 		},
 	});
-	for (const provider of builtinProviders()) {
+	const providers = builtinProviders();
+	for (const account of accounts) {
+		const provider = providers.find((p) => p.id === account.provider);
+		if (!provider) throw new Error(`未知提供方 ${account.provider}`);
 		const selected = presets
 			.filter((p) => p.provider === provider.id)
-			.flatMap(({ id, name, compat }) => {
+			.map(({ id, compat }) => {
 				const base = provider.getModels().find((m) => m.id === id);
-				return base
-					? [{ ...base, name, compat: { ...base.compat, ...compat } }]
-					: [];
+				if (!base) throw new Error(`未知模型 ${provider.id}/${id}`);
+				return compat
+					? { ...base, compat: { ...base.compat, ...compat } }
+					: base;
 			});
-		if (!selected.length) continue;
 		const getModels = () => selected;
-		models.setProvider({ ...provider, getModels, getAllModels: getModels });
+		models.setProvider({
+			...provider,
+			name: account.name,
+			getModels,
+			getAllModels: getModels,
+		});
 	}
 	return models;
 }
@@ -52,8 +78,7 @@ export async function completeTranslation(
 	user: string,
 	signal: AbortSignal,
 ) {
-	const [model] = await models.getAvailable();
-	if (!model) throw new LeafError("model_unavailable", "未配置翻译模型凭据");
+	const model = await availableModel(models, translator);
 	const result = await models.completeSimple(
 		model,
 		{
@@ -72,11 +97,20 @@ export async function completeTranslation(
 }
 
 export async function listModels(models: Models) {
-	return (await models.getAvailable()).map(({ provider, id, name }) => ({
-		provider,
-		id,
-		name,
-	}));
+	return (await models.getAvailable()).map((model) => {
+		const { provider, id, name, contextWindow, input } = model;
+		const account = models.getProvider(provider);
+		if (!account) throw new Error(`未知提供方 ${provider}`);
+		return {
+			provider,
+			id,
+			name,
+			account: account.name,
+			thinking: getSupportedThinkingLevels(model),
+			contextWindow,
+			image: input.includes("image"),
+		};
+	});
 }
 
 export async function availableModel(

@@ -380,7 +380,7 @@ type Review =
 
 | → 请求 | 结果 | 领域错误 |
 |---|---|---|
-| `agent.listModels {}` | `{models: (ModelRef & {name:string})[]}`，仅列凭据可用的预设，无密钥为空 | 无 |
+| `agent.listModels {}` | `{models: (ModelRef & {name:string, account:string, thinking:ModelThinkingLevel[], contextWindow:number, image:boolean})[]}`，仅列凭据可用的预设，无密钥为空 | 无 |
 | `agent.listSessions {}` | `{sessions:Session[]}`，新建在前 | session_io |
 | `agent.createSession {model:ModelRef}` | `{session:Session}`，仅接受有凭据的预设，路由由服务端绑定 | model_unavailable、session_io |
 | `agent.getSession {sessionId:SessionId}` | `{session:Session,seq:number,runs:Run[]}`，含未结束轮次 | session_not_found、session_io |
@@ -687,7 +687,11 @@ R 保留 `doc.blocks`、`preview.setScale` 和客户端 `pageUrl`。R2 增量如
 | 请求或通知 | 返回或新增字段 |
 | --- | --- |
 | → `agent.createSession { model, instructions? }` | 可选全局提示词，最长 4096 个 UTF-16 码元。创建时写入会话头并固定为系统提示后缀，列表、通知和用户消息不携带该字段。 |
-| → `GET /projects/models` | 库首页设置使用，与 `agent.listModels` 返回相同的可用预设，不打开项目或调用生成。 |
+| → `GET /projects/models` | 与 `agent.listModels` 返回相同的可用预设及能力，不打开项目或调用生成。 |
+| → `GET /accounts` | 单稿与项目库共用，返回 `{accounts: {provider, name, type, state}[]}`。状态为 signed_in、env 或 none。 |
+| → `GET /accounts/{provider}/login` | SSE 推送登录步骤，断开连接取消登录。 |
+| → `POST /accounts/{provider}/answer` | 提交 `{text}` 回答当前提示。 |
+| → `DELETE /accounts/{provider}` | 退出该账号。 |
 | → `GET /projects` | 项目库模式可用，按最近修改倒序返回 `{ id, name, modified, bilingual, tags, template? }[]`。id 是服务端登记的 32 位十六进制串，modified 为文件修改时间的毫秒时间戳。 |
 | → `PUT /projects/labels` | `{ kind: "init", legacy? }` 仅在首次导入旧名称。保存用 `{ kind: "save", id?, name, color }`，删除用 `{ kind: "delete", id }`。均返回完整标签表。名称去首尾空白，限 1–24 个码元，不区分大小写查重。允许预设色和 `#RRGGBB`，颜色可重复。 |
 | → `PUT /projects/:id/tags` | 请求和返回均为不重复的库标签 ID 数组。初始 ID 为六个旧颜色值，新增 ID 为 UUID。 |
@@ -767,7 +771,7 @@ R 保留 `doc.blocks`、`preview.setScale` 和客户端 `pageUrl`。R2 增量如
 
 ## 待办（未排期）
 
-- 官方订阅登录。接入 pi OAuth，支持 Anthropic Claude Pro/Max、OpenAI ChatGPT 订阅、GitHub Copilot 和 OpenRouter OAuth。需要登录界面、项目外可挂载进 Docker 的持久化 CredentialStore，以及回调或手动粘贴授权码。Google AI Ultra 需自备经 Google 批准的 OAuth 客户端，不在 pi 默认内置提供方中。
+- 已支持 ChatGPT 套餐登录和 OpenAI、Gemini、OpenRouter API key。其他官方订阅登录待做，包括 Claude Pro/Max、GitHub Copilot 和 OpenRouter OAuth。Google AI Ultra 需自备经 Google 批准的 OAuth 客户端。
 - 模拟审稿人：按目标期刊标准生成批注，批注挂在块上，可逐条交给 agent。
 - 导出 Word（pandoc），中英文都支持。
 - latexdiff 修订稿：两个里程碑之间生成带修订标记的 PDF。

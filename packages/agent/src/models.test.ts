@@ -2,9 +2,20 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+	fauxAssistantMessage,
+	getSupportedThinkingLevels,
+	InMemoryCredentialStore,
+	ModelsError,
+} from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { AgentSession, environmentModels, listModels } from "./index.ts";
+import {
+	AgentSession,
+	completeTranslation,
+	environmentModels,
+	listModels,
+} from "./index.ts";
 
 const preset = {
 	provider: "openrouter",
@@ -28,17 +39,83 @@ afterEach(async () => {
 
 test("only credentialed presets are offered", async () => {
 	vi.stubEnv("OPENAI_API_KEY", randomUUID());
-	expect(await listModels(await environmentModels())).toEqual([
-		{ ...preset, name: "DeepSeek V4.1 Flash · Pearl Research" },
+	vi.stubEnv("GEMINI_API_KEY", randomUUID());
+	const store = new InMemoryCredentialStore();
+	await store.modify("openai-codex", async () => ({
+		type: "oauth",
+		access: "x",
+		refresh: "y",
+		expires: 0,
+	}));
+	const catalog = await environmentModels(store);
+	const available = await listModels(catalog);
+	expect(available.map((m) => m.account)).toEqual([
+		"ChatGPT 套餐",
+		"ChatGPT 套餐",
+		"OpenAI API",
+		"OpenAI API",
+		"Gemini",
+		"Gemini",
+		"OpenRouter",
 	]);
+	for (const item of available) {
+		const model = catalog.getModel(item.provider, item.id);
+		if (!model) throw Error("missing preset");
+		expect(item).toMatchObject({
+			name: model.name,
+			thinking: getSupportedThinkingLevels(model),
+			image: model.input.includes("image"),
+			contextWindow: model.contextWindow,
+		});
+	}
+	vi.stubEnv("OPENAI_API_KEY", undefined);
+	vi.stubEnv("GEMINI_API_KEY", undefined);
 	vi.stubEnv("OPENROUTER_API_KEY", undefined);
-	const models = await environmentModels();
+	const models = await environmentModels(new InMemoryCredentialStore());
 	expect(await listModels(models)).toEqual([]);
 	await expect(
 		AgentSession.create(root, preset, { models, publish: () => {} }),
 	).rejects.toMatchObject({ code: "model_unavailable" });
 });
 
+test("translation uses only DeepSeek even with earlier available presets", async () => {
+	vi.stubEnv("OPENAI_API_KEY", randomUUID());
+	const models = await environmentModels(new InMemoryCredentialStore());
+	const complete = vi
+		.spyOn(models, "completeSimple")
+		.mockResolvedValue(fauxAssistantMessage("译文"));
+	await completeTranslation(
+		models,
+		"翻译",
+		"text",
+		new AbortController().signal,
+	);
+	expect(complete.mock.calls[0]?.[0]).toMatchObject(preset);
+	vi.stubEnv("OPENROUTER_API_KEY", undefined);
+	await expect(
+		completeTranslation(models, "翻译", "text", new AbortController().signal),
+	).rejects.toMatchObject({ code: "model_unavailable" });
+});
+test.each([
+	"oauth",
+	"auth",
+] as const)("reports %s failures before starting a run", async (code) => {
+	const models = await environmentModels(new InMemoryCredentialStore());
+	const session = await AgentSession.create(root, preset, {
+		models,
+		publish: vi.fn(),
+	});
+	const auth = vi
+		.spyOn(models, "getAuth")
+		.mockRejectedValueOnce(new ModelsError(code, "expired"));
+	await expect(session.prompt("你好", [], port)).rejects.toMatchObject({
+		code: "model_unavailable",
+		message: "账号登录已失效，请在 设置 → Agent 重新登录",
+	});
+	const original = new Error("network");
+	auth.mockRejectedValueOnce(original);
+	await expect(session.prompt("你好", [], port)).rejects.toBe(original);
+});
 test("a removed OpenRouter model is read-only even with valid credentials", async () => {
 	const catalog = builtinModels({
 		authContext: {
@@ -54,7 +131,10 @@ test("a removed OpenRouter model is read-only even with valid credentials", asyn
 		models: catalog,
 		publish,
 	});
-	const runtime = { models: await environmentModels(), publish };
+	const runtime = {
+		models: await environmentModels(new InMemoryCredentialStore()),
+		publish,
+	};
 	await expect(AgentSession.create(root, model, runtime)).rejects.toMatchObject(
 		{ code: "model_unavailable" },
 	);
@@ -66,7 +146,7 @@ test("a removed OpenRouter model is read-only even with valid credentials", asyn
 });
 
 test("pi sends only Pearl Research with reasoning off", async () => {
-	const models = await environmentModels();
+	const models = await environmentModels(new InMemoryCredentialStore());
 	const stream = models.streamSimple.bind(models);
 	let payload: unknown;
 	const fetch = vi.fn();

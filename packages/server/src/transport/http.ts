@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Logger } from "pino";
+import type { AccountsService } from "../services/accounts.ts";
 import type { AssetService } from "../services/assets.ts";
 import type { Library } from "../services/library.ts";
 import type { PreviewService } from "../services/preview.ts";
 import type { Workspace } from "../workspace/workspace.ts";
+import { accountRequest } from "./accounts.ts";
 import { assetRequest } from "./assets.ts";
 import { libraryRequest } from "./library.ts";
 import { reply } from "./reply.ts";
@@ -64,6 +66,7 @@ export function httpHandler(
 		  }
 		| undefined
 	>,
+	accounts: AccountsService,
 	library?: Library,
 ) {
 	return async (req: IncomingMessage, res: ServerResponse) => {
@@ -80,6 +83,8 @@ export function httpHandler(
 			if (!authorized) return reply(res, 403, "需要启动令牌");
 			if (req.method === "GET" && (await serveStatic(url, res, asset, cookie)))
 				return;
+			if (url.pathname === "/accounts" || url.pathname.startsWith("/accounts/"))
+				return await accountRequest(req, res, url, accounts);
 			if (
 				library &&
 				(url.pathname === "/projects" || url.pathname.startsWith("/projects/"))

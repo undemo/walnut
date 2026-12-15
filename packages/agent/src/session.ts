@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Agent } from "@earendil-works/pi-agent-core";
-import type { Message, Models } from "@earendil-works/pi-ai";
+import { type Message, type Models, ModelsError } from "@earendil-works/pi-ai";
 import {
 	type AgentEvent,
 	appendEvent,
@@ -130,6 +130,17 @@ export class AgentSession {
 			const { models } = this.runtime;
 			const { id } = this.session;
 			const model = await availableModel(models, this.session.model);
+			await models.getAuth(model).catch((error: unknown) => {
+				if (
+					error instanceof ModelsError &&
+					(error.code === "oauth" || error.code === "auth")
+				)
+					throw new LeafError(
+						"model_unavailable",
+						"账号登录已失效，请在 设置 → Agent 重新登录",
+					);
+				throw error;
+			});
 			const agent = new Agent({
 				initialState: {
 					model,

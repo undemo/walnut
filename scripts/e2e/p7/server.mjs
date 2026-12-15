@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import {
 	createModels,
-	fauxProvider,
 	fauxToolCall,
 	fauxAssistantMessage as reply,
 } from "@earendil-works/pi-ai";
-import { fakeTranslation } from "../../../packages/server/src/fakeTranslation.ts";
+import {
+	fakeTranslation,
+	fakeTranslator,
+} from "../../../packages/server/src/fakeTranslation.ts";
 import { serve } from "../../../packages/server/src/index.ts";
 
 const call = (name, args) =>
@@ -73,7 +75,7 @@ function answer({ messages }) {
 	}
 }
 const models = createModels(),
-	fake = fauxProvider({ tokensPerSecond: 100000 });
+	fake = fakeTranslator();
 models.setProvider(fake.provider);
 fake.setResponses(Array.from({ length: 180 }, () => answer));
 const server = await serve(

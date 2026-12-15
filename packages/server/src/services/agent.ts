@@ -1,8 +1,9 @@
 import {
 	AgentSession,
 	completeTranslation,
-	environmentModels,
+	type environmentModels,
 	listModels,
+	translator,
 } from "@leaf/agent";
 import { modelReason } from "@leaf/bilingual";
 import {
@@ -23,14 +24,14 @@ import type { PreviewService } from "./preview.ts";
 export type Catalog = Awaited<ReturnType<typeof environmentModels>>;
 type Broadcast = <K extends Notice>(method: K, params: Payload<K>) => void;
 
-/** One agent registry per project. Load the provider catalog on first use. */
+/** One agent registry per project. */
 export class AgentService {
 	private readonly sessions = new Map<Session["id"], AgentSession>();
 	readonly patches: PatchService;
 	private readonly ws: Workspace;
 	private readonly preview: PreviewService;
 	private readonly broadcast: Broadcast;
-	private readonly supplied: Catalog | undefined;
+	private readonly catalog: Catalog;
 	private runtime:
 		| Promise<Parameters<typeof AgentSession.create>[2]>
 		| undefined;
@@ -39,12 +40,12 @@ export class AgentService {
 		preview: PreviewService,
 		history: HistoryService,
 		broadcast: Broadcast,
-		models?: Catalog,
+		models: Catalog,
 	) {
 		this.ws = ws;
 		this.preview = preview;
 		this.broadcast = broadcast;
-		this.supplied = models;
+		this.catalog = models;
 		this.patches = new PatchService(ws, this.sessions, history, (item) =>
 			broadcast("patch.changed", { item }),
 		);
@@ -57,8 +58,7 @@ export class AgentService {
 		}
 	};
 	private async load() {
-		const models = this.supplied ?? (await environmentModels());
-		const runtime = { models, publish: this.publish };
+		const runtime = { models: this.catalog, publish: this.publish };
 		for (const item of await AgentSession.load(this.ws.root, runtime))
 			this.sessions.set(item.session.id, item);
 		return runtime;
@@ -80,7 +80,7 @@ export class AgentService {
 	) {
 		const start = performance.now();
 		const { text, usage } = await completeTranslation(
-			(await this.ready()).models,
+			this.catalog,
 			system,
 			user,
 			signal,
@@ -103,8 +103,13 @@ export class AgentService {
 		);
 		return text;
 	}
+	async translatorAvailable() {
+		return (await this.catalog.getAvailable(translator.provider)).some(
+			(m) => m.id === translator.id,
+		);
+	}
 	async models() {
-		return { models: await listModels((await this.ready()).models) };
+		return { models: await listModels(this.catalog) };
 	}
 	list() {
 		const sessions = [...this.sessions.values()]
