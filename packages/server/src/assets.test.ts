@@ -184,6 +184,10 @@ test("retain paired IDs, lock and translation across move, delete and rollback",
 		from = filePath.parse("old.tex"),
 		path = filePath.parse("sections/new.tex");
 	await mkdir(join(root, "sections"));
+	await writeFile(
+		join(root, "main.tex"),
+		"\\documentclass{article}\n\\begin{document}\n\\input{old}\n\\end{document}\n",
+	);
 	await writeFile(join(root, from), "A short pulse.\n");
 	const s = await start(root),
 		{ rpc } = s;
