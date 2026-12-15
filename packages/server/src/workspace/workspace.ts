@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ProjectWatcher } from "@leaf/native";
 import {
@@ -32,6 +32,9 @@ import {
 	saveFailure,
 	sourcePath,
 } from "./files.ts";
+import { projectRoot, windows } from "./paths.ts";
+
+const saveDelays = [120, 30, 100, 300];
 
 type Metadata = {
 	metadata: ".leaf/align.json" | ".leaf/glossary.toml";
@@ -91,17 +94,30 @@ export class Workspace extends EventEmitter<{
 			? { ...loc, version, status: "resolved" as const }
 			: { status: "lost" as const };
 	}
-	constructor(root: string, watcher = new ProjectWatcher(root)) {
+	constructor(root: string, watcher?: { changed(): boolean }) {
 		super();
-		this.root = realpathSync(root);
+		this.root = projectRoot(root);
 		this.on("change", () => this.revision++);
 		this.on("files", () => this.revision++);
 		this.snapshot = inventory(this.root, this.dirs).files;
 		sourcePath(this.root, this.mainFile);
+		try {
+			watcher ??= new ProjectWatcher(this.root);
+		} catch (error) {
+			if (!windows) throw error;
+			queueMicrotask(() => this.emit("fault", error));
+		}
 		let last = Date.now();
 		this.interval = setInterval(() => {
+			let notified = false;
 			try {
-				const notified = watcher.changed();
+				notified = watcher?.changed() ?? false;
+			} catch (error) {
+				this.emit("fault", error);
+				if (!windows) return;
+				watcher = undefined;
+			}
+			try {
 				if (notified || Date.now() - last >= 1000) {
 					last = Date.now();
 					this.scan(notified ? "notify" : "poll");
@@ -197,8 +213,7 @@ export class Workspace extends EventEmitter<{
 			if (!path.success || !w.bytes) continue;
 			const doc = this.docs.get(path.data);
 			if (!doc) continue;
-			clearTimeout(this.timers.get(path.data));
-			this.timers.delete(path.data);
+			this.cancelSave(path.data);
 			const event = publishedChanges(doc, path.data, w.bytes, paired);
 			if (event) pending.push(event);
 		}
@@ -211,18 +226,24 @@ export class Workspace extends EventEmitter<{
 		this.scan("history", moved);
 		this.blockIndex?.restore(writes);
 	}
-	private schedule(path: FilePath) {
+	private schedule(path: FilePath, attempt = 0) {
 		clearTimeout(this.timers.get(path));
-		this.timers.set(
-			path,
-			setTimeout(() => {
-				try {
-					this.save(path);
-				} catch (error) {
-					this.emit("fault", error);
-				}
-			}, 120),
-		);
+		const timer = setTimeout(() => {
+			this.timers.delete(path);
+			try {
+				this.persist(path);
+			} catch (error) {
+				const code = (error as NodeJS.ErrnoException).code;
+				if (
+					windows &&
+					attempt + 1 < saveDelays.length &&
+					(code === "EBUSY" || code === "EPERM" || code === "EACCES")
+				)
+					this.schedule(path, attempt + 1);
+				else this.emit("fault", saveFailure(error));
+			}
+		}, saveDelays[attempt]);
+		this.timers.set(path, timer);
 	}
 	private reconcile(path: FilePath, doc: Document, disk: string) {
 		const change = externalUpdate(doc, disk);
@@ -231,26 +252,50 @@ export class Workspace extends EventEmitter<{
 	}
 	/** Persist one open document immediately, reconciling external edits first. */
 	save(path: FilePath) {
+		try {
+			this.persist(path);
+		} catch (error) {
+			throw saveFailure(error);
+		}
+		return {};
+	}
+	private cancelSave(path: FilePath) {
 		clearTimeout(this.timers.get(path));
 		this.timers.delete(path);
+	}
+	private persist(path: FilePath) {
+		if (!windows) this.cancelSave(path);
 		const doc = this.docs.get(path);
 		if (!doc) throw new LeafError("file_unavailable", "该文件尚未打开或已移除");
 		const full = sourcePath(this.root, path);
-		try {
-			this.reconcile(path, doc, readFileSync(full, "utf8"));
-			const text = doc.text.toString();
-			if (doc.disk !== text) {
-				writeAtomic.sync(full, text.replaceAll("\n", doc.newline));
-				doc.disk = text;
-			}
-		} catch (error) {
-			saveFailure(error);
+		this.reconcile(path, doc, readFileSync(full, "utf8"));
+		const text = doc.text.toString();
+		if (doc.disk !== text) {
+			writeAtomic.sync(full, text.replaceAll("\n", doc.newline));
+			doc.disk = text;
 		}
+		if (windows) this.cancelSave(path);
 		this.emit("saved", path);
-		return {};
 	}
 	flush() {
-		for (const path of [...this.timers.keys()]) this.save(path);
+		if (!windows) {
+			for (const path of [...this.timers.keys()]) this.save(path);
+			return;
+		}
+		const failures: string[] = [];
+		for (const path of this.docs.keys()) {
+			if (!this.timers.has(path) && this.onDisk(path)) continue;
+			try {
+				this.save(path);
+			} catch (error) {
+				failures.push(`${path} — ${(error as Error).message}`);
+			}
+		}
+		if (failures.length)
+			throw new LeafError(
+				"file_unavailable",
+				`${this.root} 保存失败\n${failures.join("\n")}`,
+			);
 	}
 	scan(
 		source: "notify" | "poll" | "history",
@@ -258,6 +303,10 @@ export class Workspace extends EventEmitter<{
 	) {
 		const dirs = new Set<FilePath>();
 		const next = inventory(this.root, dirs).files;
+		if (windows) {
+			for (const [path, stamp] of this.snapshot)
+				if (!next.has(path) && !this.onDisk(path)) next.set(path, stamp);
+		}
 		const changed =
 			this.dirs.size !== dirs.size || [...this.dirs].some((p) => !dirs.has(p));
 		this.dirs = dirs;
@@ -268,8 +317,7 @@ export class Workspace extends EventEmitter<{
 		);
 		this.snapshot = next;
 		for (const path of removed) {
-			clearTimeout(this.timers.get(path));
-			this.timers.delete(path);
+			this.cancelSave(path);
 			this.docs.delete(path);
 		}
 		const external = modified.filter((path) => {

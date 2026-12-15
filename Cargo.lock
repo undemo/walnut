@@ -1478,6 +1478,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror",
+ "windows-sys",
  "xxhash-rust",
 ]
 
@@ -1492,6 +1493,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "windows-sys",
 ]
 
 [[package]]

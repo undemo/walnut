@@ -8,7 +8,8 @@ import {
 	texPath,
 } from "@leaf/protocol";
 import { type Batch, expected, target, vacant } from "../workspace/batch.ts";
-import { editable } from "../workspace/files.ts";
+import { directoryVersion, editable } from "../workspace/files.ts";
+import { pathKey } from "../workspace/paths.ts";
 import type { Workspace } from "../workspace/workspace.ts";
 import type { BilingualService } from "./bilingual/service.ts";
 import { align, remap, shadow, write } from "./bilingual/storage.ts";
@@ -56,7 +57,10 @@ function collect(ws: Workspace, batch: Batch, path: FilePath, to?: FilePath) {
 			throw new LeafError("path_outside_project", "目录含隐藏文件或保留路径");
 		collect(ws, batch, p.data, to && filePath.parse(`${to}/${name}`));
 	}
-	batch.folders.remove.set(path, lstatSync(full, { bigint: true }).ctimeNs);
+	batch.folders.remove.set(
+		path,
+		directoryVersion(lstatSync(full, { bigint: true })),
+	);
 }
 
 async function paired(
@@ -122,10 +126,11 @@ export class FileService {
 	}
 	async change(path: FilePath, to?: FilePath) {
 		const ws = this.ws;
-		if (path === ws.mainFile)
+		const key = pathKey(path);
+		if (key === ws.mainFile)
 			throw new LeafError("main_protected", "主文件不能移动、改名或删除");
 		if (to) {
-			if (to === path || to.startsWith(`${path}/`))
+			if (pathKey(to) === key || pathKey(to).startsWith(`${key}/`))
 				throw new LeafError("invalid_move", "不能移动到自身或子目录");
 			destination(ws.root, to);
 		}

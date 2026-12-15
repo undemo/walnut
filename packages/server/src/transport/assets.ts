@@ -8,6 +8,7 @@ import { ZodError, z } from "zod";
 import type { AssetService } from "../services/assets.ts";
 import { checkSize, preview, readImage } from "../services/images.ts";
 import { sourcePath } from "../workspace/files.ts";
+import { checkNames } from "../workspace/paths.ts";
 import type { Workspace } from "../workspace/workspace.ts";
 import { json } from "./reply.ts";
 
@@ -80,6 +81,7 @@ export async function assetRequest(
 				name: url.searchParams.get("name"),
 				dir: url.searchParams.get("dir"),
 			});
+			checkNames(dir ? `${dir}/${name}` : name);
 			json(res, 201, await assets.upload(name, dir, await uploadBody(req)));
 		} else await projectFile(ws, url, res);
 	} catch (error) {

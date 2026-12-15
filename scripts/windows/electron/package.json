@@ -1,0 +1,28 @@
+{
+	"name": "walnut",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"main": "main.js",
+	"build": {
+		"appId": "app.walnut.desktop",
+		"productName": "walnut",
+		"artifactName": "walnut.exe",
+		"electronVersion": "45.7.0",
+		"asar": false,
+		"npmRebuild": false,
+		"files": [
+			"main.js",
+			"app/main.js",
+			"native/leaf.node",
+			"web/**/*",
+			"tex/**/*",
+			"texlive/**/*",
+			"live/**/*",
+			"tools/**/*"
+		],
+		"win": {
+			"target": [{ "target": "portable", "arch": ["x64"] }]
+		}
+	}
+}

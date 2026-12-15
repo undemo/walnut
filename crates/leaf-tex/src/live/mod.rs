@@ -222,6 +222,9 @@ impl Live {
     ) -> Result<PreviewFrame, TexError> {
         loop {
             if cancel.check().is_err() {
+                #[cfg(windows)]
+                self.process.take();
+                #[cfg(unix)]
                 if let Some(child) = &mut self.process {
                     child.suspend();
                 }

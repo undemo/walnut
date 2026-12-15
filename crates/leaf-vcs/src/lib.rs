@@ -1,7 +1,11 @@
 //! Local history for a single project.
-#![forbid(unsafe_code)]
+#![cfg_attr(unix, forbid(unsafe_code))]
+#![cfg_attr(windows, deny(unsafe_code))]
 mod commit;
 mod diff;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod ffi;
 mod restore;
 pub use gix::ObjectId as Id;
 pub use restore::{Plan, Scope, Write};

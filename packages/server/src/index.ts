@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { lstatSync } from "node:fs";
+import { lstatSync, readdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -35,6 +35,7 @@ import { PreviewService } from "./services/preview.ts";
 import { SyncService } from "./services/sync.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
+import { pathKey, projectRoot, windows } from "./workspace/paths.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
 /** Launch an editor for a paper root or a library of independent paper directories. */
@@ -47,11 +48,19 @@ export async function serve(
 	models?: Catalog,
 	eviction?: Eviction,
 ) {
+	if (windows) root = projectRoot(root);
 	const log = pino();
 
 	const entries = new ProjectPool<ReturnType<typeof openProject>>(eviction);
 	const counters = new Map<string, { requests: number }>();
 	const main = lstatSync(join(root, "main.tex"), { throwIfNoEntry: false });
+	if (
+		windows &&
+		main &&
+		!main.isDirectory() &&
+		!readdirSync(root).includes("main.tex")
+	)
+		throw new LeafError("file_unavailable", "请将项目主文件改名为 main.tex");
 	const single = main && !main.isDirectory();
 	const credentials = fileCredentials(
 		single
@@ -78,9 +87,9 @@ export async function serve(
 							"项目正在使用，请关闭编辑页并等后台任务完成后重试",
 						);
 					move();
-					const counter = counters.get(from);
-					if (counter) counters.set(to, counter);
-					counters.delete(from);
+					const counter = counters.get(pathKey(from));
+					if (counter) counters.set(pathKey(to), counter);
+					counters.delete(pathKey(from));
 				},
 				catalog,
 			);
@@ -95,8 +104,8 @@ export async function serve(
 		const path = library.path(id.data);
 		return entries.acquire(path, () => {
 			library.path(id.data);
-			const counter = counters.get(path) ?? { requests: 0 };
-			counters.set(path, counter);
+			const counter = counters.get(pathKey(path)) ?? { requests: 0 };
+			counters.set(pathKey(path), counter);
 			return openProject(
 				path,
 				log.child({ project: id.data }),
@@ -113,10 +122,20 @@ export async function serve(
 		token: fixed ?? randomBytes(32).toString("hex"),
 		origin: "",
 	};
-	const server = createServer(
-		httpHandler(access, log, project, accounts, library),
-	);
-	attachRpc(server, access, project, log);
+	const requests = new Set<Promise<unknown>>();
+	function track<T>(task: Promise<T>) {
+		if (!windows) return task;
+		requests.add(task);
+		return task.finally(() => requests.delete(task));
+	}
+	let stopped: Promise<void> | undefined;
+	let closing: Promise<void> | undefined;
+	const handle = httpHandler(access, log, project, accounts, library);
+	const server = createServer((req, res) => {
+		if (stopped) return res.writeHead(503).end();
+		return track(handle(req, res));
+	});
+	attachRpc(server, access, project, log, track, () => !!stopped);
 	server.listen(port, host);
 	await once(server, "listening");
 	const address = server.address();
@@ -126,11 +145,25 @@ export async function serve(
 	access.origin = process.env.LEAF_ORIGIN ?? `http://127.0.0.1:${address.port}`;
 	const url = new URL(`/?token=${access.token}`, access.origin);
 	if (library) url.searchParams.set("library", "1");
-	return {
-		url,
-		close: async () => {
+	async function close() {
+		if (!windows) {
 			server.close();
 			await Promise.all([library?.covers.close(), entries.close()]);
+			return;
+		}
+		stopped ??= new Promise<void>((resolve) => server.close(() => resolve()));
+		await Promise.allSettled(requests);
+		await Promise.all([library?.covers.close(), entries.close(), stopped]);
+	}
+	return {
+		url,
+		close: () => {
+			if (!closing)
+				closing = close().catch((error) => {
+					closing = undefined;
+					throw error;
+				});
+			return closing;
 		},
 	};
 }
@@ -307,13 +340,16 @@ function attachRpc(
 	access: Access,
 	project: (url: URL) => Promise<ReturnType<typeof openProject> | undefined>,
 	log: Logger,
+	track: <T>(task: Promise<T>) => Promise<T>,
+	stopping: () => boolean,
 ) {
 	server.on("upgrade", async (req, socket, head) => {
+		if (stopping()) return socket.destroy();
 		const url = URL.parse(req.url ?? "/", access.origin);
 		let current: ReturnType<typeof openProject> | undefined;
 		try {
 			if (url?.pathname === "/rpc" && allowed(req, url, access))
-				current = await project(url);
+				current = await track(project(url));
 		} catch (err) {
 			log.warn({ err }, "Project unavailable");
 		}
@@ -321,7 +357,7 @@ function attachRpc(
 			socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
 			return;
 		}
-		if (socket.destroyed) return;
+		if (socket.destroyed || stopping()) return socket.destroy();
 		const instance = current;
 		const { ws, connect } = instance;
 		ws.handleUpgrade(req, socket, head, (client) => {
@@ -331,8 +367,9 @@ function attachRpc(
 			});
 			client.on("error", (err) => log.warn({ err }, "WebSocket"));
 			client.on("message", async (message) => {
-				const reply = await dispatch(message.toString()).finally(
-					instance.hold(),
+				if (stopping()) return;
+				const reply = await track(
+					dispatch(message.toString()).finally(instance.hold()),
 				);
 				if (client.readyState === WebSocket.OPEN)
 					client.send(JSON.stringify(reply));

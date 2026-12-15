@@ -112,6 +112,7 @@ fn failed_batch_leaves_revision_and_sources_available_for_retry() -> Result<(), 
     Ok(())
 }
 
+#[cfg(unix)]
 #[test]
 fn stopping_after_promotion_reaps_the_retired_group() -> Result<(), TexError> {
     let _guard = exclusive();

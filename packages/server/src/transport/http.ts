@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { join, resolve } from "node:path";
 import type { Logger } from "pino";
 import type { AccountsService } from "../services/accounts.ts";
 import type { AssetService } from "../services/assets.ts";
@@ -10,6 +11,11 @@ import { accountRequest } from "./accounts.ts";
 import { assetRequest } from "./assets.ts";
 import { libraryRequest } from "./library.ts";
 import { reply } from "./reply.ts";
+
+const webDir =
+	process.platform === "win32"
+		? (process.env.LEAF_WEB_DIR ?? resolve("out/win/stage/web"))
+		: "/build/leaf-web";
 export interface Access {
 	token: string;
 	origin: string;
@@ -141,7 +147,7 @@ async function serveStatic(
 		reply(
 			res,
 			200,
-			await readFile("/build/leaf-web/index.html"),
+			await readFile(join(webDir, "index.html")),
 			"text/html; charset=utf-8",
 		);
 		return true;
@@ -152,7 +158,7 @@ async function serveStatic(
 		reply(
 			res,
 			200,
-			await readFile(`/build/leaf-web${url.pathname}`),
+			await readFile(join(webDir, url.pathname)),
 			assetType(asset[1]),
 		);
 		return true;

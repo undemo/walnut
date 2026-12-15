@@ -46,6 +46,7 @@ impl Catalog {
         drop(writer);
         file.as_file().sync_all()?;
         file.persist(dir.join("blocks.json")).map_err(|e| e.error)?;
+        #[cfg(unix)]
         fs::File::open(dir)?.sync_all()?;
         Ok(())
     }

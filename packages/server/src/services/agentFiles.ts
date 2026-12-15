@@ -1,4 +1,4 @@
-import { dirname } from "node:path";
+import { posix } from "node:path";
 import {
 	type FilePath,
 	LeafError,
@@ -23,7 +23,7 @@ export class AgentFiles implements ProjectFiles {
 		if (path && !entries.some((e) => e.path === path && e.directory))
 			unavailable();
 		return entries
-			.filter((e) => dirname(e.path) === (path || "."))
+			.filter((e) => posix.dirname(e.path) === (path || "."))
 			.map((e) => ({
 				path: e.path,
 				kind: e.directory ? ("directory" as const) : ("file" as const),

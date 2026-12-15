@@ -97,7 +97,11 @@ impl History {
             return Err(Error::Conflict);
         }
         let file = fs::File::open(full)?;
-        if crate::scan::Stamp::from(&file.metadata()?) != *stamp {
+        #[cfg(unix)]
+        let observed = Stamp::from(&file.metadata()?);
+        #[cfg(windows)]
+        let observed = Stamp::from_file(&file)?;
+        if observed != *stamp {
             return Err(Error::Conflict);
         }
         let mut bytes = Vec::new();

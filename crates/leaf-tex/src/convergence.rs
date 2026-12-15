@@ -4,12 +4,15 @@ use crate::{
     engine::{FullBuild, PreviewFrame},
 };
 use leaf_core::Diagnostic;
-use std::{fs, os::unix::fs::FileExt, path::Path};
+use std::{fs, path::Path};
 
 pub type Auxiliary = Vec<(String, Vec<u8>)>;
 
 pub struct Convergence {
+    #[cfg(unix)]
     pdf: Option<fs::File>,
+    #[cfg(windows)]
+    pdf: Option<Vec<u8>>,
     pub frame: PreviewFrame,
     pub auxiliary: Auxiliary,
     pub passes: usize,
@@ -21,12 +24,23 @@ impl Convergence {
     /// Read the original PDF independently of the lifetime of the build directory.
     /// # Errors
     /// Returns an error for failed builds or an unreadable file.
+    #[cfg(unix)]
     pub fn read_pdf(&self) -> Result<Vec<u8>, TexError> {
+        use std::os::unix::fs::FileExt;
+
         let pdf = self.pdf.as_ref().ok_or(TexError::PageUnavailable)?;
         let len = usize::try_from(pdf.metadata()?.len()).map_err(|_| TexError::PageUnavailable)?;
         let mut bytes = vec![0; len];
         pdf.read_exact_at(&mut bytes, 0)?;
         Ok(bytes)
+    }
+
+    /// Return the captured PDF after the temporary files have been removed.
+    /// # Errors
+    /// A failed compilation has no PDF.
+    #[cfg(windows)]
+    pub fn read_pdf(&self) -> Result<Vec<u8>, TexError> {
+        self.pdf.clone().ok_or(TexError::PageUnavailable)
     }
 }
 
@@ -103,7 +117,11 @@ impl FullBuild {
         let (log, success) = match self.compile_pdf(fallback, cancel) {
             Ok((build, log)) => {
                 collect(build.path(), build.path(), &mut aux)?;
-                pdf = Some(fs::File::open(build.path().join("main.pdf"))?);
+                #[cfg(unix)]
+                let document = fs::File::open(build.path().join("main.pdf"))?;
+                #[cfg(windows)]
+                let document = fs::read(build.path().join("main.pdf"))?;
+                pdf = Some(document);
                 if fallback {
                     self.inspect_pdf(build.path(), cancel)?;
                     location = Some(build);

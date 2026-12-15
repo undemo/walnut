@@ -1,3 +1,5 @@
+set windows-shell := ["cmd.exe", "/d", "/c"]
+
 setup:
     sh spikes/live/build
     sh crates/leaf-tex/texpresso/build
@@ -67,3 +69,7 @@ resources profile="normal" rounds="3": app
 
 e2e-latency profile="normal":
     sh scripts/latency/run.sh "{{profile}}"
+
+[windows]
+app-windows:
+    node scripts/build-windows.mjs

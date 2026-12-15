@@ -5,6 +5,7 @@ import { LeafError, type ProjectId } from "@leaf/protocol";
 import writeAtomic from "write-file-atomic";
 import { z } from "zod";
 import { inventory } from "../workspace/files.ts";
+import { windows } from "../workspace/paths.ts";
 import { thumbnail } from "./images.ts";
 import type { PreviewService } from "./preview.ts";
 
@@ -15,10 +16,9 @@ const cached = z.object({
 });
 function version(root: string) {
 	const { files } = inventory(root, new Set());
-	return hash(
-		"sha256",
-		JSON.stringify([...files].filter(([path]) => !path.startsWith("."))),
-	);
+	const visible = [...files].filter(([path]) => !path.startsWith("."));
+	if (windows) visible.sort();
+	return hash("sha256", JSON.stringify(visible));
 }
 function read(path: string, stamp: string) {
 	if (!existsSync(path)) return;

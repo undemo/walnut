@@ -5,6 +5,7 @@ import { pipeline } from "node:stream/promises";
 import { crc32 } from "node:zlib";
 import { filePath, LeafError } from "@leaf/protocol";
 import { type Entry, fromBufferPromise, type ZipFile } from "yauzl";
+import { checkNames, checkSpelling, windows } from "../workspace/paths.ts";
 import { checkSize } from "./images.ts";
 
 function invalid(message: string): never {
@@ -28,6 +29,7 @@ function inspect(entry: Entry, seen: Set<string>) {
 	)
 		return;
 	const key = path.normalize().toLowerCase();
+	checkNames(path);
 	if (
 		!filePath.safeParse(path).success ||
 		path.split("/").length > 32 ||
@@ -68,11 +70,13 @@ async function unpack(zip: ZipFile, dir: string, signal: AbortSignal) {
 	if (zip.entryCount > 2000) invalid("模板最多 2000 项");
 	const files: string[] = [],
 		seen = new Set<string>();
+	const names = new Map<string, string>();
 	let total = 0;
 	for await (const entry of zip.eachEntry()) {
 		signal.throwIfAborted();
 		const path = inspect(entry, seen);
 		if (!path) continue;
+		if (windows) checkSpelling(names, path);
 		checkSize(entry.uncompressedSize);
 		total += entry.uncompressedSize;
 		if (total > 200 * 1024 * 1024) invalid("模板解压总量超过 200 MiB");
@@ -102,6 +106,8 @@ async function promote(root: string, entry: string) {
 		await rmdir(folder);
 	}
 	const name = basename(entry);
+	if (windows && name !== "main.tex" && name.toLowerCase() === "main.tex")
+		invalid("请将项目主文件改名为 main.tex");
 	if (name !== "main.tex") {
 		if (
 			(await readdir(root)).some(
