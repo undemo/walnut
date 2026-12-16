@@ -127,6 +127,13 @@ test(
 		}),
 	15000,
 );
+test("accept paired edits when a formula moves ahead of a reference within the same group", () =>
+	exercise(async (s, zh) => {
+		const { errors } = await proposal(s, zh, [
+			{ after: "See \\ref{r} at $x$", zh: "在$x$下见\\ref{r}" },
+		]);
+		expect(errors).toEqual([]);
+	}));
 test.each(["en", "zh"])(
 	"concurrent %s edit blocks the entire paired proposal",
 	(side) =>

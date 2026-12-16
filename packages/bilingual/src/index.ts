@@ -16,7 +16,7 @@ export {
 	type Translation,
 	translate,
 } from "./prompt.ts";
-export { argumentProblem, protect, restore } from "./protect.ts";
+export { argumentProblem, protect, restore, sameStructure } from "./protect.ts";
 export { TranslationQueue } from "./queue.ts";
 export {
 	action,

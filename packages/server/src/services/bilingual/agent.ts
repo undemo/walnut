@@ -1,6 +1,13 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { digest, link, protect, type Segment, segments } from "@leaf/bilingual";
+import {
+	digest,
+	link,
+	protect,
+	type Segment,
+	sameStructure,
+	segments,
+} from "@leaf/bilingual";
 import { NativeBlocks } from "@leaf/native";
 import {
 	block,
@@ -54,10 +61,10 @@ async function validate(ws: Workspace, en: string, zh: string) {
 	if (!link(chinese, english))
 		invalid("中英文块类型不同，标题、公式或仅复制块须保持一致。");
 	for (const [i, b] of english.entries()) {
-		const a = protect(b.text).parts,
-			c = protect(chinese[i]?.text ?? "").parts;
-		if (JSON.stringify(a) !== JSON.stringify(c))
-			invalid(`第 ${i + 1} 段公式、引用或命令不同，请按原顺序保留相同结构。`);
+		if (!sameStructure(b.text, chinese[i]?.text ?? ""))
+			invalid(
+				`第 ${i + 1} 段公式、引用或命令不同，请保留相同标记和花括号结构。`,
+			);
 	}
 }
 

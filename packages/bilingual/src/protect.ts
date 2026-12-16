@@ -2,7 +2,7 @@ const marker = /⟦\d+⟧/gu;
 const syntax =
 	/\n(?:[ \t\r]*\n)+|⟦\d+⟧|\\(?:[A-Za-z@]+\*?|[\s\S])?|\$\$?|%[^\n]*|[{}&#_^~]/gu;
 const visible =
-	/^\\(?:(?:sub)*section|chapter|part|(?:sub)?paragraph|caption|item|emph|textbf|textit|underline|footnote)\*?$/;
+	/^\\(?:(?:sub)*section|chapter|part|(?:sub)?paragraph|caption|item|emph|textbf|textit|underline|footnote)\*?(?=$|[ \t[])/;
 const mathEnd = new Map([
 	["$", "$"],
 	["$$", "$$"],
@@ -74,47 +74,162 @@ export function protect(raw: string): Protected {
 	};
 }
 
-/** Compare visible text slots without interpreting translated words as TeX. */
-export function argumentProblem(source: Protected, output: string) {
+const inline =
+	/^(?:\$(?!\$)|\\\(|~|\\[%$&#_{}]|\\(?:[a-zA-Z]*cite[pt]?|[a-zA-Z]*ref)\*?[ \t]*[[{])/;
+
+/** A group resumes after its nested arguments. Paragraphs and other structural
+ * boundaries start a new scope even at the same nesting depth. */
+function scopes(parts: string[]) {
+	const parents: number[] = [];
+	let group = 0,
+		next = 0;
+	return parts.map((part, i) => {
+		if (inline.test(part)) return group;
+		if (part === "{") {
+			parents.push(group);
+			group = ++next;
+		} else if (part === "}") {
+			group = parents.pop() ?? ++next;
+		} else if (parts[i + 1] !== "{" || !visible.test(part)) {
+			group = ++next;
+		}
+		return undefined;
+	});
+}
+
+/** Expose brace and paragraph boundaries without exposing the masked TeX. */
+export function markerHints(parts: string[]) {
+	const movable: number[] = [];
+	const boundaries: Record<string, string> = {};
+	for (const [i, part] of parts.entries()) {
+		if (inline.test(part)) movable.push(i);
+		else if (part === "{" || part === "}" || part.startsWith("\n"))
+			boundaries[`⟦${i}⟧`] = part.startsWith("\n") ? "段落" : part;
+	}
+	return {
+		movable: movable.length ? movable : undefined,
+		boundaries: Object.keys(boundaries).length ? boundaries : undefined,
+	};
+}
+
+/** Match the same occurrence within its argument, even for repeated symbols. */
+export function mask(text: string | undefined, current: string[]) {
+	if (text === undefined) return;
+	const old = protect(text);
+	const from = scopes(old.parts),
+		to = scopes(current);
+	const used = new Set<number>();
+	let extra = current.length;
+	return old.text.replace(/⟦(\d+)⟧/gu, (_, id: string) => {
+		const index = Number(id);
+		const same = (part: string, i: number) =>
+			part === old.parts[index] && !used.has(i);
+		let match = current.findIndex(
+			(part, i) => same(part, i) && from[index] === to[i],
+		);
+		if (match === -1) match = current.findIndex(same);
+		if (match !== -1) used.add(match);
+		return `⟦${match === -1 ? extra++ : match}⟧`;
+	});
+}
+
+/** Compare visible text slots by brace ID, independent of inline marker order. */
+export function argumentProblem(
+	source: Protected,
+	output: string,
+	order = (output.match(marker) ?? []).map((m) => Number(m.slice(1, -1))),
+) {
 	const input = source.text.split(marker);
 	const result = output.split(marker);
-	if (input.length !== result.length) return;
-	const opens: number[] = [];
-	for (const [i, part] of source.parts.entries()) {
+	const opens: { id: number; at: number }[] = [];
+	for (const [at, i] of order.entries()) {
+		const part = source.parts[i];
 		if (part === "{") {
-			opens.push(i);
+			opens.push({ id: i, at });
 			if (
 				!input[i]?.trim() &&
-				result[i]?.trim() &&
-				source.parts[i - 1]?.startsWith("\\")
+				visible.test(source.parts[i - 1] ?? "") &&
+				(result[at]?.trim() || order[at - 1] !== i - 1)
 			)
 				return `不要把正文放在命令和参数之间，请移到 ⟦${i}⟧ 后的花括号内。`;
 		}
 		if (part !== "}") continue;
 		const start = opens.pop();
 		if (start === undefined) continue;
-		const content = (pieces: string[]) =>
-			pieces
-				.slice(start + 1, i + 1)
-				.join("")
-				.trim();
-		if (content(input) && !content(result))
-			return `⟦${start}⟧ 和 ⟦${i}⟧ 之间缺少参数正文，请将译文放回括号内。`;
+		if (
+			input.slice(start.id + 1, i + 1).some((s) => s.trim()) &&
+			!result.slice(start.at + 1, at + 1).some((s) => s.trim())
+		)
+			return `⟦${start.id}⟧ 和 ⟦${i}⟧ 之间缺少参数正文，请将译文放回括号内。`;
 	}
 }
 
-/** Reject missing, forged, repeated or reordered syntax before substituting any source. */
-export function restore(source: Protected, output: string): string | undefined {
+export function decode(source: Protected, output: string) {
+	const remaining = new Set(source.parts.map((_, i) => `⟦${i}⟧`));
+	const order: number[] = [],
+		parts: string[] = [];
+	for (const mark of output.match(marker) ?? []) {
+		const id = Number(mark.slice(1, -1));
+		const part = source.parts[id];
+		if (part === undefined || mark !== `⟦${id}⟧`)
+			return {
+				detail: "译文含有未知标记",
+				retry: `删除原文没有的占位符 ${mark}。`,
+			};
+		if (!remaining.delete(mark))
+			return {
+				detail: "译文重复了公式或命令标记",
+				retry: `占位符 ${mark} 只保留一次。`,
+			};
+		order.push(id);
+		parts.push(part);
+	}
+	if (remaining.size)
+		return {
+			detail: "译文遗漏了公式或命令标记",
+			retry: `缺少占位符 ${[...remaining].join("、")}，请在所在花括号或段落内补齐。`,
+		};
+	const from = scopes(source.parts),
+		to = scopes(parts);
+	let fixed = -1;
+	for (const [i, id] of order.entries()) {
+		if (from[id] !== to[i])
+			return {
+				detail: "译文中的标记跨越了结构边界",
+				retry: `将 ⟦${id}⟧ 放回原来的花括号组或段落内，组内可按译文语序调整。`,
+			};
+		if (from[id] !== undefined) continue;
+		if (id < fixed)
+			return {
+				detail: "译文改变了 TeX 结构",
+				retry: `结构标记 ⟦${id}⟧ 应在 ⟦${fixed}⟧ 前。`,
+			};
+		fixed = id;
+	}
+	const problem = argumentProblem(source, output, order);
+	if (problem)
+		return { detail: "译文把命令中的文字移出了花括号", retry: problem };
+	const text = output.replace(
+		marker,
+		(m) => source.parts[Number(m.slice(1, -1))] ?? "",
+	);
+	const checked = protect(text);
 	let index = 0;
-	const raw = output.replace(marker, (m) => {
-		if (m !== `⟦${index}⟧`) return "";
-		return source.parts[index++] ?? "";
-	});
-	if (index !== source.parts.length || argumentProblem(source, output)) return;
-	const checked = protect(raw);
+	const canonical = output.replace(marker, () => `⟦${index++}⟧`);
 	if (
-		checked.text === output &&
-		checked.parts.every((part, i) => source.parts[i] === part)
+		checked.text !== canonical ||
+		checked.parts.some((part, i) => parts[i] !== part)
 	)
-		return raw;
+		return { detail: "译文改变了 TeX 结构", retry: "请保留原文的 TeX 结构。" };
+	return { text };
+}
+
+export function restore(source: Protected, output: string) {
+	return decode(source, output).text;
+}
+
+/** Paired edits supply raw TeX instead of numbered placeholders. */
+export function sameStructure(original: string, translation: string) {
+	const source = protect(original);
+	return restore(source, mask(translation, source.parts) ?? "") === translation;
 }

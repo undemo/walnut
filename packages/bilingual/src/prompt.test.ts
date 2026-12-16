@@ -3,6 +3,51 @@ import { system, translate } from "./prompt.ts";
 
 const signal = new AbortController().signal;
 
+test("translate dense inline math in either direction without retrying reordered markers", async () => {
+	const series = Array.from({ length: 10 }, (_, i) => `$x_${i}$`).join(", ");
+	const marks = (offset: number) =>
+		Array.from({ length: 10 }, (_, i) => `⟦${i + offset}⟧`).join(", ");
+	const frequency = "$12.4\\ \\mathrm{GHz}$";
+	const en = `Measure ${series} at ${frequency}`;
+	const zh = `在${frequency}下测量${series}`;
+	for (const direction of ["en-to-zh", "zh-to-en"] as const) {
+		const forward = direction === "en-to-zh";
+		const output = forward
+			? `在⟦10⟧下测量${marks(0)}`
+			: `Measure ${marks(1)} at ⟦0⟧`;
+		const model = vi.fn(async () => JSON.stringify([output]));
+		const result = await translate(
+			model,
+			direction,
+			[{ source: forward ? en : zh }],
+			[],
+			signal,
+		);
+		expect(result).toEqual([{ text: forward ? zh : en, review: false }]);
+		expect(model).toHaveBeenCalledOnce();
+	}
+});
+
+test("keep a moved formula in the caption on retry", async () => {
+	const model = vi
+		.fn(async (_s: string, _u: string) => '["⟦0⟧⟦1⟧在⟦3⟧下测量⟦2⟧⟦4⟧"]')
+		.mockResolvedValueOnce('["⟦3⟧⟦0⟧⟦1⟧测量⟦2⟧⟦4⟧"]');
+	const result = await translate(
+		model,
+		"en-to-zh",
+		[{ source: "\\caption{Measure $x$ at $y$}" }],
+		[],
+		signal,
+	);
+	expect(result).toEqual([
+		{ text: "\\caption{在$y$下测量$x$}", review: false },
+	]);
+	const item = JSON.parse(model.mock.calls[1]?.[1] ?? "").items[0];
+	expect(item.movable).toEqual([2, 3]);
+	expect(item.boundaries).toEqual({ "⟦1⟧": "{", "⟦4⟧": "}" });
+	expect(item.retry).toContain("⟦3⟧ 放回原来的花括号");
+});
+
 test("keep the existing reference number aligned when inserting a formula", async () => {
 	const input = {
 		previous: "见\\ref{x}",

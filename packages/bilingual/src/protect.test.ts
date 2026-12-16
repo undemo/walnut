@@ -75,12 +75,41 @@ test("hide entire references, nested macros, math, and verbatim comments", () =>
 test.each([
 	"⟦0⟧",
 	"⟦0⟧⟦1⟧⟦1⟧",
-	"⟦1⟧⟦0⟧",
+	"⟦01⟧⟦0⟧",
 	"⟦0⟧⟦1⟧\\input{x}",
 	"⟦0⟧$a$⟦1⟧",
 	"⟦0⟧⟦1⟧⟦42⟧",
 ])("reject damaged syntax %s", (out) => {
 	expect(restore(protect("\\ref{a}$b$"), out)).toBeUndefined();
+});
+
+test("restore inline markers by ID in translation order", () => {
+	expect(restore(protect("\\ref{a}$b$"), "⟦1⟧⟦0⟧")).toBe("$b$\\ref{a}");
+	const source = protect(
+		"see~\\ref{fig:a} and \\cite[p.~2]{a,b} at \\(x\\) with 5\\%",
+	);
+	expect(restore(source, "在⟦3⟧下，5⟦4⟧，见⟦2⟧和图⟦0⟧⟦1⟧")).toBe(
+		"在\\(x\\)下，5\\%，见\\cite[p.~2]{a,b}和图~\\ref{fig:a}",
+	);
+});
+
+test("keep markers inside their own group while allowing motion around nested formatting", () => {
+	const source = protect("\\caption{A \\textbf{B $x$} at $y$}");
+	expect(restore(source, "⟦0⟧⟦1⟧在⟦6⟧下甲⟦2⟧⟦3⟧⟦4⟧乙⟦5⟧⟦7⟧")).toBe(
+		"\\caption{在$y$下甲\\textbf{$x$乙}}",
+	);
+	expect(restore(source, "⟦6⟧⟦0⟧⟦1⟧甲⟦2⟧⟦3⟧乙⟦4⟧⟦5⟧⟦7⟧")).toBeUndefined();
+	expect(restore(source, "⟦0⟧⟦1⟧甲⟦2⟧⟦3⟧乙⟦6⟧⟦5⟧⟦4⟧⟦7⟧")).toBeUndefined();
+	expect(restore(source, "⟦0⟧⟦1⟧甲⟦2⟧⟦6⟧⟦3⟧乙⟦4⟧⟦5⟧⟦7⟧")).toBeUndefined();
+});
+
+test.each([
+	["{a $x$}{b $y$}", "⟦0⟧甲⟦4⟧⟦2⟧⟦3⟧乙⟦1⟧⟦5⟧"],
+	["$x$\n\n$y$", "⟦2⟧⟦1⟧⟦0⟧"],
+	["\\item A\n\nB", "⟦1⟧甲⟦0⟧乙"],
+	["\\textbf{a}", "⟦1⟧⟦0⟧甲⟦2⟧"],
+])("preserve structure and paragraph boundaries in %s", (raw, out) => {
+	expect(restore(protect(raw), out)).toBeUndefined();
 });
 test.each([
 	"$x",
