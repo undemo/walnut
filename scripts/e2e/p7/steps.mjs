@@ -56,9 +56,17 @@ export async function drop(
 	return body;
 }
 export async function menu(ctx, path, label, prompt) {
-	if (prompt) ctx.prompt = prompt;
 	await tree(ctx.page, path).click({ button: "right" });
 	await click(ctx.page.locator(".pin-selection"), label);
+	if (label !== "添加到 Agent") await submit(ctx, prompt);
+}
+export async function submit(ctx, name) {
+	const dialog = ctx.page.locator(".action-dialog");
+	ctx.dialog = await dialog.innerText();
+	if (name) await dialog.locator("input").fill(name);
+	if (ctx.cancel) await click(dialog, "取消");
+	else await dialog.locator("[type=submit]").click();
+	ctx.cancel = false;
 }
 export async function replace(ctx, path, before, after) {
 	const { page } = ctx;
@@ -126,6 +134,7 @@ export async function restore(ctx, path) {
 		await file.locator("summary").click();
 		await click(file, "回滚文件");
 	} else await click(page, "回滚项目");
+	await submit(ctx);
 	await page.getByRole("button", { name: "撤销", exact: true }).waitFor();
 	await sourceTab(page);
 	await click(page, "文件");

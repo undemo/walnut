@@ -198,8 +198,8 @@ export async function accept({ page, root, events }, { quote, after, rev }) {
 	const action = button(paragraph(page, "H22cA"), "回滚此段");
 	await action.waitFor();
 	await shot(page, "03-history");
-	page.once("dialog", (d) => d.accept());
 	await action.click();
+	await button(page.locator(".action-dialog"), "回滚").click();
 	await page.locator(".restore-notice").waitFor();
 	await sourceTab(page);
 	await button(page, "文件").click();

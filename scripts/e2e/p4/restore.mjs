@@ -21,14 +21,11 @@ import {
 
 async function restore({ page, events }, action, accept = true) {
 	const count = events.results.length;
-	let message;
-	page.once("dialog", async (dialog) => {
-		message = dialog.message();
-		if (accept) await dialog.accept();
-		else await dialog.dismiss();
-	});
 	await action.click();
-	assert.ok(message?.includes("回滚到"));
+	const dialog = page.locator(".action-dialog");
+	const message = await dialog.innerText();
+	assert.ok(message.includes("回滚到"));
+	await button(dialog, accept ? "回滚" : "取消").click();
 	if (!accept) return assert.equal(count, events.results.length);
 	const result = await waitUntil(() => events.results[count]);
 	if (result.error) throw Error(result.error.message);

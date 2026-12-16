@@ -6,6 +6,7 @@ import { useTrial } from "./editor/Trial.tsx";
 import { Transfers } from "./files.tsx";
 import { useBlocks } from "./outline/model.ts";
 import { Settings } from "./settings/Settings.tsx";
+import { ActionDialog } from "./shell/ActionDialog.tsx";
 import { AgentFloat } from "./shell/AgentFloat.tsx";
 import { Footer } from "./shell/Diagnostics.tsx";
 import { Dock } from "./shell/Dock.tsx";
@@ -42,6 +43,7 @@ function Workspace() {
 			<TexNotice />
 			<SelectionMenu workspace={ws} />
 			<Transfers workspace={ws} />
+			<ActionDialog />
 			{agent && <AgentFloat />}
 			{overlay === "palette" && <Palette />}
 			{(overlay === "settings" ||

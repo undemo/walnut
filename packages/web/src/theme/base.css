@@ -6,6 +6,19 @@
 :root[data-mode="dark"] {
 	color-scheme: dark;
 }
+body,
+button,
+summary,
+[role="menu"] {
+	user-select: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+.exchange,
+.history-diff {
+	user-select: text;
+}
 body {
 	margin: 0;
 	overflow: hidden;
@@ -111,6 +124,22 @@ a {
 	position: relative;
 	z-index: 35;
 	font-weight: 400;
+}
+:root[data-desktop] .topbar {
+	-webkit-app-region: drag;
+}
+:root[data-desktop] .topbar :is(button, input, a, .layout-menu) {
+	-webkit-app-region: no-drag;
+}
+:root[data-desktop="darwin"] .topbar {
+	padding-left: 82px;
+}
+:root[data-desktop="win32"] .topbar {
+	padding-right: calc(
+		100vw -
+		env(titlebar-area-width, calc(100vw - 138px)) +
+		6px
+	);
 }
 .topbar button {
 	color: var(--ink-2);

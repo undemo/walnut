@@ -1,5 +1,5 @@
 import type { FileEntry, FilePath } from "@leaf/protocol";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useStore } from "zustand";
 import { create, draggable, drop, parent, upload } from "./file-actions.ts";
 import type { WorkspaceView } from "./store.ts";
@@ -49,7 +49,6 @@ const creations = [
 	["directory", "新建文件夹", "⊞"],
 ] as const;
 function Toolbar({ workspace: ws }: Props) {
-	const input = useRef<HTMLInputElement>(null);
 	return (
 		<div className="file-actions subhead">
 			<span>文件树</span>
@@ -64,25 +63,19 @@ function Toolbar({ workspace: ws }: Props) {
 					{glyph}
 				</button>
 			))}
-			<button
-				type="button"
-				title="上传"
-				aria-label="上传"
-				onClick={() => input.current?.click()}
-			>
+			<label className="upload" title="上传">
 				↑
-			</button>
-			<input
-				hidden
-				multiple
-				ref={input}
-				type="file"
-				onChange={(e) => {
-					if (e.target.files)
-						void upload(ws, Array.from(e.target.files), { dir: "" });
-					e.target.value = "";
-				}}
-			/>
+				<input
+					multiple
+					aria-label="上传"
+					type="file"
+					onChange={(e) => {
+						if (e.target.files)
+							void upload(ws, Array.from(e.target.files), { dir: "" });
+						e.target.value = "";
+					}}
+				/>
+			</label>
 		</div>
 	);
 }

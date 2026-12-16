@@ -181,7 +181,7 @@ export class Studio {
 	keyboard = (e: KeyboardEvent) => {
 		if (
 			e.target instanceof Element &&
-			e.target.closest('[data-recording="true"]')
+			e.target.closest('.action-dialog, [data-recording="true"]')
 		)
 			return;
 		const key = combination(e);

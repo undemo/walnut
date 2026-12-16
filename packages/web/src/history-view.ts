@@ -7,6 +7,7 @@ import {
 	type RpcClient,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
+import { requestAction } from "./shell/ActionDialog.tsx";
 
 type Id = HistoryEntry["id"];
 interface State {
@@ -170,25 +171,25 @@ export class HistoryView {
 				: "blockId" in scope
 					? `${scope.path} 中的这一段`
 					: `文件 ${scope.path}`;
-		if (
-			!window.confirm(
-				`将 ${target} 回滚到 ${selected.slice(0, 7)}？\n再次编辑、回滚或创建里程碑之前可撤销。`,
-			)
-		)
-			return;
-		void this.act("正在回滚…", async () => {
-			const result = await this.rpc.call("history.restore", {
-				entry: selected,
-				scope,
-				currentTree,
-			});
-			const what =
-				scope === "project" ? "项目" : "blockId" in scope ? "段落" : "文件";
-			if (result.undo)
-				this.state.setState({
-					notice: { message: `已回滚${what}`, undo: result.undo },
-				});
-			await this.choose(selected);
+		requestAction({
+			title: "确认回滚",
+			submit: "回滚",
+			message: `将 ${target} 回滚到 ${selected.slice(0, 7)}？再次编辑、回滚或创建里程碑之前可撤销。`,
+			run: () =>
+				this.act("正在回滚…", async () => {
+					const result = await this.rpc.call("history.restore", {
+						entry: selected,
+						scope,
+						currentTree,
+					});
+					const what =
+						scope === "project" ? "项目" : "blockId" in scope ? "段落" : "文件";
+					if (result.undo)
+						this.state.setState({
+							notice: { message: `已回滚${what}`, undo: result.undo },
+						});
+					await this.choose(selected);
+				}),
 		});
 	};
 

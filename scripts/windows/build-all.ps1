@@ -1,9 +1,9 @@
-﻿# 一键构建 walnut Windows 便携版（dist\walnut.exe）。
+﻿# 一键构建 walnut Windows 安装包（dist\walnut-*-x64.exe）。
 # 下载全部走国内镜像：npmmirror（Node、pnpm、Electron）、rsproxy（crates 索引）、
 # 清华 TUNA（TeX Live）、中科大 USTC（MSYS2、Rust）。
 # Visual Studio Build Tools 的安装包来自微软官方地址，没有国内镜像。
 # 第一次运行需要管理员权限（仅安装 VS Build Tools 时）。
-# 需要手动放入的文件见下面标注“手动”的步骤，缺少时脚本会停下并给出说明。
+# 先安装 MSYS2 到 C:\msys64，构建时从 UCRT64 仓库安装依赖。
 $ErrorActionPreference = 'Stop'
 # PowerShell 5.1 的进度条会明显拖慢 Invoke-WebRequest 下载，关掉。
 $ProgressPreference = 'SilentlyContinue'
@@ -68,7 +68,7 @@ function Require-Admin {
 }
 
 # 1. Node 24.12.0（x64），校验官方摘要
-Step "1/7 Node $NodeVersion"
+Step "1/6 Node $NodeVersion"
 $NodeName = "node-v$NodeVersion-win-x64"
 $NodeDir = Join-Path $Tools $NodeName
 if (-not (Test-Path (Join-Path $NodeDir 'node.exe'))) {
@@ -86,12 +86,12 @@ if (-not (Test-Path (Join-Path $NodeDir 'node.exe'))) {
 $env:Path = "$NodeDir;$env:Path"
 
 # 2. pnpm（装进 Node 目录，build-windows.mjs 通过 pnpm.cmd 调用）
-Step "2/7 pnpm $PnpmVersion"
+Step "2/6 pnpm $PnpmVersion"
 & npm.cmd install -g "pnpm@$PnpmVersion"
 if ($LASTEXITCODE -ne 0) { throw 'pnpm 安装失败' }
 
 # 3. Rust（MSVC 目标）与 crates 国内索引，rustup 与工具链各自多镜像依次尝试
-Step "3/7 Rust $RustVersion（MSVC）"
+Step "3/6 Rust $RustVersion（MSVC）"
 $CargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
 $rustupExe = Join-Path $CargoBin 'rustup.exe'
 if (-not (Test-Path $rustupExe)) {
@@ -127,7 +127,7 @@ if (-not (Test-Path $CargoCfg)) {
 }
 
 # 4. MSVC 与 Windows SDK（微软官方安装包，需要管理员）
-Step '4/7 MSVC 与 Windows SDK'
+Step '4/6 MSVC 与 Windows SDK'
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $msvc = ''
 if (Test-Path $vswhere) {
@@ -146,7 +146,7 @@ if (-not $msvc) {
 }
 
 # 5. Tectonic 0.17.0 预编译包（官方 Windows 版）。源码编译在 MSVC 下缺 pkg-config 和 libpng，不走源码。
-Step "5/7 Tectonic $TectonicVersion"
+Step "5/6 Tectonic $TectonicVersion"
 $TecDir = Join-Path $Tools 'tectonic'
 if (-not (Test-Path (Join-Path $TecDir 'tectonic.exe'))) {
     New-Item -ItemType Directory -Force -Path $TecDir | Out-Null
@@ -157,19 +157,13 @@ if (-not (Test-Path (Join-Path $TecDir 'tectonic.exe'))) {
     if (-not (Test-Path (Join-Path $TecDir 'tectonic.exe'))) { throw 'Tectonic 压缩包里没有 tectonic.exe' }
 }
 
-# 6. mutool（手动）：国内 MSYS2 镜像没有 mutool.exe，只有 libmupdf
-Step '6/7 mutool（手动）'
-$MutoolDir = Join-Path $Tools 'mupdf'
-if (-not (Test-Path (Join-Path $MutoolDir 'mutool.exe'))) {
-    throw "缺少 $MutoolDir\mutool.exe。国内 MSYS2 镜像没有 mutool 可执行文件。请把 MuPDF 1.28.7 的 mutool.exe 及其 DLL 放入该目录后重新运行。"
-}
-
-# 7. 实时引擎（MSYS2 UCRT64，手动安装 MSYS2 后自动装包并编译），再打包
-Step '7/7 实时引擎与打包'
+# 6. 实时引擎（MSYS2 UCRT64，手动安装 MSYS2 后自动装包并编译），再打包
+Step '6/6 实时引擎与打包'
 $msys = 'C:\msys64'
 if (-not (Test-Path (Join-Path $msys 'ucrt64\bin'))) {
     throw "缺少 MSYS2。请从 $Msys2Repo/distrib/x86_64/ 下载 msys2-x86_64 安装包，安装到 C:\msys64 后重新运行。"
 }
+$env:MSYSTEM = 'UCRT64'
 $bash = Join-Path $msys 'usr\bin\bash.exe'
 Set-Content -Encoding ASCII -Path (Join-Path $msys 'etc\pacman.d\mirrorlist.ucrt64') -Value @(
     'Server = https://mirrors.ustc.edu.cn/msys2/mingw/ucrt64/',
@@ -177,10 +171,11 @@ Set-Content -Encoding ASCII -Path (Join-Path $msys 'etc\pacman.d\mirrorlist.ucrt
 Set-Content -Encoding ASCII -Path (Join-Path $msys 'etc\pacman.d\mirrorlist.msys') -Value @(
     'Server = https://mirrors.ustc.edu.cn/msys2/msys/$arch',
     'Server = https://mirrors.tuna.tsinghua.edu.cn/msys2/msys/$arch')
-$pkgs = @('make', 'mingw-w64-ucrt-x86_64-gcc', 'mingw-w64-ucrt-x86_64-binutils', 'mingw-w64-ucrt-x86_64-pkgconf',
+$pkgs = @('git', 'make', 'curl', 'tar', 'gzip', 'mingw-w64-ucrt-x86_64-gcc', 'mingw-w64-ucrt-x86_64-binutils', 'mingw-w64-ucrt-x86_64-pkgconf',
     'mingw-w64-ucrt-x86_64-freetype', 'mingw-w64-ucrt-x86_64-harfbuzz', 'mingw-w64-ucrt-x86_64-graphite2',
     'mingw-w64-ucrt-x86_64-fontconfig', 'mingw-w64-ucrt-x86_64-libpng', 'mingw-w64-ucrt-x86_64-icu',
-    'mingw-w64-ucrt-x86_64-SDL2', 'mingw-w64-ucrt-x86_64-libmupdf', 'mingw-w64-ucrt-x86_64-xxhash',
+    'mingw-w64-ucrt-x86_64-SDL2', 'mingw-w64-ucrt-x86_64-mupdf-tools', 'mingw-w64-ucrt-x86_64-file',
+    'mingw-w64-ucrt-x86_64-libvips', 'mingw-w64-ucrt-x86_64-librsvg', 'mingw-w64-ucrt-x86_64-xxhash',
     'mingw-w64-ucrt-x86_64-xz', 'mingw-w64-ucrt-x86_64-zlib', 'mingw-w64-ucrt-x86_64-winpthreads')
 & $bash -lc "pacman -Sy --needed --noconfirm $($pkgs -join ' ')"
 if ($LASTEXITCODE -ne 0) { throw 'MSYS2 装包失败。请看上面的 pacman 输出，包名可能与镜像不一致。' }
@@ -188,7 +183,7 @@ if ($LASTEXITCODE -ne 0) { throw 'MSYS2 装包失败。请看上面的 pacman �
 $LiveDir = Join-Path $Base 'live'
 $repoMsys = (& $bash -lc "cygpath -u '$Root'").Trim()
 $liveMsys = (& $bash -lc "cygpath -u '$LiveDir'").Trim()
-& $bash -lc "cd '$repoMsys' && LEAF_LIVE_DIR='$liveMsys' bash crates/leaf-tex/texpresso/build-windows"
+& $bash -lc "cd '$repoMsys' && bash crates/leaf-tex/texpresso/build-windows '$liveMsys'"
 if ($LASTEXITCODE -ne 0) { throw '实时引擎编译失败' }
 
 $env:LEAF_LIVE_DIR = $LiveDir
@@ -205,6 +200,6 @@ try {
 }
 
 Write-Host ''
-Write-Host "完成。成品：$(Join-Path $Root 'dist\walnut.exe')" -ForegroundColor Green
+Write-Host "完成。成品：$(Join-Path $Root 'dist\walnut-*-x64.exe')" -ForegroundColor Green
 Stop-Transcript | Out-Null
 Read-Host '按回车关闭窗口' | Out-Null

@@ -96,13 +96,25 @@ export function ProjectMenu({
 				>
 					打开项目
 				</button>
-				<button
-					type="button"
-					role="menuitem"
-					onClick={() => window.open(url, "_blank", "noopener")}
-				>
-					在新标签页打开
-				</button>
+				{window.walnut ? (
+					<button
+						type="button"
+						role="menuitem"
+						onClick={() => window.walnut?.reveal(project.id)}
+					>
+						{window.walnut.platform === "darwin"
+							? "在访达中显示"
+							: "在资源管理器中显示"}
+					</button>
+				) : (
+					<button
+						type="button"
+						role="menuitem"
+						onClick={() => window.open(url, "_blank", "noopener")}
+					>
+						在新标签页打开
+					</button>
+				)}
 				<button
 					type="button"
 					role="menuitem"

@@ -5,7 +5,7 @@ export COMPOSE_FILE=${COMPOSE_FILE:-"$root/docker/compose.yaml"}
 if [ "${1:-}" = image ]; then
     cd "$root"
     arch=${2:-arm64}
-    image=${3:-walnut:0.5.2}
+    image=${3:-walnut:0.6.0}
     export LEAF_DEV_PLATFORM="linux/$arch"
     export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-walnut-build-$arch}
     stage=$(mktemp -d)

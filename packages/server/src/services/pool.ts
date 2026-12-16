@@ -19,7 +19,7 @@ const cgroups = [
 ];
 const cgroup = cgroups.find((c) => existsSync(c.dir + c.max));
 export function memoryUsage() {
-	if (windows) return 1 - freemem() / totalmem();
+	if (process.platform !== "linux") return 1 - freemem() / totalmem();
 	const info = readFileSync("/proc/meminfo", "utf8");
 	const total = Number(/MemTotal:\s*(\d+)/.exec(info)?.[1]) * 1024;
 	if (cgroup) {

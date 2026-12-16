@@ -30,12 +30,30 @@ nav {
 .file-actions span {
 	margin-right: auto;
 }
-.file-actions button {
+.file-actions .upload {
+	position: relative;
+	border-radius: 7px;
+	overflow: hidden;
+}
+.upload input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.upload:hover,
+.upload:focus-within {
+	background: var(--bg-hover);
+	color: var(--accent);
+}
+.file-actions :is(button, .upload) {
 	padding: 2px 6px;
 	font-size: 1.12em;
 	opacity: 0.58;
 }
-.file-actions:hover button {
+.file-actions:hover :is(button, .upload) {
 	opacity: 1;
 }
 [data-file],

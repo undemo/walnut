@@ -13,6 +13,7 @@ import {
 	restore,
 	shot,
 	source,
+	submit,
 	tree,
 } from "./steps.mjs";
 
@@ -90,8 +91,8 @@ async function review(ctx, path, dual, accept) {
 }
 export async function single(ctx) {
 	const { page, result } = ctx;
-	ctx.prompt = "figures";
 	await click(page, "新建文件夹");
+	await submit(ctx, "figures");
 	const { path } = await drop(
 		ctx,
 		tree(page, "figures"),

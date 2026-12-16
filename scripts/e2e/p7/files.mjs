@@ -14,6 +14,7 @@ import {
 	restore,
 	shot,
 	source,
+	submit,
 	tree,
 } from "./steps.mjs";
 
@@ -134,8 +135,8 @@ async function failures(ctx) {
 }
 async function manage(ctx) {
 	const { page, result } = ctx;
-	ctx.prompt = "notes";
 	await click(page, "新建文件夹");
+	await submit(ctx, "notes");
 	await menu(ctx, "notes", "新建文件", "draft.tex");
 	await active(page, "notes/draft.tex");
 	await editor(page).focus();
@@ -144,6 +145,7 @@ async function manage(ctx) {
 	await menu(ctx, "notes/draft.tex", "重命名", "field.tex");
 	await active(page, "notes/field.tex");
 	await tree(page, "notes/field.tex").dragTo(tree(page, "figures/copies"));
+	await submit(ctx);
 	const dest = "figures/copies/field.tex";
 	await active(page, dest);
 	await line(page, "en", draft).waitFor();

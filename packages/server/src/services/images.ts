@@ -75,9 +75,10 @@ async function command(
 	input?: Buffer,
 	signal?: AbortSignal,
 ) {
-	const direct = windows && tool === "mutool";
+	const direct = process.platform !== "linux";
+	const program = tool === "mutool" ? (process.env.LEAF_MUTOOL ?? tool) : tool;
 	const job = run(
-		direct ? (process.env.LEAF_MUTOOL ?? tool) : "prlimit",
+		direct ? program : "prlimit",
 		direct
 			? args
 			: ["--as=2147483648", `--fsize=${assetLimit + 1}`, "--", tool, ...args],
@@ -87,7 +88,13 @@ async function command(
 			windowsHide: true,
 			timeout: 15000,
 			killSignal: "SIGKILL",
-			env: { PATH: process.env.PATH, VIPS_CONCURRENCY: "2", LANG: "C.UTF-8" },
+			env: {
+				PATH: process.env.PATH,
+				MAGIC: process.env.LEAF_MAGIC,
+				SystemRoot: process.env.SystemRoot,
+				VIPS_CONCURRENCY: "2",
+				LANG: "C.UTF-8",
+			},
 		},
 	);
 	try {
@@ -224,7 +231,10 @@ export function prepare(name: string, bytes: Buffer) {
 }
 /** Read the checked file descriptor for both local previews and metadata queries. */
 export async function readImage(full: string, signal?: AbortSignal) {
-	const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
+	const file = await open(
+		full,
+		constants.O_RDONLY | (windows ? 0 : constants.O_NOFOLLOW),
+	);
 	try {
 		checkSize((await file.stat()).size);
 		return await file.readFile({ signal });
@@ -297,8 +307,9 @@ export function thumbnail(pdf: Buffer) {
 		if (!Number.isSafeInteger(pages) || pages < 1) throw invalid();
 		return { pages, image: await pdfPage(dir, 720) };
 	}
-	// Windows ships MuPDF but no Unix MIME tools. Only the compiler supplies this PDF.
-	return windows ? withInput(pdf, render) : temporary("main.pdf", pdf, render);
+	return process.platform !== "linux"
+		? withInput(pdf, render)
+		: temporary("main.pdf", pdf, render);
 }
 export function preview(
 	name: string,
@@ -306,7 +317,7 @@ export function preview(
 	signal?: AbortSignal,
 	pageNumber = 1,
 ) {
-	if (windows && /\.pdf$/i.test(name))
+	if (process.platform !== "linux" && /\.pdf$/i.test(name))
 		return withInput(bytes, async (dir) => {
 			const page = await pdfPage(dir, 1600, pageNumber);
 			return {

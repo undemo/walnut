@@ -36,7 +36,21 @@ function menuAt(e: MouseEvent, ws: WorkspaceView) {
 	const entry = path && ws.store.getState().files.find((f) => f.path === path);
 	if (entry) return fileActions(ws, entry);
 	const run = selectionAt(e, ws);
-	if (run) return [{ label: "添加到 Agent", run }];
+	if (!run) return;
+	const actions = [{ label: "添加到 Agent", run }];
+	if (
+		window.walnut &&
+		e.target instanceof Element &&
+		e.target.closest(".cm-content")
+	) {
+		for (const [label, command] of [
+			["剪切", "cut"],
+			["复制", "copy"],
+			["粘贴", "paste"],
+		] as const)
+			actions.push({ label, run: () => window.walnut?.edit(command) });
+	}
+	return actions;
 }
 function bindEditor(
 	active: DocumentSession,
@@ -126,6 +140,7 @@ export function SelectionMenu({ workspace }: { workspace: WorkspaceView }) {
 					<button
 						type="button"
 						key={label}
+						onMouseDown={(e) => e.preventDefault()}
 						onClick={() => {
 							open(null);
 							run();

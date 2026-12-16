@@ -15,9 +15,10 @@ import { reply } from "./reply.ts";
 import { texRequest } from "./tex.ts";
 
 const webDir =
-	process.platform === "win32"
-		? (process.env.LEAF_WEB_DIR ?? resolve("out/win/stage/web"))
-		: "/build/leaf-web";
+	process.env.LEAF_WEB_DIR ??
+	(process.platform === "win32"
+		? resolve("out/win/stage/web")
+		: "/build/leaf-web");
 export interface Access {
 	token: string;
 	origin: string;

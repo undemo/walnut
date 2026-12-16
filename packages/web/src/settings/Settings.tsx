@@ -20,6 +20,7 @@ const sections = [
 	"快捷键",
 	"双语与布局",
 	"TeX 资源",
+	...(window.walnut ? ["论文库" as const] : []),
 ] as const;
 function Accent() {
 	const { state } = usePrefs();
@@ -127,6 +128,20 @@ function Content({
 	const { state } = usePrefs();
 	const { keys, layout } = useStore(state);
 	switch (section) {
+		case "论文库":
+			return (
+				<div className="setting">
+					<span>
+						论文库位置
+						<small style={{ overflowWrap: "anywhere" }}>
+							{window.walnut?.library}
+						</small>
+					</span>
+					<button type="button" onClick={() => window.walnut?.chooseLibrary()}>
+						更换文件夹
+					</button>
+				</div>
+			);
 		case "外观与配色":
 			return <Appearance />;
 		case "编辑器":

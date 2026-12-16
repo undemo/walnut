@@ -76,6 +76,12 @@ function render(p: typeof defaults, dark: boolean) {
 	root.dataset.density = p.density;
 	root.dataset.messages = p.messages;
 	root.dataset.mode = p.mode === "auto" ? (dark ? "dark" : "light") : p.mode;
+	if (window.walnut) {
+		root.dataset.desktop = window.walnut.platform;
+		window.walnut.titleColor(
+			getComputedStyle(root).getPropertyValue("--ink-1").trim(),
+		);
+	}
 	const css = root.style;
 	css.setProperty("--ui-fs", `${p.ui}px`);
 	css.setProperty("--float-blur", `${p.blur}px`);

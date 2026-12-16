@@ -56,7 +56,6 @@ export const openStudy = async (page) => {
 };
 export function observe(page, ctx) {
 	page.on("pageerror", (err) => ctx.errors.push(err.message));
-	page.on("dialog", (d) => d.accept());
 	page.on("websocket", (ws) =>
 		ws.on("framereceived", ({ payload }) => {
 			const { method, params } = JSON.parse(payload);

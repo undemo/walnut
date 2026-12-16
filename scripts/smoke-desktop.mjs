@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { _electron } from "playwright-core";
+
+const dir = await mkdtemp(join(tmpdir(), "walnut-smoke-"));
+const shots = "out/0.6.0";
+await mkdir(shots, { recursive: true });
+const [exe, ...args] = process.argv.slice(2);
+const app = await _electron.launch({
+	executablePath: resolve(exe),
+	args: [...args, `--user-data-dir=${join(dir, "profile")}`],
+	env: { ...process.env, WALNUT_LIBRARY: join(dir, "library") },
+});
+const page = await app.firstWindow();
+page.setDefaultTimeout(30000);
+const click = (name) => page.getByRole("button", { name, exact: true }).click();
+async function choose(label, file) {
+	const picker = page.waitForEvent("filechooser");
+	await page.getByLabel(label, { exact: true }).click();
+	await (await picker).setFiles(file);
+}
+async function shot(name) {
+	await page.screenshot({ path: join(shots, `${name}.png`) });
+}
+try {
+	await click("新建项目");
+	assert.ok(await page.evaluate(() => window.walnut?.library));
+	await page.getByLabel("项目名称").fill("Example");
+	await click("创建空白项目");
+	await page.locator(".original .cm-content").waitFor();
+	await page.locator(".pages img").first().waitFor();
+	const file = join(dir, "result.pdf");
+	const download = await app.evaluateHandle(
+		({ session }, path) => ({
+			finished: new Promise((resolve) =>
+				session.defaultSession.once("will-download", (_event, item) => {
+					item.setSavePath(path);
+					item.once("done", (_event, state) => resolve(state));
+				}),
+			),
+		}),
+		file,
+	);
+	await click("下载 PDF");
+	assert.equal(await download.evaluate((d) => d.finished), "completed");
+	const pdf = await readFile(file);
+	assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+	console.log("PDF", pdf.length);
+	await click("新建文件");
+	const dialog = page.locator(".action-dialog");
+	await dialog.locator("input").fill("notes.tex");
+	await dialog.locator("[type=submit]").click();
+	await page.locator('[data-file="notes.tex"]').waitFor();
+	await click("新建文件夹");
+	await dialog.locator("input").fill("notes");
+	await shot("create");
+	await dialog.locator("[type=submit]").click();
+	const notes = page.locator('[data-file="notes"]');
+	await notes.click({ button: "right" });
+	await click("重命名");
+	await dialog.locator("input").fill("renamed");
+	await dialog.locator("[type=submit]").click();
+	const renamed = page.locator('[data-file="renamed"]');
+	await renamed.click({ button: "right" });
+	await click("删除");
+	await dialog.locator("[type=submit]").click();
+	await renamed.waitFor({ state: "detached" });
+	const upload = page.waitForResponse(
+		(r) => new URL(r.url()).pathname === "/assets",
+	);
+	await choose("上传", "fixtures/zh-thesis/figures/profile.png");
+	const result = await upload;
+	assert.equal(result.status(), 201);
+	await page.locator('[data-file="profile.png"]').click();
+	await page.waitForFunction(() =>
+		Array.from(document.images).some(
+			(i) => i.naturalWidth && i.src.includes("/file?"),
+		),
+	);
+	await shot("upload");
+	await click("返回项目主页");
+	await click("切换明暗");
+	await click("新建项目");
+	const git = (...args) => execFileSync("git", args, { cwd: dir });
+	git("init", "-q");
+	await writeFile(
+		join(dir, "main.tex"),
+		"\\documentclass{article}\n\\begin{document}Hello\\end{document}",
+	);
+	git("add", "main.tex");
+	await choose("上传 ZIP 模板", {
+		name: "Template.zip",
+		mimeType: "application/zip",
+		buffer: git("archive", "--format=zip", git("write-tree").toString().trim()),
+	});
+	await page.getByRole("button", { name: "创建", exact: true }).waitFor();
+	await shot("zip");
+	await click("创建");
+	await page
+		.locator(".original .cm-content")
+		.getByText("Hello", { exact: false })
+		.first()
+		.waitFor();
+	console.log("Upload and ZIP passed");
+} catch (error) {
+	await shot("failure");
+	console.error((await page.locator("body").innerText()).slice(-800));
+	throw error;
+} finally {
+	await app.close();
+	await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+}

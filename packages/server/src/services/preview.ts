@@ -19,6 +19,7 @@ export class PreviewService {
 	private autosave: ReturnType<typeof setTimeout> | undefined;
 	private restored = false;
 	private savePending = false;
+	private writing = Promise.resolve();
 	private frames = new Frames();
 	readonly locations: LocationFrames;
 	private idle = new IdleRecovery();
@@ -127,18 +128,20 @@ export class PreviewService {
 		this.cache?.remember(position);
 	}
 	save() {
+		if (this.closed) return this.writing;
+		const job = this.job;
 		const frame = this.current;
 		if (
-			this.job &&
-			frame?.revision === this.job.id &&
+			job &&
+			frame?.revision === job.id &&
 			frame.stage === "converged" &&
 			!this.frames.sealed &&
 			frame.pages.length
 		) {
 			this.savePending = false;
-			return this.cache?.save(this.job, frame);
-		}
-		this.savePending = true;
+			this.writing = this.writing.then(() => this.cache?.save(job, frame));
+		} else this.savePending = true;
+		return this.writing;
 	}
 	get current() {
 		const frame = this.frames.current;
@@ -405,12 +408,13 @@ export class PreviewService {
 		this.log.error({ err, traceId }, "preview.failed");
 		this.emit(job, start, "converged", failurePacket(job.id, traceId));
 	}
-	close() {
+	async close() {
 		this.closed = true;
 		clearTimeout(this.autosave);
 		this.rebuild.cancel();
 		this.idle.clear();
 		clearTimeout(this.timer);
+		await this.writing;
 		this.job?.retire();
 		this.full.cancel();
 		this.locations.close();

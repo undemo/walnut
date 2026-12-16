@@ -30,16 +30,6 @@ function observe(ctx) {
 		)
 			result.errors.push(m.text().split("?")[0]);
 	});
-	page.on("dialog", async (d) => {
-		ctx.dialog = d.message();
-		if (ctx.cancel) {
-			ctx.cancel = false;
-			await d.dismiss();
-		} else if (d.type() === "prompt") {
-			await d.accept(ctx.prompt);
-			ctx.prompt = undefined;
-		} else await d.accept();
-	});
 }
 async function run(browser, result, action) {
 	const root = await mkdtemp("/tmp/leaf-p7-browser-");

@@ -1,6 +1,7 @@
 import type { FileEntry, FilePath } from "@leaf/protocol";
 import type { DragEvent } from "react";
 import type { DocumentSession } from "./document.ts";
+import { requestAction } from "./shell/ActionDialog.tsx";
 import type { WorkspaceView } from "./store.ts";
 
 export function parent(path: string) {
@@ -14,19 +15,22 @@ export function create(
 	dir: string,
 	kind: "file" | "directory",
 ) {
-	const name = prompt(kind === "file" ? "新建文件（含扩展名）" : "新建文件夹");
-	if (!name) return;
-	const path = child(dir, name);
-	ws.rpc
-		.call("fs.create", { path, kind })
-		.then(() => {
-			if (kind === "file") void ws.open(path);
-		})
-		.catch(ws.fault);
+	requestAction({
+		title: kind === "file" ? "新建文件（含扩展名）" : "新建文件夹",
+		initial: "",
+		submit: "创建",
+		run: (name) => {
+			const path = child(dir, name);
+			ws.rpc
+				.call("fs.create", { path, kind })
+				.then(() => {
+					if (kind === "file") void ws.open(path);
+				})
+				.catch(ws.fault);
+		},
+	});
 }
 function rename(ws: WorkspaceView, from: FilePath, to: FilePath) {
-	if (from === to || !confirm(`将 ${from} 改为 ${to}？请手动更新引用。`))
-		return;
 	ws.settle()
 		.then(() => ws.rpc.call("fs.rename", { from, to }))
 		.catch(ws.fault);
@@ -45,23 +49,28 @@ export function fileActions(ws: WorkspaceView, { path, directory }: FileEntry) {
 	actions.push(
 		{
 			label: "重命名",
-			run: () => {
-				const name = prompt("重命名", path.split("/").at(-1));
-				if (name) rename(ws, path, child(parent(path), name));
-			},
+			run: () =>
+				requestAction({
+					title: "重命名",
+					initial: path.slice(path.lastIndexOf("/") + 1),
+					message: "重命名后请手动更新引用。",
+					submit: "保存",
+					run: (name) => rename(ws, path, child(parent(path), name)),
+				}),
 		},
 		{
 			label: "删除",
-			run: () => {
-				if (
-					confirm(
-						`删除 ${path}${directory ? " 和所有内容" : ""}？请手动更新引用。空文件夹不纳入历史。`,
-					)
-				)
-					ws.settle()
-						.then(() => ws.rpc.call("fs.delete", { path }))
-						.catch(ws.fault);
-			},
+			run: () =>
+				requestAction({
+					title: `删除${directory ? "文件夹" : "文件"}`,
+					message: `删除 ${path}${directory ? " 和所有内容" : ""}？请手动更新引用。空文件夹不纳入历史。`,
+					submit: "删除",
+					run: () =>
+						ws
+							.settle()
+							.then(() => ws.rpc.call("fs.delete", { path }))
+							.catch(ws.fault),
+				}),
 		},
 	);
 	return actions;
@@ -134,12 +143,16 @@ export function drop(ws: WorkspaceView, target: Target) {
 		const entry = ws.store.getState().files.find((f) => f.path === path);
 		if (!entry) return;
 		if ("agent" in target && !entry.directory) attach(ws, entry.path);
-		if ("dir" in target)
-			rename(
-				ws,
-				entry.path,
-				child(target.dir, path.slice(path.lastIndexOf("/") + 1)),
-			);
+		if ("dir" in target) {
+			const to = child(target.dir, path.slice(path.lastIndexOf("/") + 1));
+			if (to !== path)
+				requestAction({
+					title: "移动",
+					message: `将 ${path} 移至 ${to}？请手动更新引用。`,
+					submit: "移动",
+					run: () => rename(ws, entry.path, to),
+				});
+		}
 	}
 	return "editor" in target
 		? { onDragOverCapture: handle, onDropCapture: handle }

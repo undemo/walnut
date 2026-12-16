@@ -4,23 +4,24 @@ import {
 	copyFileSync,
 	existsSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
+	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 const stage = resolve(process.argv[2] ?? "out/win/stage");
 const msvcTarget = "x86_64-pc-windows-msvc";
 const cargoDir = resolve(process.env.CARGO_TARGET_DIR ?? "target");
-const cache = join(process.env.LOCALAPPDATA, "LeafBuild");
-const store = join(cache, "pnpm-store");
+const bin = process.env.LEAF_UCRT_BIN ?? "C:/msys64/ucrt64/bin";
 const options = { stdio: "inherit" };
 
 function pnpm(cwd, ...args) {
 	execFileSync("cmd.exe", ["/d", "/c", "pnpm.cmd", ...args], {
 		...options,
 		cwd,
-		env: { ...process.env, npm_config_store_dir: store },
 	});
 }
 
@@ -49,81 +50,77 @@ function buildNative() {
 function stagePrograms() {
 	const live = process.env.LEAF_LIVE_DIR ?? "out/win/ucrt64";
 	const tools = process.env.LEAF_TOOLS_DIR ?? "out/win/inputs/tools";
-	const bin = process.env.LEAF_UCRT_BIN ?? "C:/msys64/ucrt64/bin";
 	const objdump = process.env.LEAF_OBJDUMP ?? join(bin, "objdump.exe");
+	const dest = join(stage, "bin");
+	const lib = join(stage, "lib");
+	for (const path of [dest, lib, join(stage, "web")])
+		rmSync(path, { recursive: true, force: true });
+	mkdirSync(dest, { recursive: true });
+	copyFileSync(join(bin, "../share/misc/magic.mgc"), join(dest, "magic.mgc"));
 
-	function install(directory, programs, searchDirs = []) {
-		const dest = join(stage, directory);
-		mkdirSync(dest, { recursive: true });
-		const files = new Map(Object.entries(programs));
-		for (const [name, source] of files) {
-			copyFileSync(source, join(dest, name));
-			const imports = execFileSync(objdump, ["-p", source], {
-				encoding: "utf8",
-				maxBuffer: 32 * 1024 * 1024,
-			});
-			const dlls = [...imports.matchAll(/DLL Name:\s*(\S+\.dll)/gi)].map(
-				(match) => match[1],
-			);
-			// MSYS2's SDL2 compatibility layer loads SDL3 dynamically.
-			if (name.toLowerCase() === "sdl2.dll") dlls.push("SDL3.dll");
-			for (const dll of dlls) {
-				if (files.has(dll)) continue;
-				const path = [dirname(source), ...searchDirs]
-					.map((dir) => join(dir, dll))
-					.find(existsSync);
-				if (path) files.set(dll, path);
-			}
-		}
-	}
-	install(
-		"live",
-		{
-			"texpresso.exe": join(live, "texpresso.exe"),
-			"texpresso-xetex.exe": join(live, "texpresso-xetex.exe"),
-		},
-		[bin],
+	// Share MSYS2 runtime libraries across the engine and the image tools.
+	const files = new Set([
+		join(live, "texpresso.exe"),
+		join(live, "texpresso-xetex.exe"),
+		process.env.LEAF_TECTONIC ?? join(tools, "tectonic", "tectonic.exe"),
+		process.env.LEAF_MUTOOL ?? join(bin, "mutool.exe"),
+		...["file", "vips", "vipsheader", "rsvg-convert", "xz"].map((name) =>
+			join(bin, `${name}.exe`),
+		),
+	]);
+	const modules = readdirSync(join(bin, "../lib")).find((name) =>
+		name.startsWith("vips-modules-"),
 	);
-	install("tools/xz", { "xz.exe": join(bin, "xz.exe") });
-	for (const [dir, name] of [
-		["tectonic", "tectonic"],
-		["mupdf", "mutool"],
-	]) {
-		const exe = `${name}.exe`;
-		install(join("tools", dir), {
-			[exe]: process.env[`LEAF_${name.toUpperCase()}`] ?? join(tools, dir, exe),
+	const plugins = join(lib, modules);
+	mkdirSync(plugins, { recursive: true });
+	for (const plugin of ["vips-heif.dll", "vips-poppler.dll"])
+		files.add(join(bin, "../lib", modules, plugin));
+	for (const source of files) {
+		const name = basename(source);
+		const target = join(
+			basename(dirname(source)) === modules ? plugins : dest,
+			name,
+		);
+		if (existsSync(target)) continue;
+		copyFileSync(source, target);
+		const imports = execFileSync(objdump, ["-p", source], {
+			encoding: "utf8",
+			maxBuffer: 32 * 1024 * 1024,
 		});
+		const dlls = [...imports.matchAll(/DLL Name:\s*(\S+\.dll)/gi)].map(
+			(m) => m[1],
+		);
+		// MSYS2's SDL2 compatibility layer loads SDL3 dynamically.
+		if (name.toLowerCase() === "sdl2.dll") dlls.push("SDL3.dll");
+		for (const dll of dlls) {
+			const path = [dirname(source), bin]
+				.map((dir) => join(dir, dll))
+				.find(existsSync);
+			if (path) files.add(path);
+		}
 	}
 }
 
 function stageElectron() {
-	const source = "scripts/windows/electron";
+	const source = "scripts/electron";
 	const manifest = JSON.parse(
 		readFileSync(join(source, "package.json"), "utf8"),
 	);
 	manifest.build.directories = { app: ".", output: resolve("dist") };
 	writeFileSync(join(stage, "package.json"), JSON.stringify(manifest, null, 2));
-	copyFileSync(join(source, "main.js"), join(stage, "main.js"));
+	for (const file of ["main.js", "preload.cjs"])
+		copyFileSync(join(source, file), join(stage, file));
 }
 
-mkdirSync(cache, { recursive: true });
 buildNative();
 pnpm(".", "install", "--frozen-lockfile");
 stageElectron();
-execFileSync(
-	process.execPath,
-	["scripts/tex.mjs", "--seed", join(stage, "tex-base-2026")],
-	{
+const seed = join(stage, "tex-base-2026");
+if (!existsSync(join(seed, "bin")))
+	execFileSync(process.execPath, ["scripts/tex.mjs", "--seed", seed], {
 		...options,
-		env: {
-			...process.env,
-			LEAF_XZ: join(
-				process.env.LEAF_UCRT_BIN ?? "C:/msys64/ucrt64/bin",
-				"xz.exe",
-			),
-		},
-	},
-);
+		env: { ...process.env, LEAF_XZ: join(bin, "xz.exe") },
+	});
 execFileSync(
 	process.execPath,
 	[
@@ -139,4 +136,24 @@ execFileSync(process.execPath, ["scripts/build-web.mjs"], {
 	env: { ...process.env, LEAF_WEB_DIR: join(stage, "web") },
 });
 pnpm(stage, "dlx", "electron-builder@26.18.1", "--publish", "never");
-console.log(resolve("dist/walnut.exe"));
+function size(path) {
+	const info = statSync(path);
+	return info.isDirectory()
+		? readdirSync(path).reduce((sum, file) => sum + size(join(path, file)), 0)
+		: info.size;
+}
+function report(name, bytes) {
+	console.log(`${name}: ${(bytes / 1024 / 1024).toFixed(1)} MiB`);
+}
+const unpacked = resolve("dist/win-unpacked");
+const app = join(unpacked, "resources/app");
+for (const name of readdirSync(app)) report(name, size(join(app, name)));
+const programs = join(app, "bin");
+for (const file of readdirSync(programs)) {
+	const bytes = size(join(programs, file));
+	if (bytes >= 10 * 1024 * 1024) report(`  bin/${file}`, bytes);
+}
+report("Electron", size(unpacked) - size(app));
+report("Installed", size(unpacked));
+for (const file of readdirSync("dist").filter((f) => f.endsWith(".exe")))
+	report(file, size(join("dist", file)));

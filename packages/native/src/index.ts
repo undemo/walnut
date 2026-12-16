@@ -2,10 +2,10 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const nativePath =
-	process.platform === "win32"
-		? (process.env.LEAF_NATIVE_PATH ??
-			resolve("out/win/stage/native/leaf.node"))
-		: "/build/leaf.node";
+	process.env.LEAF_NATIVE_PATH ??
+	(process.platform === "win32"
+		? resolve("out/win/stage/native/leaf.node")
+		: "/build/leaf.node");
 
 const binding: typeof import("./binding.d.ts") = createRequire(import.meta.url)(
 	nativePath,

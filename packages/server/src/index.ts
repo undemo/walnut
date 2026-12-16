@@ -7,6 +7,7 @@ import { basename, join } from "node:path";
 import { environmentModels, fileCredentials } from "@leaf/agent";
 import {
 	defineHandlers,
+	filePath,
 	LeafError,
 	type Notice,
 	type Payload,
@@ -39,6 +40,7 @@ import { Translated } from "./services/translated.ts";
 import { removeProject } from "./services/trash.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
+import { sourcePath } from "./workspace/files.ts";
 import { pathKey, projectRoot, windows } from "./workspace/paths.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
@@ -172,6 +174,10 @@ export async function serve(
 	}
 	return {
 		url,
+		revealPath(id: string | null, file?: string) {
+			const dir = library ? library.path(projectId.parse(id)) : root;
+			return file === undefined ? dir : sourcePath(dir, filePath.parse(file));
+		},
 		close: () => {
 			if (!closing)
 				closing = close().catch((error) => {

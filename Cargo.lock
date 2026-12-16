@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-bench"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "leaf-blocks",
@@ -1403,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-blocks"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "codebook-tree-sitter-latex",
  "insta",
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-core"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "serde",
  "thiserror",
@@ -1428,7 +1428,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-live"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "leaf-core",
@@ -1439,7 +1439,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-node"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "leaf-blocks",
  "leaf-core",
@@ -1455,7 +1455,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-synctex"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "flate2",
  "leaf-core",
@@ -1465,7 +1465,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-tex"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "base64",
  "image",
@@ -1484,7 +1484,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-vcs"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "gix",
  "gix-fs",

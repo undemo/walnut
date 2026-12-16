@@ -1,0 +1,49 @@
+{
+	"name": "walnut",
+	"version": "0.6.0",
+	"private": true,
+	"type": "module",
+	"main": "main.js",
+	"build": {
+		"appId": "app.walnut.desktop",
+		"productName": "walnut",
+		"artifactName": "walnut-${version}-${arch}.${ext}",
+		"electronVersion": "45.7.0",
+		"asar": false,
+		"npmRebuild": false,
+		"files": [
+			"main.js",
+			"preload.cjs",
+			"app/main.js",
+			"app/descriptions.zh.json",
+			"native/leaf.node",
+			"web/**/*",
+			"tex-base-2026/**/*",
+			"bin/**/*",
+			"lib/**/*"
+		],
+		"win": {
+			"target": [
+				{
+					"target": "nsis",
+					"arch": [
+						"x64"
+					]
+				}
+			],
+			"signAndEditExecutable": false
+		},
+		"electronLanguages": [
+			"en-US",
+			"zh-CN",
+			"zh-TW"
+		],
+		"nsis": {
+			"oneClick": true,
+			"perMachine": false,
+			"createDesktopShortcut": true,
+			"createStartMenuShortcut": true,
+			"runAfterFinish": false
+		}
+	}
+}

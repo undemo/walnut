@@ -1,6 +1,11 @@
 {
 	"files": {
-		"includes": ["packages/**", "*.json", "scripts/**/*.mjs"]
+		"includes": [
+			"packages/**",
+			"*.json",
+			"scripts/**/*.mjs",
+			"scripts/electron/**"
+		]
 	},
 	"formatter": {
 		"enabled": true

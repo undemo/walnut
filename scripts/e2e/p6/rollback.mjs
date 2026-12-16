@@ -34,6 +34,7 @@ export async function restore(ctx, old) {
 	const edited = await baseline(root);
 	await milestone(page);
 	await click(page, "回滚项目");
+	await click(page.locator(".action-dialog"), "回滚");
 	await button(page, "撤销").waitFor();
 	assert.deepEqual(await baseline(root), old);
 	await wait(() => ctx.status.entries.every((e) => e.status === "synced"));
@@ -46,6 +47,7 @@ export async function restore(ctx, old) {
 	const file = page.locator(`.comparison [data-path="${path}"]`);
 	await file.locator("summary").click();
 	await click(file, "回滚文件");
+	await click(page.locator(".action-dialog"), "回滚");
 	await button(page, "撤销").waitFor();
 	assert.equal(await text(root, "en"), old.en);
 	assert.equal(await text(root, "zh"), edited.zh);
@@ -58,6 +60,7 @@ export async function restore(ctx, old) {
 	await click(page, "撤销");
 	await page.getByText("已撤销", { exact: true }).waitFor();
 	await click(page, "回滚项目");
+	await click(page.locator(".action-dialog"), "回滚");
 	await wait(async () => (await text(root, "zh")) === old.zh);
 	await sourceTab(page);
 	await click(page, "文件");
