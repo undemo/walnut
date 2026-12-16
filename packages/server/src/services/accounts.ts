@@ -1,4 +1,9 @@
-import { type AuthPrompt, accounts, type CredentialStore } from "@leaf/agent";
+import {
+	type AuthPrompt,
+	accounts,
+	authMessage,
+	type CredentialStore,
+} from "@leaf/agent";
 import {
 	type Account,
 	LeafError,
@@ -86,10 +91,7 @@ export class AccountsService {
 				used: data.usage,
 			};
 		} catch (error) {
-			throw new LeafError(
-				"model_unavailable",
-				error instanceof Error ? error.message : String(error),
-			);
+			throw new LeafError("model_unavailable", authMessage(error));
 		}
 	}
 	async list() {
@@ -142,7 +144,7 @@ export class AccountsService {
 		} catch (error) {
 			emit({
 				type: "failed",
-				message: error instanceof Error ? error.message : String(error),
+				message: authMessage(error),
 			});
 		} finally {
 			if (this.active.get(provider) === pending) this.active.delete(provider);

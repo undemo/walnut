@@ -96,25 +96,45 @@ test("translation uses only DeepSeek even with earlier available presets", async
 		completeTranslation(models, "翻译", "text", new AbortController().signal),
 	).rejects.toMatchObject({ code: "model_unavailable" });
 });
-test.each([
-	"oauth",
-	"auth",
-] as const)("reports %s failures before starting a run", async (code) => {
+test("only rejected credentials request a new login before starting a run", async () => {
 	const models = await environmentModels(new InMemoryCredentialStore());
 	const session = await AgentSession.create(root, preset, {
 		models,
 		publish: vi.fn(),
 	});
-	const auth = vi
-		.spyOn(models, "getAuth")
-		.mockRejectedValueOnce(new ModelsError(code, "expired"));
-	await expect(session.prompt("你好", [], port)).rejects.toMatchObject({
-		code: "model_unavailable",
-		message: "账号登录已失效，请在 设置 → Agent 重新登录",
-	});
-	const original = new Error("network");
-	auth.mockRejectedValueOnce(original);
-	await expect(session.prompt("你好", [], port)).rejects.toBe(original);
+	const auth = vi.spyOn(models, "getAuth");
+	const expired = "账号登录已失效，请在 设置 → Agent 重新登录";
+	for (const [detail, expected] of [
+		['failed (400): {"error":"invalid_grant"}', expired],
+		['failed (400): {"error":{"code":"refresh_token_revoked"}}', expired],
+		["failed (401): unauthorized", expired],
+		["failed (503): upstream", "OAuth refresh: failed (503)"],
+		[
+			'response missing fields: {"access_token":"private"}',
+			"OAuth refresh: response missing fields",
+		],
+	] as const) {
+		auth.mockRejectedValueOnce(
+			new ModelsError("oauth", "OAuth refresh", { cause: new Error(detail) }),
+		);
+		await expect(session.prompt("你好", [], port)).rejects.toMatchObject({
+			code: "model_unavailable",
+			message: expected,
+		});
+	}
+	for (const error of [
+		new ModelsError("auth", "credential store unavailable"),
+		new ModelsError("oauth", "OAuth auth derivation failed", {
+			cause: new Error("Cannot find module /build/openai-codex.js"),
+		}),
+		new Error("network"),
+	]) {
+		auth.mockRejectedValueOnce(error);
+		await expect(session.prompt("你好", [], port)).rejects.toMatchObject({
+			code: "model_unavailable",
+			message: error.message,
+		});
+	}
 });
 test("a removed OpenRouter model is read-only even with valid credentials", async () => {
 	const catalog = builtinModels({

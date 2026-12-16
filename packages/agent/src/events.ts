@@ -65,6 +65,7 @@ export class EventMapper {
 		cost: 0,
 	};
 	context = 0;
+	unauthorized = false;
 	reason: Extract<AgentEvent, { type: "end" }>["reason"] = "completed";
 	add(usage: PiUsage) {
 		this.usage.requests++;

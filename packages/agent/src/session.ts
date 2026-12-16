@@ -7,7 +7,6 @@ import {
 	type Message,
 	type Model,
 	type Models,
-	ModelsError,
 } from "@earendil-works/pi-ai";
 import {
 	type AgentEvent,
@@ -37,7 +36,7 @@ import {
 import { EventMapper, replay } from "./events.ts";
 import { questionImages, turnHistory } from "./history.ts";
 import { type Entry, Journal } from "./journal.ts";
-import { availableModel } from "./models.ts";
+import { authMessage, availableModel, loginExpired } from "./models.ts";
 import { paperTools } from "./tools.ts";
 
 type Publish = (notice: Payload<"agent.event">) => void;
@@ -236,18 +235,10 @@ export class AgentSession {
 				);
 
 			await models.getAuth(model).catch((error: unknown) => {
-				if (
-					error instanceof ModelsError &&
-					(error.code === "oauth" || error.code === "auth")
-				)
-					throw new LeafError(
-						"model_unavailable",
-						"账号登录已失效，请在 设置 → Agent 重新登录",
-					);
-				throw error;
+				throw new LeafError("model_unavailable", authMessage(error));
 			});
 			// Built after any compaction: pi derives the leading system message from initial state.
-			const create = async () =>
+			const create = async (mapper: EventMapper) =>
 				new Agent({
 					...toolBudget(),
 					initialState: {
@@ -271,6 +262,7 @@ export class AgentSession {
 							...(m.provider === "openai-codex" && {
 								transport: "sse",
 								onResponse: ({ status, headers }) => {
+									mapper.unauthorized = status === 401;
 									if (status === 200)
 										this.runtime.recordQuota?.(m.provider, headers);
 								},
@@ -342,7 +334,7 @@ export class AgentSession {
 		this.messages.splice(0, cut, summaryMessage(summary));
 	}
 	private async generate(
-		create: () => Promise<Agent>,
+		create: (mapper: EventMapper) => Promise<Agent>,
 		model: Model<Api>,
 		run: Run,
 		input: string,
@@ -355,7 +347,7 @@ export class AgentSession {
 		try {
 			const cut = compactionCut(this.messages);
 			if (cut !== undefined) await this.compact(model, cut, mapper);
-			const agent = await create();
+			const agent = await create(mapper);
 			this.active = agent;
 			const unsubscribe = agent.subscribe((e) =>
 				mapper.handle(e, emit, async (m) => {
@@ -376,7 +368,7 @@ export class AgentSession {
 			events.push({
 				type: "error",
 				code: "model_error",
-				message: "模型生成失败或超出限制",
+				message: mapper.unauthorized ? loginExpired : "模型生成失败或超出限制",
 			});
 		events.push(mapper.end());
 		try {

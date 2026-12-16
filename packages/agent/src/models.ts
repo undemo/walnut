@@ -8,6 +8,30 @@ import {
 } from "@earendil-works/pi-ai";
 import { LeafError, type Session } from "@leaf/protocol";
 
+export const loginExpired = "账号登录已失效，请在 设置 → Agent 重新登录";
+
+/** pi wraps both local failures and OAuth responses in the same ModelsError. */
+export function authMessage(error: unknown): string {
+	const message = error instanceof Error ? error.message : String(error);
+	const cause =
+		error instanceof Error && error.cause instanceof Error
+			? error.cause
+			: error;
+	if (
+		(cause instanceof Error && "status" in cause && cause.status === 401) ||
+		/\b(?:invalid_grant|invalid_token|refresh_token_(?:expired|revoked|reused|invalid))\b/i.test(
+			message,
+		) ||
+		/(?:\b(?:status|HTTP) 401\b|\(401\)|\b401 Unauthorized\b)/i.test(message)
+	)
+		return loginExpired;
+	// Token endpoints may include credentials in malformed response bodies.
+	return message.replace(
+		/(response missing fields|failed \(\d+\)|failed with status \d+): [\s\S]*/i,
+		"$1",
+	);
+}
+
 export const accounts = [
 	{ provider: "openai-codex", type: "oauth", name: "ChatGPT 套餐" },
 	{ provider: "openai", type: "api_key", name: "OpenAI API" },
