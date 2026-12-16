@@ -54,6 +54,7 @@ pub enum LiveEvent {
 struct Run {
     revision: u32,
     serial: u32,
+    bootstrapping: bool,
     ended: bool,
     trace: Vec<Value>,
     rasterized: Vec<usize>,

@@ -22,6 +22,7 @@ impl Live {
             .process
             .as_ref()
             .ok_or_else(|| TexError::Live("engine is not running".into()))?;
+        let limit = if self.run.bootstrapping { 60 } else { 15 };
         match child.rx.recv_timeout(wait) {
             Ok(event) => {
                 self.event(event?)?;
@@ -30,11 +31,11 @@ impl Live {
             Err(RecvTimeoutError::Disconnected) => Err(TexError::Live("engine exited".into())),
             Err(RecvTimeoutError::Timeout)
                 if (!self.run.ended || !self.pending.is_empty())
-                    && self.last_progress.elapsed() > Duration::from_secs(15) =>
+                    && self.last_progress.elapsed() > Duration::from_secs(limit) =>
             {
-                Err(TexError::Live(
-                    "engine made no progress for 15 seconds".into(),
-                ))
+                Err(TexError::Live(format!(
+                    "engine made no progress for {limit} seconds"
+                )))
             }
             Err(RecvTimeoutError::Timeout) => Ok(false),
         }
@@ -65,6 +66,7 @@ impl Live {
             _ => {}
         }
         if tag.starts_with("leaf-") {
+            self.run.bootstrapping = false;
             self.last_progress = Instant::now();
             if tag != "leaf-frame" {
                 self.run.trace.push(Value::Array(e));

@@ -198,6 +198,13 @@ impl Live {
         self.pending.clear();
         self.pages.current.clear();
         self.reset_run(self.desired, 1, now());
+        // XeTeX builds the format before opening its event channel on a fresh installation.
+        self.run.bootstrapping = cfg!(any(windows, target_os = "linux"))
+            && std::env::var_os("XDG_CACHE_HOME").is_some_and(|cache| {
+                !std::path::Path::new(&cache)
+                    .join("texpresso/format/texlive-xelatex.ini.fmt")
+                    .is_file()
+            });
         let cursor = self.cursor.as_ref().map(|(p, n)| (p.as_str(), *n));
         self.process = Some(Process::start(
             self.project.dir.path(),

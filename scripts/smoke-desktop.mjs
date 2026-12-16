@@ -3,18 +3,24 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 import { _electron } from "playwright-core";
 
 const dir = await mkdtemp(join(tmpdir(), "walnut-smoke-"));
 const shots = "out/0.6.0";
 await mkdir(shots, { recursive: true });
 const [exe, ...args] = process.argv.slice(2);
-const launch = (...flags) =>
-	_electron.launch({
+async function launch(...flags) {
+	const app = await _electron.launch({
 		executablePath: resolve(exe),
 		args: [...args, ...flags, `--user-data-dir=${join(dir, "profile")}`],
 		env: { ...process.env, WALNUT_LIBRARY: join(dir, "library") },
 	});
+	createInterface({ input: app.process().stdout }).on("line", (line) => {
+		if (line.includes('"msg":"preview.')) console.log(line);
+	});
+	return app;
+}
 let app = await launch();
 let page = await app.firstWindow();
 page.setDefaultTimeout(30000);
@@ -31,6 +37,7 @@ async function cachedEdit() {
 	await app.close();
 	app = await launch("--force-device-scale-factor=2");
 	page = await app.firstWindow();
+	page.setDefaultTimeout(30000);
 	const frames = new Map();
 	let restored;
 	page.on("websocket", (socket) =>
@@ -73,7 +80,9 @@ try {
 	await page.getByLabel("项目名称").fill("Example");
 	await click("创建空白项目");
 	await page.locator(".original .cm-content").waitFor();
-	await page.locator(".pages img").first().waitFor();
+	// A clean Windows install builds both XeTeX and Tectonic formats on the first paper.
+	const timeout = process.platform === "win32" ? 90000 : 30000;
+	await page.locator(".pages img").first().waitFor({ timeout });
 	const file = join(dir, "result.pdf");
 	const download = await app.evaluateHandle(
 		({ session }, path) => ({
@@ -86,7 +95,7 @@ try {
 		}),
 		file,
 	);
-	await click("下载 PDF");
+	await page.getByRole("button", { name: "下载 PDF" }).click({ timeout });
 	assert.equal(await download.evaluate((d) => d.finished), "completed");
 	const pdf = await readFile(file);
 	assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
