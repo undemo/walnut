@@ -15,58 +15,92 @@ function project(value: number, from: number, to: number) {
 		: to + ((value - from) * (1 - to)) / (1 - from);
 }
 
-type Link = { id: string; left: Panel; right: Panel };
+export type Paragraphs = {
+	original: Panel;
+	offset(source: Panel, click?: number): number | undefined;
+};
+type Link = { id: string; left: Panel; right: Panel; paragraphs?: Paragraphs };
+export function isLocked(link: Link, toggles: ReadonlySet<string>) {
+	return !!link.paragraphs !== toggles.has(link.id);
+}
+
 export function scrollSync(
 	pairs: Link[],
-	locks: ReadonlySet<string>,
+	toggles: ReadonlySet<string>,
 	anchors: Map<string, Alignment>,
 ) {
 	const last = new Map<Panel, number>();
-	for (const { left, right } of pairs)
-		for (const node of [left, right]) last.set(node, node.scrollTop);
+	const paired = new Set<Panel>();
+	let driver:
+		| { source: Panel; inverted: boolean; click?: number | undefined }
+		| undefined;
+	for (const pair of pairs) {
+		for (const node of [pair.left, pair.right]) {
+			last.set(node, node.scrollTop);
+			if (pair.paragraphs) paired.add(node);
+		}
+		if (pair.paragraphs && isLocked(pair, toggles))
+			driver = { source: pair.paragraphs.original, inverted: false };
+	}
 
-	let driver: { source: Panel; alt: boolean } | undefined;
 	function refresh() {
 		if (!driver) return;
-		const { source, alt } = driver;
+		const { source, inverted, click } = driver;
 		last.set(source, source.scrollTop);
 		const start = fraction(source);
-		if (start === undefined) return;
-
-		const positions = new Map([[source, start]]);
+		if (start === undefined && click === undefined) return;
+		const positions = new Map([[source, start ?? 0]]);
 		for (const [node, value] of positions) {
-			for (const { left, right, id } of pairs) {
+			for (const pair of pairs) {
+				const { left, right, id, paragraphs } = pair;
 				if (node !== left && node !== right) continue;
 				const peer = node === left ? right : left;
 				if (positions.has(peer)) continue;
 				const extent = peer.scrollHeight - peer.clientHeight;
 				if (extent <= 0) continue;
-				const locked = locks.has(id);
-				if (locked && alt) {
-					const a = fraction(left),
-						b = fraction(right);
-					if (a !== undefined && b !== undefined)
-						anchors.set(id, { left: a, right: b });
+				const locked = isLocked(pair, toggles);
+				if (locked === inverted) {
+					if (locked && !paragraphs) {
+						const a = fraction(left),
+							b = fraction(right);
+						if (a !== undefined && b !== undefined)
+							anchors.set(id, { left: a, right: b });
+					}
 					continue;
 				}
-				if (!locked && !alt) continue;
-				const anchor = anchors.get(id);
-				const next = !anchor
-					? value
-					: node === left
-						? project(value, anchor.left, anchor.right)
-						: project(value, anchor.right, anchor.left);
+				let next = value;
+				if (paragraphs) {
+					const y = paragraphs.offset(node, click);
+					if (y === undefined) continue;
+					next = Math.max(0, Math.min(1, y / extent));
+				} else {
+					const anchor = anchors.get(id);
+					if (anchor)
+						next =
+							node === left
+								? project(value, anchor.left, anchor.right)
+								: project(value, anchor.right, anchor.left);
+				}
 				positions.set(peer, next);
-				peer.scrollTop = next * extent;
+				if (!paragraphs || Math.abs(peer.scrollTop - next * extent) > 0.5)
+					peer.scrollTop = next * extent;
 				// A browser may round the requested position to a device pixel.
 				last.set(peer, peer.scrollTop);
 			}
 		}
 	}
 	return {
-		scroll(source: Panel, alt: boolean) {
+		// CodeMirror can adjust a follower's scrollTop while measuring wrapped lines.
+		// Only input in that pane can make it the driver of a bilingual pair.
+		intent(source: Panel, inverted: boolean, click?: number) {
+			if (!paired.has(source)) return;
+			driver = { source, inverted, click };
+			if (click !== undefined) refresh();
+		},
+		scroll(source: Panel, inverted: boolean) {
 			if (last.get(source) === source.scrollTop) return;
-			driver = { source, alt };
+			if (paired.has(source) && driver && driver.source !== source) return;
+			driver = { source, inverted };
 			refresh();
 		},
 		refresh,

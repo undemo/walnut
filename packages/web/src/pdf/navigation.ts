@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
+import { mac } from "../shell/keys.ts";
 import { type Studio, useStudio } from "../shell/workspace.ts";
 
 type Panel = RefObject<HTMLDivElement | null>;
@@ -131,7 +132,7 @@ function wheelZoom(
 	box.addEventListener(
 		"wheel",
 		(e) => {
-			if (!e.ctrlKey && !e.metaKey) {
+			if (!e.ctrlKey && (mac || !e.metaKey)) {
 				if (seam) e.preventDefault();
 				else pause();
 				return;

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { scrollSync } from "./scrollSync.ts";
+import { interpolate } from "../bilingual-editor.ts";
+import { isLocked, type Paragraphs, scrollSync } from "./scrollSync.ts";
 
 function panel(extent: number) {
 	const clientHeight = 400;
@@ -117,4 +118,91 @@ test("a panel without overflow cannot reset the other panel", () => {
 	scroll(right, 240);
 	scroll(left, -12);
 	expect(right.scrollTop).toBe(240);
+});
+
+function bilingual() {
+	const original = panel(1000);
+	const shadow = panel(1200);
+	const paragraphs: Paragraphs = {
+		original,
+		offset(source, click) {
+			if (click !== undefined) return click;
+			return source === original
+				? interpolate(
+						[
+							[200, 600],
+							[1000, 1200],
+						],
+						source.scrollTop,
+					)
+				: interpolate(
+						[
+							[600, 200],
+							[1200, 1000],
+						],
+						source.scrollTop,
+					);
+		},
+	};
+	const link = { id: "paper", left: shadow, right: original, paragraphs };
+	const toggles = new Set<string>();
+	const sync = scrollSync([link], toggles, new Map());
+	return { original, shadow, link, toggles, sync };
+}
+
+test("start at the matching paragraph and only follow the most recent input", () => {
+	const { original, shadow, link, toggles, sync } = bilingual();
+	expect(isLocked(link, toggles)).toBe(true);
+	original.scrollTop = 200;
+	sync.refresh();
+	expect(shadow.scrollTop).toBe(600);
+	shadow.scrollTop = 612;
+	sync.scroll(shadow, false);
+	expect(original.scrollTop).toBe(200);
+	sync.intent(shadow, false);
+	shadow.scrollTop = 900;
+	sync.scroll(shadow, false);
+	expect(original.scrollTop).toBe(600);
+	sync.intent(original, false, 335);
+	expect(shadow.scrollTop).toBe(335);
+});
+
+test("inverting or unlocking does not replace paragraph anchors with a manual ratio", () => {
+	const { original, shadow, link, toggles, sync } = bilingual();
+	original.scrollTop = 150;
+	sync.scroll(original, true);
+	expect(shadow.scrollTop).toBe(0);
+	original.scrollTop = 200;
+	sync.scroll(original, false);
+	expect(shadow.scrollTop).toBe(600);
+	toggles.add(link.id);
+	original.scrollTop = 400;
+	sync.scroll(original, false);
+	expect(shadow.scrollTop).toBe(600);
+	original.scrollTop = 600;
+	sync.scroll(original, true);
+	expect(shadow.scrollTop).toBe(900);
+	toggles.clear();
+	original.scrollTop = 100;
+	sync.scroll(original, false);
+	expect(shadow.scrollTop).toBe(300);
+});
+
+test("a neighboring PDF follows its own proportional lock", () => {
+	const { original, shadow, link, toggles } = bilingual();
+	const pdf = panel(2000);
+	const ordinary = { id: "pdf", left: original, right: pdf };
+	const sync = scrollSync([link, ordinary], toggles, new Map());
+	sync.intent(shadow, false);
+	shadow.scrollTop = 600;
+	sync.scroll(shadow, false);
+	expect(original.scrollTop).toBe(200);
+	expect(pdf.scrollTop).toBe(0);
+	toggles.add("pdf");
+	sync.refresh();
+	expect(pdf.scrollTop).toBe(400);
+	pdf.scrollTop = 1200;
+	sync.scroll(pdf, false);
+	expect(original.scrollTop).toBe(600);
+	expect(shadow.scrollTop).toBe(900);
 });

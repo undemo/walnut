@@ -17,7 +17,7 @@ export const shortcuts = {
 } as const;
 export type Command = keyof typeof shortcuts;
 export const commands = Object.keys(shortcuts) as Command[];
-const mac = /Mac/.test(navigator.platform);
+export const mac = /Mac/.test(navigator.platform);
 export function combination(e: KeyboardEvent) {
 	if (
 		e.isComposing ||
