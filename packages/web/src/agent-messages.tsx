@@ -140,9 +140,29 @@ function Call({
 		</details>
 	);
 }
-function Prompt({ question }: { question: Question }) {
+function Prompt({ agent, question }: Props & { question: Question }) {
+	const sessionId = useStore(agent.state, (s) => s.id);
 	return (
 		<div className="question">
+			{sessionId && question.images && (
+				<div className="chat-images">
+					{question.images.map(({ id, thumbnail }, i) => (
+						<button
+							type="button"
+							key={id}
+							onClick={() =>
+								agent.ws.openChatImage(sessionId, id, `图片 #${i + 1}`)
+							}
+						>
+							<img
+								src={`data:image/jpeg;base64,${thumbnail}`}
+								alt={`图片 #${i + 1}`}
+							/>
+							<span>#{i + 1}</span>
+						</button>
+					))}
+				</div>
+			)}
 			{question.files?.map((f) => (
 				<blockquote key={f.path}>{f.path}</blockquote>
 			))}
@@ -162,7 +182,7 @@ function Message({
 }: Props & { event: AgentEvent; run: Run }) {
 	switch (e.type) {
 		case "start":
-			return <Prompt question={e.question} />;
+			return <Prompt agent={agent} question={e.question} />;
 		case "text":
 			return <Markdown source={e.delta} />;
 		case "tool-start": {

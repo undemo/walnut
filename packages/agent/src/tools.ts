@@ -32,7 +32,15 @@ const edit = z.strictObject({
 function hint(error: unknown) {
 	if (error instanceof ToolHint) return error.message;
 	if (error instanceof LeafError) {
-		if (error.code === "invalid_structure") return error.message.slice(0, 160);
+		if (
+			[
+				"sync_pending",
+				"sync_unavailable",
+				"invalid_params",
+				"invalid_structure",
+			].includes(error.code)
+		)
+			return error.message.slice(0, 160);
 		if (error.code === "anchor_lost" || error.code === "version_conflict")
 			return "原文已变化，请重新 read_blocks 定位目标。";
 		if (error.code === "file_unavailable")
@@ -163,6 +171,25 @@ function readTool(
 	);
 }
 
+function pdfTool(pdf: NonNullable<WorkspacePort["pdf"]>, image: boolean) {
+	return tool(
+		"view_pdf_page",
+		"看当前 PDF 第 N 页及源码块，省略页码看当前页。",
+		z.strictObject({ page: z.int().positive().optional() }),
+		async ({ page = pdf.page }, signal) => ({
+			page,
+			translated: pdf.translated,
+			...(await pdf.view(page, image, signal)),
+		}),
+		({ data, ...result }) => {
+			const content: (TextContent | ImageContent)[] = [
+				{ type: "text", text: JSON.stringify(result) },
+			];
+			if (data) content.push({ type: "image", mimeType: "image/png", data });
+			return content;
+		},
+	);
+}
 function fileTools({ files }: WorkspacePort, image: boolean) {
 	const tools = [
 		tool(
@@ -242,5 +269,6 @@ export function paperTools(
 			({ offset = 0 }) => diagnostics(port.current(), offset),
 		),
 		...fileTools(port, image),
+		...(port.pdf ? [pdfTool(port.pdf, image)] : []),
 	];
 }

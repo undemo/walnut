@@ -47,8 +47,17 @@ export const fileAnchor = z.strictObject({
 	kind: z.literal("file"),
 	path: filePath,
 });
+export const chatImageLimit = { count: 8, base64: 3300000 } as const;
+export const chatImage = z.object({
+	id: z.uuid(),
+	thumbnail: z.string().max(48000).startsWith("/9j/").base64(),
+});
 export const question = z.object({
 	text: z.string().trim().min(1).max(4096),
+	images: z.array(chatImage).max(chatImageLimit.count).optional(),
+	pdf: z
+		.object({ page: z.int().positive(), translated: z.boolean() })
+		.optional(),
 	anchors: z.array(agentAnchor).max(selectionLimit.count),
 	files: z.array(fileAnchor).max(selectionLimit.count).optional(),
 });
@@ -62,6 +71,7 @@ export const toolName = z.enum([
 	"read_file",
 	"image_info",
 	"view_image",
+	"view_pdf_page",
 ]);
 const usage = z.object({
 	requests: version,

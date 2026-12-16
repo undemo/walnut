@@ -274,7 +274,7 @@ function connection(
 		return dispatcher(
 			defineHandlers({
 				...projectHandlers(workspace, history, bilingual),
-				...agentHandlers(agent, workspace),
+				...agentHandlers(agent, workspace, () => current),
 				...historyHandlers(history),
 				...docHandlers(workspace, bilingual),
 				...bilingualHandlers(bilingual),

@@ -112,6 +112,11 @@ impl NativeLocator {
         .await
     }
     #[napi(ts_return_type = "Promise<unknown>")]
+    pub async fn page_lines(&self, page: u32) -> Result<Value> {
+        let map = self.lease()?;
+        blocking(move || Ok(json!(map.index().page_lines(page as usize)))).await
+    }
+    #[napi(ts_return_type = "Promise<unknown>")]
     pub async fn backward(&self, page: u32, x: f64, y: f64) -> Result<Value> {
         let map = self.lease()?;
         blocking(move || Ok(json!(map.index().backward(page as usize, x, y)))).await

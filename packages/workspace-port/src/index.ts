@@ -40,6 +40,25 @@ export interface ProjectFiles {
 /** Only public project files and explicit proposals are available to the model. */
 export interface WorkspacePort {
 	files: ProjectFiles;
+	pdf?: {
+		page: number;
+		translated: boolean;
+		view(
+			page: number,
+			image: boolean,
+			signal?: AbortSignal,
+		): Promise<{
+			items: {
+				id?: Block["id"];
+				path: FilePath;
+				kind: Block["kind"];
+				line: number;
+				text: string;
+			}[];
+			data?: string;
+			notice?: string;
+		}>;
+	};
 	blocks(signal?: AbortSignal): Promise<SourceBlock[]>;
 	current(): Pick<PreviewFrame, "revision" | "stage" | "diagnostics"> | null;
 	propose(

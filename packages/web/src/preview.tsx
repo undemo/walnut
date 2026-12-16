@@ -51,9 +51,10 @@ function currentPage(panel: HTMLElement) {
 		y = rect.top + rect.height / 2;
 	for (const offset of [0, -24, 24]) {
 		const sheet = document
-			.elementFromPoint(x, y + offset)
-			?.closest<HTMLElement>("[data-sheet]");
-		if (sheet && panel.contains(sheet)) return Number(sheet.dataset.sheet);
+			.elementsFromPoint(x, y + offset)
+			.find((el) => el.matches("[data-sheet]") && panel.contains(el));
+
+		if (sheet) return Number(sheet.getAttribute("data-sheet"));
 	}
 	return undefined;
 }

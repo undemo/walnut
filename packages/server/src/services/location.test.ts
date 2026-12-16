@@ -41,6 +41,7 @@ function fixture(
 	const map: NativeLocator = {
 		close: vi.fn(),
 		highlights: vi.fn(),
+		pageLines: vi.fn(),
 		backward: vi.fn(),
 		select: vi.fn(),
 	};
@@ -144,6 +145,7 @@ it("finishes the same live click when its closed page record arrives after the p
 	const map: NativeLocator = {
 		close: vi.fn(),
 		highlights: vi.fn(),
+		pageLines: vi.fn(),
 		backward: vi.fn(),
 		select: vi.fn(),
 	};

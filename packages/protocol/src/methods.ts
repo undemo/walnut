@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
 	agentEvent,
+	chatImageLimit,
 	fileAnchor,
 	instructions,
 	modelConfig,
@@ -127,9 +128,21 @@ export const methods = {
 		doc.extend({ path: push.shape.path, range }),
 		z.object({ anchors: question.shape.anchors }),
 	),
+	"agent.storeImage": method(
+		bySession.extend({
+			data: z.string().max(chatImageLimit.base64).startsWith("/9j/").base64(),
+		}),
+		z.object({ id: z.uuid() }),
+	),
+	"agent.getImage": method(
+		bySession.extend({ id: z.uuid() }),
+		z.object({ data: z.string() }),
+	),
 	"agent.prompt": method(
 		bySession.extend({
 			text: question.shape.text,
+			images: question.shape.images,
+			page: z.int().positive().optional(),
 			anchors: z.array(question.shape.anchors.element),
 			files: z.array(fileAnchor).optional(),
 		}),

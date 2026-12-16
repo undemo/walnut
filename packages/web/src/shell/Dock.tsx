@@ -11,7 +11,7 @@ import { Comparison } from "../history.tsx";
 import { PdfTools, Preview } from "../preview.tsx";
 import { Sidebar } from "../sidebar.tsx";
 import { Chat } from "../timeline.tsx";
-import { bindFiles, FilePanel } from "./FilePanel.tsx";
+import { bindFiles, ChatImage, FilePanel } from "./FilePanel.tsx";
 import { restore } from "./layout.ts";
 import { ScrollLocks } from "./ScrollLocks.tsx";
 import { useStudio } from "./workspace.ts";
@@ -20,6 +20,7 @@ import "./dock.css";
 
 const components = {
 	chat: Chat,
+	attachment: ChatImage,
 	side: () => <Sidebar workspace={useStudio().ws} />,
 	source: FilePanel,
 	file: FilePanel,
@@ -66,11 +67,16 @@ function Tab({ api, params }: IDockviewPanelHeaderProps) {
 			{title}
 			{(api.id === "diff" ||
 				api.id === "chat" ||
+				api.id.startsWith("attachment-") ||
 				api.id.startsWith("file-")) && (
 				<button
 					type="button"
 					aria-label={
-						path ? `关闭 ${title}` : api.id === "chat" ? "关闭对话" : "关闭差异"
+						path
+							? `关闭 ${title}`
+							: api.id === "chat"
+								? "关闭对话"
+								: `关闭 ${title}`
 					}
 					onClick={() => api.close()}
 				>

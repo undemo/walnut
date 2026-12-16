@@ -9,6 +9,7 @@ import type {
 	Result,
 	RpcClient,
 	Selection,
+	Session,
 	TexState,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
@@ -85,6 +86,8 @@ export class WorkspaceView {
 	}
 	private focus = 0;
 	mainFile?: FilePath;
+	openChatImage: (sessionId: Session["id"], id: string, title: string) => void =
+		() => {};
 	activateSource: (path: FilePath) => void = () => {};
 	visiblePage: () => number | undefined = () => undefined;
 	matches(index: number, hash: string) {

@@ -1,5 +1,6 @@
 import {
 	appendEvent,
+	chatImageLimit,
 	type Patch,
 	type PatchView,
 	type Payload,
@@ -9,6 +10,7 @@ import {
 	type Session,
 } from "@leaf/protocol";
 import { createStore } from "zustand/vanilla";
+import { type DraftImage, prepareImage, tags } from "./agent-images.ts";
 import { AgentSelections } from "./agent-selections.ts";
 import type { WorkspaceView } from "./store.ts";
 
@@ -26,6 +28,8 @@ type State = {
 	items: PatchView[];
 
 	draft: string;
+	images: DraftImage[];
+	processing: boolean;
 	error: string;
 	busy: boolean;
 	loading: boolean;
@@ -51,6 +55,8 @@ export class AgentView {
 		items: [],
 
 		draft: "",
+		images: [],
+		processing: false,
 		error: "",
 		busy: false,
 		loading: false,
@@ -192,8 +198,42 @@ export class AgentView {
 			await this.create(choice);
 		});
 	}
+	async addImages(files: File[], input: HTMLTextAreaElement) {
+		const { images, processing } = this.state.getState();
+		if (processing) return;
+		if (files.length + images.length > chatImageLimit.count)
+			return this.fail(Error("一次最多添加 8 张图片"));
+		this.state.setState({ processing: true, error: "" });
+		try {
+			const prepared = [];
+			for (const file of files) prepared.push(await prepareImage(file));
+			const { images: current } = this.state.getState();
+			input.setRangeText(
+				(/图片 #\d+$/.test(input.value.slice(0, input.selectionStart))
+					? " "
+					: "") + tags(current.length, prepared.length),
+				input.selectionStart,
+				input.selectionEnd,
+				"end",
+			);
+			input.focus();
+			this.state.setState({
+				images: [...current, ...prepared],
+				draft: input.value,
+			});
+		} catch {
+			this.fail(Error("无法读取图片"));
+		} finally {
+			this.state.setState({ processing: false });
+		}
+	}
 	send(choice: Choice) {
-		const { draft, id } = this.state.getState();
+		const { draft, id, images, processing } = this.state.getState();
+		if (processing || (images.length && !choice.model.image)) return;
+		const page =
+			this.ws.visiblePage() ??
+			this.ws.store.getState().frame?.position?.page ??
+			1;
 		const { cards, busy } = this.selections.state.getState();
 		if (busy) return;
 		const anchors = cards.flatMap((c) => c.anchors);
@@ -202,13 +242,23 @@ export class AgentView {
 		);
 		void this.action(async () => {
 			const sessionId = id ?? (await this.create(choice));
+			const uploaded = [];
+			for (const { data, thumbnail } of images) {
+				const stored = await this.rpc.call("agent.storeImage", {
+					sessionId,
+					data,
+				});
+				uploaded.push({ ...stored, thumbnail });
+			}
 			await this.rpc.call("agent.prompt", {
+				page,
+				...(uploaded.length ? { images: uploaded } : {}),
 				sessionId,
 				text: draft,
 				anchors,
 				...(files.length ? { files } : {}),
 			});
-			this.state.setState({ draft: "" });
+			this.state.setState({ draft: "", images: [] });
 			this.selections.remove(cards);
 		});
 	}

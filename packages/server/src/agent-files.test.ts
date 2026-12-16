@@ -311,3 +311,99 @@ test("view_image returns a PDF page to the model and only dimensions in the jour
 		await rm(root, { recursive: true, force: true });
 	}
 });
+
+test("a page request returns the displayed sheet and its enclosing figure in one call", async () => {
+	const root = await project();
+	await writeFile(
+		join(root, "main.tex"),
+		String.raw`\documentclass{article}
+\begin{document}
+First page.
+\newpage
+\begin{figure}[h]
+\rule{1.2\linewidth}{25mm}
+\caption{Surface profile}
+\end{figure}
+\end{document}`,
+	);
+	const s = await start(root);
+	try {
+		const sessionId = await createSession(s.rpc);
+		await vi.waitFor(
+			async () =>
+				expect((await s.rpc.call("preview.current", {}))?.syncState).toBe(
+					"ready",
+				),
+			{ timeout: 10000 },
+		);
+		let result: unknown;
+		s.fake.setResponses([
+			call("view_pdf_page", { page: 2 }),
+			({ messages }) => {
+				result = messages.at(-1)?.content;
+				return reply("已定位");
+			},
+		]);
+		await s.rpc.call("agent.prompt", {
+			sessionId,
+			text: "第2页超出",
+			anchors: [],
+			page: 1,
+		});
+		await vi.waitFor(() => expect(result).toBeDefined(), { timeout: 5000 });
+		expect(result).toMatchObject([
+			{ type: "text", text: expect.stringContaining("begin{figure}") },
+			{ type: "image", data: expect.stringMatching(/^iVBOR/) },
+		]);
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true, force: true });
+	}
+}, 20000);
+
+test("current PDF page follows the translated preview and keeps the original block ID", async () => {
+	const root = await project();
+	const s = await start(root);
+	try {
+		const { rpc } = s;
+		await rpc.call("bilingual.init", { direction: "en-to-zh" });
+		const id = await vi.waitFor(
+			async () => {
+				const state = await rpc.call("bilingual.status", { path });
+				expect(state.progress?.accepted).toBe(1);
+				return state.entries.find((e) => e.mode === "translate")?.en?.id;
+			},
+			{ timeout: 5000 },
+		);
+		expect(id).toBeDefined();
+		await rpc.call("preview.select", { translated: true });
+		await vi.waitFor(
+			async () =>
+				expect((await rpc.call("preview.current", {}))?.syncState).toBe(
+					"ready",
+				),
+			{ timeout: 12000 },
+		);
+		let result = "";
+		s.fake.setResponses([
+			call("view_pdf_page", {}),
+			({ messages }) => {
+				result = JSON.stringify(messages.at(-1)?.content[0]);
+				return reply("完成");
+			},
+		]);
+		const sessionId = await createSession(rpc);
+		await rpc.call("agent.prompt", {
+			sessionId,
+			text: "看当前页",
+			anchors: [],
+			page: 1,
+		});
+		await vi.waitFor(() => expect(result).not.toBe(""), { timeout: 5000 });
+		expect(result).toContain("声");
+		expect(result).toContain(id);
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true, force: true });
+	}
+}, 20000);

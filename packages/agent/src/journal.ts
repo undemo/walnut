@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { constants, lstatSync } from "node:fs";
 import {
 	lstat,
@@ -16,6 +17,7 @@ import {
 	modelConfig,
 	modelThinkingLevel,
 	patch,
+	type Question,
 	question,
 	runId,
 	type Session,
@@ -24,6 +26,7 @@ import {
 } from "@leaf/protocol";
 import { z } from "zod";
 import { details } from "./events.ts";
+import { questionImages } from "./history.ts";
 
 const journalHeader = session.extend({
 	instructions,
@@ -31,6 +34,12 @@ const journalHeader = session.extend({
 });
 type Header = z.infer<typeof journalHeader>;
 const text = z.object({ type: z.literal("text"), text: z.string() });
+const image = z.object({
+	type: z.literal("image"),
+	mimeType: z.string(),
+	data: z.uuid(),
+});
+const content = z.array(z.union([text, image]));
 const toolCall = z.object({
 	type: z.literal("toolCall"),
 	name: z.string(),
@@ -44,12 +53,12 @@ const tokens = {
 	cacheWrite: z.number(),
 };
 const timestamp = z.number();
-/** Persist only replayable text, tool calls and usage. Provider diagnostics can contain credentials. */
+/** Keep image references, replayable messages and usage. Provider diagnostics can contain credentials. */
 const message = z.discriminatedUnion("role", [
 	z.object({
 		role: z.literal("user"),
 		timestamp,
-		content: z.union([z.string(), z.array(text)]),
+		content: z.union([z.string(), content]),
 	}),
 	z.object({
 		role: z.literal("assistant"),
@@ -78,29 +87,33 @@ const message = z.discriminatedUnion("role", [
 		timestamp,
 		toolCallId: z.string(),
 		toolName: z.string(),
-		content: z.array(text),
+		content,
 		isError: z.boolean(),
 		details: details.default({ summary: "调用失败", patchId: null }),
 	}),
 ]);
 
-export function persisted(m: Message) {
+function persisted(m: Message) {
 	if (m.role === "assistant")
 		return message.parse({
 			...m,
 			content: m.content.filter((p) => p.type !== "thinking"),
 		});
-	if (m.role === "toolResult" && m.toolName === "view_image" && !m.isError)
-		return message.parse({
-			...m,
-			content: m.content.filter((p) => p.type === "text"),
-		});
+
 	if (m.role === "toolResult" && m.isError) {
 		const info = details.safeParse(m.details).data;
+		const aborted = m.content.some(
+			(p) => p.type === "text" && p.text === "Operation aborted",
+		);
 		return message.parse({
 			...m,
 			details: info,
-			content: [{ type: "text", text: info?.summary ?? "调用失败" }],
+			content: [
+				{
+					type: "text",
+					text: aborted ? "用户已停止" : (info?.summary ?? "调用失败"),
+				},
+			],
 		});
 	}
 	return message.parse(m);
@@ -205,6 +218,76 @@ export class Journal {
 		} catch {
 			return failure();
 		}
+	}
+
+	private imagePath(id: string) {
+		return `${this.path}.${z.uuid().parse(id)}.img`;
+	}
+	async storeImage(data: string) {
+		const id = randomUUID();
+		await writeFile(this.imagePath(id), Buffer.from(data, "base64"), {
+			mode: 0o600,
+			flag: "wx",
+		});
+		return id;
+	}
+	async image(id: string) {
+		const handle = await file(this.imagePath(id), constants.O_RDONLY);
+		try {
+			return await handle.readFile("base64");
+		} finally {
+			await handle.close();
+		}
+	}
+	async save(m: Message, question: Question) {
+		if (
+			m.role === "user" &&
+			Array.isArray(m.content) &&
+			question.images?.length
+		) {
+			m = {
+				...m,
+				content: [
+					...m.content.filter((p) => p.type === "text"),
+					...questionImages(question),
+				],
+			};
+		}
+		if (m.role === "toolResult" && !m.isError) {
+			m = {
+				...m,
+				content: await Promise.all(
+					m.content.map(async (p) =>
+						p.type === "image"
+							? { ...p, data: await this.storeImage(p.data) }
+							: p,
+					),
+				),
+			};
+		}
+		const message = persisted(m);
+		await this.append({ type: "message", message });
+		return message;
+	}
+	async expand(messages: Message[], vision: boolean) {
+		return Promise.all(
+			messages.map(async (m): Promise<Message> => {
+				if (
+					(m.role !== "user" && m.role !== "toolResult") ||
+					typeof m.content === "string"
+				)
+					return m;
+				const content = await Promise.all(
+					m.content.map(async (part) => {
+						if (part.type !== "image") return part;
+						if (!vision) return { type: "text" as const, text: "[图片]" };
+
+						return { ...part, data: await this.image(part.data) };
+					}),
+				);
+				return { ...m, content };
+			}),
+		);
 	}
 	append(entry: Entry) {
 		this.tail = this.tail

@@ -333,3 +333,68 @@
 .agent-context:hover [role="tooltip"] {
 	display: block;
 }
+.chat-images {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 5px 0;
+}
+.agent .chat-images > :is(div, button) {
+	position: relative;
+	width: 58px;
+	height: 58px;
+	padding: 0;
+	border-radius: 9px;
+	border: 1px solid var(--seam-bar);
+}
+.chat-images img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: inherit;
+}
+.agent .chat-images span {
+	position: absolute;
+	bottom: 2px;
+	left: 2px;
+	font-size: 11px;
+	line-height: 16px;
+	background: var(--bg-card);
+	color: var(--ink-1);
+	padding: 0 4px;
+	border-radius: 5px;
+}
+.agent .chat-images div button {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	border-radius: 50%;
+	padding: 0;
+	width: 18px;
+	height: 18px;
+	line-height: 15px;
+	font-size: 15px;
+}
+.chat-input {
+	position: relative;
+	min-width: 0;
+}
+.chat-input textarea {
+	display: block;
+}
+.image-tags {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	border: 1px solid transparent;
+	padding: 8px;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	color: transparent;
+}
+.agent .image-tags span {
+	background: color-mix(in srgb, var(--accent) 13%, transparent);
+	border-radius: 4px;
+}

@@ -138,6 +138,22 @@ impl Index {
     pub fn has_page(&self, page: usize) -> bool {
         self.sheets.contains_key(&page)
     }
+    /// All source rows on this sheet, including graphics without text glyphs.
+    #[must_use]
+    pub fn page_lines(&self, page: usize) -> BTreeMap<&str, BTreeSet<usize>> {
+        let mut lines = BTreeMap::new();
+        for row in self.sheets.get(&page).into_iter().flatten() {
+            for mark in row.locations() {
+                if let Some(path) = self.files.get(&mark.tag) {
+                    lines
+                        .entry(path.as_str())
+                        .or_insert_with(BTreeSet::new)
+                        .insert(mark.line);
+                }
+            }
+        }
+        lines
+    }
     /// Layout boxes owned by the source line itself, including boxes containing child marks.
     pub fn enclosures(&self, page: usize, path: &str, line: usize) -> impl Iterator<Item = Rect> {
         self.sheets

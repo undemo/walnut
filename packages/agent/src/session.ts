@@ -3,6 +3,7 @@ import { Agent } from "@earendil-works/pi-agent-core";
 import {
 	type Api,
 	clampThinkingLevel,
+	type ImageContent,
 	type Message,
 	type Model,
 	type Models,
@@ -14,6 +15,7 @@ import {
 	LeafError,
 	type Patch,
 	type Payload,
+	type Question,
 	type Run,
 	runId,
 	type Session,
@@ -33,7 +35,8 @@ import {
 	userPrompt,
 } from "./context.ts";
 import { EventMapper, replay } from "./events.ts";
-import { type Entry, Journal, persisted } from "./journal.ts";
+import { questionImages, turnHistory } from "./history.ts";
+import { type Entry, Journal } from "./journal.ts";
 import { availableModel } from "./models.ts";
 import { paperTools } from "./tools.ts";
 
@@ -44,6 +47,44 @@ type Runtime = {
 	recordQuota?: (provider: string, headers: Record<string, string>) => void;
 };
 
+const toolLimit = 12;
+
+/** Allow one report without tools once a question has spent its budget. */
+function toolBudget(): Pick<
+	Agent,
+	"beforeToolCall" | "finishTurn" | "transformContext"
+> {
+	let calls = 0,
+		batch = 0;
+	return {
+		beforeToolCall: async () => {
+			batch++;
+			return calls + batch > toolLimit
+				? { block: true, reason: "请先汇报进展并询问用户" }
+				: undefined;
+		},
+		finishTurn: ({ toolResults }) => {
+			if (calls >= toolLimit) return { action: "end" };
+			calls += toolResults.length;
+			batch = 0;
+		},
+		transformContext: async (messages) => {
+			if (calls < toolLimit) return messages;
+			const [system, ...rest] = messages;
+			if (system?.role !== "system") return messages;
+			return [
+				{ ...system, toolsAdded: [] },
+				...rest,
+				{
+					role: "user",
+					timestamp: Date.now(),
+					content:
+						"本轮工具调用已达上限。请先汇报已发现的内容和未完成事项，并询问用户是否继续。",
+				},
+			];
+		},
+	};
+}
 function interrupted(): AgentEvent[] {
 	return [
 		{ type: "error", code: "interrupted", message: "服务重启，生成已中断" },
@@ -60,6 +101,7 @@ export class AgentSession {
 	private seq = 0;
 	private busy = false;
 	private active: Agent | undefined;
+	private stopped?: Run["runId"];
 	private pending = Promise.resolve();
 	private readonly proposals = new Map<Patch["id"], Patch>();
 	get patches(): ReadonlyMap<Patch["id"], Patch> {
@@ -98,6 +140,20 @@ export class AgentSession {
 	private restore(entries: Entry[]) {
 		let current: Run | undefined;
 		const messages: Message[] = [];
+		const finish = (events: AgentEvent[]) => {
+			const start = current?.events[0];
+			if (!current || start?.type !== "start") return;
+			current.events.push(...events);
+			const end = events.at(-1);
+			this.messages.push(
+				...turnHistory(
+					start.question,
+					messages,
+					end?.type === "end" && end.reason === "completed",
+				),
+			);
+			current = undefined;
+		};
 		for (const item of entries) {
 			if (item.type === "compact") {
 				const cut = this.messages.length - item.keep;
@@ -110,7 +166,7 @@ export class AgentSession {
 					throw new LeafError("session_io", "补丁会话不符");
 				this.proposals.set(item.patch.id, item.patch);
 			} else if (item.type === "start") {
-				if (current) current.events.push(...interrupted());
+				if (current) finish(interrupted());
 				current = {
 					runId: item.runId,
 					events: [{ type: "start", question: item.question }],
@@ -122,14 +178,10 @@ export class AgentSession {
 				for (const event of replay(item.message))
 					current.events = appendEvent(current.events, event);
 			} else if (current && item.type === "finish") {
-				current.events.push(...item.events);
-				const end = item.events.at(-1);
-				if (end?.type === "end" && end.reason === "completed")
-					this.messages.push(...messages);
-				current = undefined;
+				finish(item.events);
 			}
 		}
-		if (current) current.events.push(...interrupted());
+		if (current) finish(interrupted());
 	}
 	get session(): Session {
 		return { ...this.journal.session, running: this.busy };
@@ -158,17 +210,31 @@ export class AgentSession {
 			this.busy = false;
 		}
 	}
+	storeImage(data: string) {
+		return this.journal.storeImage(data);
+	}
+	image(id: string) {
+		return this.journal.image(id);
+	}
 	async prompt(
 		text: string,
 		selections: SelectionTarget[],
 		port: WorkspacePort,
 		files: AttachedFile[] = [],
+		images?: Question["images"],
 	) {
 		this.reserve();
 		try {
 			const { models } = this.runtime;
 			const { id } = this.session;
 			const model = await availableModel(models, this.session.model);
+			const vision = model.input.includes("image");
+			if (images?.length && !vision)
+				throw new LeafError(
+					"model_unavailable",
+					"当前模型不支持图片，请切换模型",
+				);
+
 			await models.getAuth(model).catch((error: unknown) => {
 				if (
 					error instanceof ModelsError &&
@@ -181,16 +247,17 @@ export class AgentSession {
 				throw error;
 			});
 			// Built after any compaction: pi derives the leading system message from initial state.
-			const create = () =>
+			const create = async () =>
 				new Agent({
+					...toolBudget(),
 					initialState: {
 						model,
 						thinkingLevel: clampThinkingLevel(model, this.session.thinking),
 						systemPrompt: this.journal.instructions
 							? `${systemPrompt}\n\n${this.journal.instructions}`
 							: systemPrompt,
-						tools: paperTools(port, selections, model.input.includes("image")),
-						messages: this.messages,
+						tools: paperTools(port, selections, vision),
+						messages: await this.journal.expand(this.messages, vision),
 					},
 					streamFn: (m, c, o) =>
 						models.streamSimple(m, c, {
@@ -212,12 +279,31 @@ export class AgentSession {
 					sessionId: id,
 					toolExecution: "sequential",
 				});
-			const { question, input } = userPrompt(text, selections, files);
+			const { question, input } = userPrompt(
+				text,
+				selections,
+				files,
+				port.pdf && { page: port.pdf.page, translated: port.pdf.translated },
+				images,
+			);
+			const pictures = await Promise.all(
+				questionImages(question).map(async (image) => ({
+					...image,
+					data: await this.image(image.data),
+				})),
+			);
 			const run: Run = { runId: runId.parse(randomUUID()), events: [] };
 			await this.journal.append({ type: "start", runId: run.runId, question });
 			this.runs.push(run);
 			this.emit(run, { type: "start", question });
-			this.pending = this.generate(create, model, run, input);
+			this.pending = this.generate(
+				create,
+				model,
+				run,
+				input,
+				question,
+				pictures,
+			);
 			return run.runId;
 		} catch (e) {
 			this.busy = false;
@@ -256,10 +342,12 @@ export class AgentSession {
 		this.messages.splice(0, cut, summaryMessage(summary));
 	}
 	private async generate(
-		create: () => Agent,
+		create: () => Promise<Agent>,
 		model: Model<Api>,
 		run: Run,
 		input: string,
+		question: Question,
+		pictures: ImageContent[],
 	) {
 		const mapper = new EventMapper();
 		const messages: Message[] = [];
@@ -267,23 +355,22 @@ export class AgentSession {
 		try {
 			const cut = compactionCut(this.messages);
 			if (cut !== undefined) await this.compact(model, cut, mapper);
-			const agent = create();
+			const agent = await create();
 			this.active = agent;
 			const unsubscribe = agent.subscribe((e) =>
 				mapper.handle(e, emit, async (m) => {
-					const message = persisted(m);
-					await this.journal.append({ type: "message", message });
-					messages.push(message);
+					messages.push(await this.journal.save(m, question));
 				}),
 			);
 			try {
-				await agent.prompt(input);
+				if (this.stopped !== run.runId) await agent.prompt(input, pictures);
 			} finally {
 				unsubscribe();
 			}
 		} catch {
 			mapper.reason = "error";
 		}
+		if (this.stopped === run.runId) mapper.reason = "aborted";
 		const events: AgentEvent[] = [];
 		if (mapper.reason === "error")
 			events.push({
@@ -294,7 +381,9 @@ export class AgentSession {
 		events.push(mapper.end());
 		try {
 			await this.journal.append({ type: "finish", events });
-			if (mapper.reason === "completed") this.messages.push(...messages);
+			this.messages.push(
+				...turnHistory(question, messages, mapper.reason === "completed"),
+			);
 		} catch {
 			events.length = 0;
 			events.push(
@@ -307,7 +396,10 @@ export class AgentSession {
 		for (const e of events) emit(e);
 	}
 	abort(id: Run["runId"]) {
-		if (this.runs.at(-1)?.runId === id) this.active?.abort();
+		if (this.busy && this.runs.at(-1)?.runId === id) {
+			this.stopped = id;
+			this.active?.abort();
+		}
 	}
 	async waitForIdle() {
 		await this.active?.waitForIdle();

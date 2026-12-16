@@ -1,4 +1,4 @@
-import type { FilePath } from "@leaf/protocol";
+import type { FilePath, Session } from "@leaf/protocol";
 import {
 	type DockviewApi,
 	type IDockviewPanel,
@@ -43,6 +43,20 @@ export function bindFiles(api: DockviewApi, ws: WorkspaceView) {
 		});
 	};
 	ws.activateSource = open;
+	ws.openChatImage = (sessionId, image, title) => {
+		const id = `attachment-${image}`;
+		const existing = api.getPanel(id);
+		if (existing) existing.api.setActive();
+		else
+			api.addPanel({
+				id,
+				title,
+				component: "attachment",
+				params: { sessionId, image },
+				position: { referencePanel: "source", direction: "within" },
+			});
+		ws.agent.show(false);
+	};
 	const focus = api.onDidActivePanelChange(({ panel }) => {
 		const path = pathOf(panel);
 		if (
@@ -93,6 +107,29 @@ export function bindFiles(api: DockviewApi, ws: WorkspaceView) {
 	};
 }
 
+export function ChatImage({
+	params,
+	api,
+}: IDockviewPanelProps<{ sessionId: Session["id"]; image: string }>) {
+	const { ws } = useStudio();
+	const [url, set] = useState<string>();
+	const { image: id, sessionId } = params;
+	useEffect(() => {
+		const controller = new AbortController();
+		void ws.rpc
+			.call("agent.getImage", { sessionId, id }, controller.signal)
+			.then(({ data }) => set(`data:image/jpeg;base64,${data}`))
+			.catch((error) => {
+				if (!controller.signal.aborted) ws.fault(error);
+			});
+		return () => controller.abort();
+	}, [ws, id, sessionId]);
+	return (
+		<div className="file-preview">
+			{url && <img src={url} alt={api.title} />}
+		</div>
+	);
+}
 function Media({ path, pdf }: { path: FilePath; pdf: boolean }) {
 	const { ws } = useStudio();
 	const [pages, set] = useState(1);

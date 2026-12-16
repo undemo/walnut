@@ -395,3 +395,90 @@ test("old sessions remain readable without the configured provider", async () =>
 	});
 	expect(old?.session.running).toBe(false);
 });
+
+test("resume a failed tool turn with images both live and after restart", async () => {
+	const { session, root, runtime, port, faux } = await setup();
+	const jpeg = "/9j/QUJD";
+	const id = await session.storeImage(jpeg);
+	port.pdf = {
+		page: 4,
+		translated: true,
+		view: async () => ({ items: [], data: "aW1hZ2U=" }),
+	};
+	faux.setResponses([
+		fauxAssistantMessage(fauxToolCall("view_pdf_page", {}), {
+			stopReason: "toolUse",
+		}),
+		fauxAssistantMessage("", { stopReason: "error" }),
+	]);
+	await session.prompt("看一下图", [], port, [], [{ id, thumbnail: jpeg }]);
+	await session.waitForIdle();
+	const [restored] = await AgentSession.load(root, runtime);
+	if (!restored) throw Error("missing session");
+	const requests: string[] = [];
+	for (const s of [session, restored]) {
+		faux.setResponses([
+			({ messages }) => {
+				requests.push(JSON.stringify(messages.slice(1, -1)));
+				return fauxAssistantMessage("好的");
+			},
+		]);
+		await s.prompt("继续", [], port);
+		await s.waitForIdle();
+	}
+	expect(requests).toHaveLength(2);
+	expect(requests[0]).toEqual(requests[1]);
+	for (const part of [
+		jpeg,
+		"看一下图",
+		"译稿第 4 页",
+		"view_pdf_page",
+		"aW1hZ2U=",
+		"上一轮被中断",
+	])
+		expect(requests[0]).toContain(part);
+});
+
+test("request a progress report after twelve tool calls", async () => {
+	const { session, port, faux } = await setup();
+	let report = "";
+	faux.setResponses([
+		...Array.from({ length: 12 }, () =>
+			fauxAssistantMessage(fauxToolCall("outline", {}), {
+				stopReason: "toolUse",
+			}),
+		),
+		({ messages }) => {
+			report = JSON.stringify(messages.at(-1));
+			return fauxAssistantMessage("是否继续？");
+		},
+	]);
+	await session.prompt("找图", [], port);
+	await session.waitForIdle();
+	expect(report).toContain("汇报");
+	expect(faux.state.callCount).toBe(13);
+});
+
+test("restart completes a dangling tool call without running it again", async () => {
+	const { root, path, faux, runtime, session, port } = await setup();
+	faux.setResponses([proposal(), fauxAssistantMessage("已处理")]);
+	await session.prompt("改写这一句", [selection], port);
+	await session.waitForIdle();
+	const lines = (await readFile(path, "utf8")).trim().split("\n");
+	const end = lines.findIndex((line) => line.includes('"role":"toolResult"'));
+	expect(end).toBeGreaterThan(0);
+	await writeFile(path, lines.slice(0, end).join("\n") + "\n");
+	const [loaded] = await AgentSession.load(root, runtime);
+	if (!loaded) throw Error("missing session");
+	let result = "";
+	faux.setResponses([
+		({ messages }) => {
+			result = JSON.stringify(messages);
+			return fauxAssistantMessage("继续处理");
+		},
+	]);
+	await loaded.prompt("继续", [], port);
+	await loaded.waitForIdle();
+	for (const part of ["改写这一句", "用户已停止", "上一轮被中断"])
+		expect(result).toContain(part);
+});

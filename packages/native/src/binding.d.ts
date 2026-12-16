@@ -175,6 +175,7 @@ export declare class NativeFrozen {
 export declare class NativeLocator {
 	close(): void;
 	highlights(path: string, lines: Array<number>): Promise<unknown>;
+	pageLines(page: number): Promise<unknown>;
 	backward(page: number, x: number, y: number): Promise<unknown>;
 	select(
 		page: number,

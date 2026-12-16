@@ -17,6 +17,7 @@ import type { Logger } from "pino";
 import type { Workspace } from "../workspace/workspace.ts";
 import type { AccountsService } from "./accounts.ts";
 import { AgentFiles } from "./agentFiles.ts";
+import { pdfPage } from "./agentPage.ts";
 import { attachments, sourceBlocks } from "./agentSource.ts";
 import type { HistoryService } from "./history.ts";
 import { PatchService } from "./patch.ts";
@@ -150,7 +151,10 @@ export class AgentService {
 		this.broadcast("agent.sessionChanged", { session });
 		return { session };
 	}
-	async prompt({ sessionId, text, anchors, files }: Params<"agent.prompt">) {
+	async prompt(
+		{ sessionId, text, anchors, files, images, page }: Params<"agent.prompt">,
+		preview: PreviewService,
+	) {
 		const session = this.get(sessionId);
 		const access = new AgentFiles(this.ws);
 		const attached = await access.attach(files, anchors.length);
@@ -160,6 +164,7 @@ export class AgentService {
 			this.patches.bilingual,
 			attached,
 		);
+		const translated = preview !== this.preview;
 		const runId = await session.prompt(
 			text,
 			targets,
@@ -167,10 +172,25 @@ export class AgentService {
 				files: access,
 				blocks: (signal) =>
 					sourceBlocks(this.ws, signal, this.patches.bilingual),
-				current: () => this.preview.current,
+				current: () => preview.current,
+				pdf: {
+					page: page ?? preview.current?.position?.page ?? 1,
+					translated,
+					view: (n, image, signal) =>
+						pdfPage(
+							this.ws,
+							preview,
+							translated,
+							this.patches.bilingual,
+							n,
+							image,
+							signal,
+						),
+				},
 				propose: this.patches.propose(sessionId),
 			},
 			attached,
+			images,
 		);
 		return { runId };
 	}
