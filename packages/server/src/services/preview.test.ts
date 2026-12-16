@@ -66,9 +66,10 @@ function fixture() {
 	const ws = new Workspace(root),
 		frames: PreviewFrame[] = [];
 	const { session, build, builds, poll } = fakeEngines();
+	const open = vi.fn(async () => session);
 	const service = new PreviewService(
 		ws,
-		{ open: async () => session, build },
+		{ open, build },
 		pino({ enabled: false }),
 		(f) => frames.push(f),
 		15,
@@ -85,7 +86,7 @@ function fixture() {
 		ws.close();
 		rmSync(root, { recursive: true });
 	}
-	return { session, service, poll, builds, build, frames, edit, close };
+	return { session, service, poll, builds, build, open, frames, edit, close };
 }
 it("drops a late live page and an obsolete compiler result and only promotes the latest revision", async () => {
 	const f = fixture();
@@ -131,6 +132,19 @@ it("supersedes a normal build already running when the same revision loses Live"
 		f.poll[1]?.resolve(packet(1));
 		expect(f.frames.map((v) => v.stage)).toEqual(["converged"]);
 		expect(f.session.promote).not.toHaveBeenCalled();
+	} finally {
+		f.close();
+	}
+});
+it("opens the first live session at the requested density without a candidate rebuild", async () => {
+	const f = fixture();
+	try {
+		f.service.setScale(Symbol(), 2);
+		await vi.waitFor(() => expect(f.poll.length).toBe(1));
+		expect(f.open).toHaveBeenCalledWith(expect.any(String), 144);
+		f.poll[0]?.resolve(packet(2));
+		await vi.waitFor(() => expect(f.service.current?.revision).toBe(2));
+		expect(f.session.candidate).not.toHaveBeenCalled();
 	} finally {
 		f.close();
 	}

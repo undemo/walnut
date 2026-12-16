@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { buildDesktop } from "./build-desktop.mjs";
 
@@ -28,9 +34,16 @@ function stagePrograms(stage) {
 			imports.matchAll(/^\s+(.+?) \(compatibility version/gm),
 		);
 		// The first entry in a dylib is its own install name.
-		if (name.endsWith(".dylib")) dependencies.shift();
+		const dylib = name.endsWith(".dylib");
+		const edits = [];
+		if (dylib) {
+			dependencies.shift();
+			edits.push("-id", `@loader_path/${name}`);
+		}
 		for (const [, path] of dependencies) {
 			if (path.startsWith("/usr/lib/") || path.startsWith("/System/")) continue;
+			const dir = dylib ? "@loader_path" : "@loader_path/../lib";
+			edits.push("-change", path, `${dir}/${basename(path)}`);
 			const local =
 				process.env.LEAF_PREFIX &&
 				join(process.env.LEAF_PREFIX, "lib", basename(path));
@@ -39,6 +52,12 @@ function stagePrograms(stage) {
 					? local
 					: path.replace(/^@loader_path/, dirname(file)),
 			);
+		}
+		if (edits.length) {
+			chmodSync(target, 0o755);
+			execFileSync("install_name_tool", [...edits, target]);
+			// Apple Silicon requires a valid local code hash after changing Mach-O load commands.
+			execFileSync("codesign", ["--force", "--sign", "-", target]);
 		}
 		// SDL2 compatibility loads SDL3 at runtime.
 		if (name === "libSDL2-2.0.0.dylib")

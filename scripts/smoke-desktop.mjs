@@ -9,12 +9,14 @@ const dir = await mkdtemp(join(tmpdir(), "walnut-smoke-"));
 const shots = "out/0.6.0";
 await mkdir(shots, { recursive: true });
 const [exe, ...args] = process.argv.slice(2);
-const app = await _electron.launch({
-	executablePath: resolve(exe),
-	args: [...args, `--user-data-dir=${join(dir, "profile")}`],
-	env: { ...process.env, WALNUT_LIBRARY: join(dir, "library") },
-});
-const page = await app.firstWindow();
+const launch = (...flags) =>
+	_electron.launch({
+		executablePath: resolve(exe),
+		args: [...args, ...flags, `--user-data-dir=${join(dir, "profile")}`],
+		env: { ...process.env, WALNUT_LIBRARY: join(dir, "library") },
+	});
+let app = await launch();
+let page = await app.firstWindow();
 page.setDefaultTimeout(30000);
 const click = (name) => page.getByRole("button", { name, exact: true }).click();
 async function choose(label, file) {
@@ -24,6 +26,46 @@ async function choose(label, file) {
 }
 async function shot(name) {
 	await page.screenshot({ path: join(shots, `${name}.png`) });
+}
+async function cachedEdit() {
+	await app.close();
+	app = await launch("--force-device-scale-factor=2");
+	page = await app.firstWindow();
+	const frames = new Map();
+	let restored;
+	page.on("websocket", (socket) =>
+		socket.on("framereceived", ({ payload }) => {
+			const message = JSON.parse(payload);
+			const frame =
+				message.method === "preview.frame" ? message.params : message.result;
+			const hash = frame?.pages?.[0]?.hash;
+			if (!hash || !frame.timings) return;
+			if (frame.timings.totalMs === 0) restored = frame;
+			if (frame.stage === "live") frames.set(hash, frame.revision);
+		}),
+	);
+	await page.locator(".project-link").filter({ hasText: "Example" }).click();
+	const image = page.locator('.sheet[data-sheet="1"] img[data-hash]');
+	await image.waitFor();
+	const before = await image.getAttribute("data-hash");
+	assert.equal(restored?.pages[0].hash, before, "Expected a cached PDF");
+	await page
+		.locator(".original .cm-lineNumbers")
+		.getByText("4", { exact: true })
+		.click();
+	await page.keyboard.insertText("Edited in walnut");
+	await page.waitForFunction((hash) => {
+		const img = document.querySelector('.sheet[data-sheet="1"] img[data-hash]');
+		return img && img.dataset.hash !== hash && img.complete && img.naturalWidth;
+	}, before);
+	const after = await image.getAttribute("data-hash");
+	const revision = frames.get(after);
+	assert.ok(
+		revision > restored.revision,
+		"Expected a new Live revision on screen",
+	);
+	console.log("Cached PDF updated", restored.revision, revision);
+	await shot("edited");
 }
 try {
 	await click("新建项目");
@@ -49,6 +91,7 @@ try {
 	const pdf = await readFile(file);
 	assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
 	console.log("PDF", pdf.length);
+	await cachedEdit();
 	await click("新建文件");
 	const dialog = page.locator(".action-dialog");
 	await dialog.locator("input").fill("notes.tex");

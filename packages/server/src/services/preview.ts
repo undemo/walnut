@@ -69,7 +69,10 @@ export class PreviewService {
 			});
 		}
 		this.flush = () => workspace.flush();
-		this.openLive = () => engines.open(workspace.root, 72);
+		this.openLive = () => {
+			this.liveScale = this.scale;
+			return engines.open(workspace.root, this.liveScale * 72);
+		};
 		this.publish = publish;
 		this.delay = delay;
 		this.locations = new LocationFrames(
@@ -170,9 +173,13 @@ export class PreviewService {
 		else this.clients.set(client, scale);
 		if (!this.clients.size) return;
 		const next = Math.max(1, ...this.clients.values());
-		if (next !== this.scale) {
+		if (this.restored && !this.session) {
+			// A cached PDF is already visible. Warm the editor at the first viewer's density.
 			this.scale = next;
-			if (!this.restored) this.schedule();
+			void this.pump();
+		} else if (next !== this.scale) {
+			this.scale = next;
+			this.schedule();
 		}
 	}
 	setEngine(mode: "live" | "full") {
@@ -225,7 +232,6 @@ export class PreviewService {
 		this.job = job;
 		this.frames.begin(job.id);
 		this.pending = true;
-		if (this.mode === "live") queueMicrotask(() => void this.pump());
 		this.restored = false;
 		const cache = job.id === 1 ? this.cache?.restore(job) : undefined;
 		if (cache) {
@@ -242,6 +248,7 @@ export class PreviewService {
 			void this.locations.prepare(cache, job);
 			return;
 		}
+		if (this.mode === "live") queueMicrotask(() => void this.pump());
 		this.started?.(job.id);
 		const fallback = this.mode === "full" || this.fallback;
 		this.timer = setTimeout(

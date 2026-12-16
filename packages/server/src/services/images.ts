@@ -92,7 +92,6 @@ async function command(
 			env: {
 				PATH: process.env.PATH,
 				MAGIC: process.env.LEAF_MAGIC,
-				DYLD_LIBRARY_PATH: process.env.DYLD_LIBRARY_PATH,
 				SystemRoot: process.env.SystemRoot,
 				VIPS_CONCURRENCY: "2",
 				LANG: "C.UTF-8",
