@@ -135,7 +135,25 @@ execFileSync(process.execPath, ["scripts/build-web.mjs"], {
 	...options,
 	env: { ...process.env, LEAF_WEB_DIR: join(stage, "web") },
 });
-pnpm(stage, "dlx", "electron-builder@26.18.1", "--publish", "never");
+// NSIS cannot include templates from deeply nested package manager caches.
+mkdirSync("out/builder", { recursive: true });
+pnpm(
+	"out/builder",
+	"--ignore-workspace",
+	"--config.node-linker=hoisted",
+	"add",
+	"--save-exact",
+	"electron-builder@26.18.1",
+);
+execFileSync(
+	process.execPath,
+	[
+		resolve("out/builder/node_modules/electron-builder/cli.js"),
+		"--publish",
+		"never",
+	],
+	{ ...options, cwd: stage },
+);
 function size(path) {
 	const info = statSync(path);
 	return info.isDirectory()

@@ -71,13 +71,14 @@ jobs:
           }
           node scripts/build-windows.mjs
       - name: Install and smoke test
+        id: smoke
         run: |
           $installer = Get-Item dist/walnut-*-x64.exe
           $process = Start-Process $installer.FullName -ArgumentList '/S' -PassThru -Wait
           if ($process.ExitCode) { throw "Install failed with $($process.ExitCode)" }
           node scripts/smoke-desktop.mjs "$env:LOCALAPPDATA/Programs/walnut/walnut.exe"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.smoke.outcome != 'skipped'
         with:
           name: smoke-windows
           path: out/0.6.0/*.png
