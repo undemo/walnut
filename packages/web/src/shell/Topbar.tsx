@@ -146,6 +146,7 @@ export function Topbar() {
 	const studio = useStudio();
 	const { ws } = studio;
 
+	const issue = useStore(ws.tex, (s) => s.issue);
 	const dual = useStore(ws.bilingual.state, (s) => s.shown);
 
 	return (
@@ -170,6 +171,7 @@ export function Topbar() {
 				<button
 					type="button"
 					title="设置"
+					className={issue ? "tex-dot" : undefined}
 					onClick={() => studio.open("settings")}
 				>
 					<Gear />

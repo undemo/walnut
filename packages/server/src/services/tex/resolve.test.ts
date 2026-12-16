@@ -103,11 +103,11 @@ it("installs a missing style once despite a PDF and tracks it until the next ful
 	const restart = vi.fn();
 	const project = service.open("/paper", () => {}, restart);
 	const issue = diagnostic("I couldn't open style file plain.bst", "warning");
-	await project.compiled([], issue, undefined, () => true);
+	await project.source.compiled([], issue, undefined, () => true);
 	expect(fetch).toHaveBeenCalledOnce();
 	expect(restart).toHaveBeenCalledOnce();
 	expect(service.usage("/paper").used).toEqual(["bibtex"]);
-	await project.compiled([], issue, undefined, () => true);
+	await project.source.compiled([], issue, undefined, () => true);
 	expect(fetch).toHaveBeenCalledOnce();
 	expect(restart).toHaveBeenCalledOnce();
 	expect(service.usage("/paper").used).toEqual([]);
@@ -126,9 +126,14 @@ it("offers manual actions for font warnings after a successful PDF", async ({
 	const restart = vi.fn();
 	const p = service.open("/paper", () => {}, restart);
 	const current = () => true;
-	await p.compiled(["article.cls"], [], { file: "booktabs.sty" }, current);
+	await p.source.compiled(
+		["article.cls"],
+		[],
+		{ file: "booktabs.sty" },
+		current,
+	);
 	expect(lookup).not.toHaveBeenCalled();
-	await p.compiled(
+	await p.source.compiled(
 		[],
 		diagnostic(
 			"Missing character: There is no 中 (U+4E2D) in font Latin.",
@@ -140,21 +145,21 @@ it("offers manual actions for font warnings after a successful PDF", async ({
 	expect(p.current.hints).toMatchObject([{ name: "fandol", index: 0 }]);
 	p.installed(new Set(["fandol"]));
 	expect(restart).toHaveBeenCalledOnce();
-	await p.compiled(
+	await p.source.compiled(
 		[],
 		diagnostic("Font FandolSong was substituted", "warning"),
 		undefined,
 		current,
 	);
 	expect(p.current.hints).toMatchObject([{ name: "fandol" }]);
-	await p.compiled(
+	await p.source.compiled(
 		null,
 		diagnostic('The font "FZShuSong-Z01" cannot be found'),
 		undefined,
 		current,
 	);
 	expect(p.current.issue?.kind).toBe("commercial");
-	await p.compiled(
+	await p.source.compiled(
 		null,
 		diagnostic(
 			'(ctex-fontset-fandol.def\n! Package fontspec Error:\n(fontspec) The font "FandolSong-Regular" cannot be found',
@@ -163,9 +168,53 @@ it("offers manual actions for font warnings after a successful PDF", async ({
 		current,
 	);
 	expect(p.current.issue?.kind).toBe("large");
-	await p.compiled([], [], undefined, current);
-	expect(p.current.issue).toBeUndefined();
 	expect(install).not.toHaveBeenCalled();
+}, 20000);
+
+it("keeps both previews' requests independent and cancels without restarting", async ({
+	onTestFinished,
+}) => {
+	const dir = await mkdtemp("/tmp/tex-notify-");
+	onTestFinished(() => rm(dir, { recursive: true, force: true }));
+	const store = await TexStore.open(dir);
+	const service = new TexService(store, () => [], pino({ enabled: false }));
+	onTestFinished(() => service.close());
+	vi.spyOn(store, "refresh").mockResolvedValue(undefined);
+	const restart = vi.fn();
+	const p = service.open("/paper", () => {}, restart);
+	const current = () => true;
+	const missingFont = diagnostic(
+		'The font "FandolSong-Regular" cannot be found',
+	);
+	await p.source.compiled(null, missingFont, undefined, current);
+	const original = p.current.issue;
+	await p.translation.compiled([], [], undefined, current);
+	expect(p.current.issue).toBe(original);
+	await p.source.compiled([], [], undefined, current);
+	await p.translation.compiled(null, missingFont, undefined, current);
+	await p.source.compiled([], [], undefined, current);
+	expect(p.current.issue).toMatchObject({
+		kind: "large",
+		label: "Fandol",
+		category: "中文字体",
+	});
+	const id = p.current.issue?.id;
+	if (!id) throw Error("Missing translation request");
+	vi.spyOn(service, "fetch").mockImplementationOnce(
+		async (_packages, _owner, signal) =>
+			new Promise((_, reject) =>
+				signal?.addEventListener("abort", () => reject(signal.reason)),
+			),
+	);
+	const download = p.decide({ id, choice: "download" });
+	expect(p.current.issue?.installing).toBe(true);
+	await p.decide({ id, choice: "cancel" });
+	await download;
+	expect(restart).not.toHaveBeenCalled();
+	expect(p.current.issue?.id).toBe(id);
+	expect(p.current.issue?.installing).toBeFalsy();
+	await p.translation.compiled([], [], undefined, current);
+	expect(p.current.issue).toBeUndefined();
 }, 20000);
 
 it("follows only selected ZIP inputs and ignores comments, local styles and fontset=none", async ({

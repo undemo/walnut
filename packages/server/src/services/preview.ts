@@ -11,7 +11,7 @@ import { type Inputs, PendingInputs } from "./inputs.ts";
 import { LocationFrames } from "./location.ts";
 import { PreviewCache } from "./preview-cache.ts";
 import { Rebuild } from "./rebuild.ts";
-import type { TexProject } from "./tex/project.ts";
+import type { TexDocument } from "./tex/project.ts";
 import { missing, type Notes } from "./tex/resolve.ts";
 
 export class PreviewService {
@@ -40,6 +40,7 @@ export class PreviewService {
 	private readonly openLive: () => Promise<LiveSession>;
 	private readonly flush: () => void;
 	private readonly log: Logger;
+	private readonly started: ((revision: number) => void) | undefined;
 	private readonly publish: (frame: PreviewFrame) => void;
 	constructor(
 		workspace: Inputs,
@@ -47,10 +48,12 @@ export class PreviewService {
 		log: Logger,
 		publish: (frame: PreviewFrame) => void,
 		delay = 180,
-		resources?: TexProject,
+		resources?: TexDocument,
 		projectRoot = workspace.root,
+		started?: (revision: number) => void,
 	) {
 		this.log = log;
+		this.started = started;
 		if (resources) {
 			this.cache = new PreviewCache(
 				workspace,
@@ -236,6 +239,7 @@ export class PreviewService {
 			void this.locations.prepare(cache, job);
 			return;
 		}
+		this.started?.(job.id);
 		const fallback = this.mode === "full" || this.fallback;
 		this.timer = setTimeout(
 			() => void this.full.run(job, fallback),
@@ -383,6 +387,7 @@ export class PreviewService {
 			this.clients.size ? this.inputs.visiblePage : 0,
 		);
 		if (frame) {
+			if (job.missingResource) frame.missingResource = true;
 			frame.timings.totalMs = performance.now() - job.accepted;
 			this.publish(frame);
 			if (stage === "converged" && this.savePending) void this.save();

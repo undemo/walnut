@@ -12,7 +12,9 @@ export const problems = markLayer();
 export function useDiagnostics() {
 	const { ws, state } = useStudio();
 	const diagnostics = useStore(ws.store, (s) =>
-		s.editing ? undefined : s.frame?.diagnostics,
+		s.editing || s.frame?.missingResource || s.frame?.stage === "live"
+			? undefined
+			: s.frame?.diagnostics,
 	);
 	useEffect(() => {
 		const errors = diagnostics?.filter((d) => d.severity === "error") ?? [];

@@ -63,7 +63,10 @@ function Logs() {
 export function Footer() {
 	const { ws } = useStudio();
 	const errors = useStore(useStudio().state, (s) => s.errors);
-	const data = useStore(ws.store, (s) => s.frame?.diagnostics) ?? [];
+	const data =
+		useStore(ws.store, (s) =>
+			s.frame?.missingResource ? undefined : s.frame?.diagnostics,
+		) ?? [];
 	const [debug, show] = useState(false);
 	const error = useStore(ws.store, (s) => s.error);
 	return (

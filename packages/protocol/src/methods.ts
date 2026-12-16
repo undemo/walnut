@@ -83,7 +83,7 @@ const sessionInfo = z.object({ session });
 export const methods = {
 	...historyMethods,
 	"tex.current": method(empty, texState),
-	"tex.decide": method(texDecision, empty),
+	"tex.decide": method(texDecision, z.object({ applied: z.boolean() })),
 	"bilingual.configure": method(
 		z.strictObject({ retries: z.int().min(0).max(5) }),
 		empty,
@@ -285,6 +285,7 @@ export const notifications = {
 		z.object({ error: z.object({ code: errorCode, message: z.string() }) }),
 	]),
 	"doc.updates": changed,
+	"preview.started": z.object({ translated: z.boolean(), revision: version }),
 	"preview.frame": frame,
 	"preview.translation": frame,
 	"tex.changed": texState,

@@ -25,6 +25,19 @@ export const delivery = z.discriminatedUnion("kind", [
 	}),
 	z.object({ kind: z.literal("cancelled"), revision: z.number() }),
 ]);
+export function errorSummary(message: string) {
+	const image =
+		/Unable to load picture or PDF file ['"`‘]([^'"’\n]+)['"’]/i.exec(
+			message,
+		)?.[1];
+	if (image) return `找不到图片 ${image}`;
+	return (
+		message.match(/^!\s+(.+)$/m)?.[1] ??
+		message.match(/^error: (.+)$/m)?.[1] ??
+		message.trim().split("\n", 1)[0] ??
+		message
+	);
+}
 export function failurePacket(revision: number, traceId: string): NativePacket {
 	const diagnostics = [
 		{
@@ -196,6 +209,9 @@ export class Frames {
 	) {
 		const errors = frame.diagnostics.some((d) => d.severity === "error");
 		if (this.sealed || errors) {
+			for (const note of frame.diagnostics)
+				if (note.severity === "error")
+					note.message = errorSummary(note.message);
 			this.sealed = true;
 			discard(packet);
 			return errors

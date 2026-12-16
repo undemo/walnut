@@ -28,7 +28,7 @@ const item = texDownload.extend({
 export type TexItem = z.infer<typeof item>;
 export const texDecision = z.strictObject({
 	id: z.uuid(),
-	choice: z.enum(["download", "system", "retry"]),
+	choice: z.enum(["download", "system", "retry", "cancel"]),
 });
 export type TexDecision = z.infer<typeof texDecision>;
 export const texState = z.object({
@@ -37,9 +37,16 @@ export const texState = z.object({
 			id: z.uuid(),
 			kind: z.enum(["large", "commercial", "offline", "damaged", "failed"]),
 			items: texDownload.array(),
+			label: z.string(),
+			category: z.string(),
+			installing: z.boolean().optional(),
 			font: z.string().optional(),
 			system: z.string().optional(),
 		})
+		.optional(),
+	translationHints: texDownload
+		.extend({ index: z.int().nonnegative() })
+		.array()
 		.optional(),
 	hints: texDownload.extend({ index: z.int().nonnegative() }).array(),
 	prefetch: progress.array(),

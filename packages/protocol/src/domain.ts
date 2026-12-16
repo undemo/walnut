@@ -59,6 +59,7 @@ export const rawFrame = z.object({
 	diagnostics: z.array(diagnostic),
 });
 export const frame = rawFrame.extend({
+	missingResource: z.boolean().optional(),
 	position: z
 		.object({ page: z.number().int().positive(), offset: z.number() })
 		.optional(),

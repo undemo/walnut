@@ -36,6 +36,7 @@ export class Translated {
 		resources: TexProject,
 		log: Logger,
 		publish: (frame: PreviewFrame) => void,
+		started: (revision: number) => void,
 	) {
 		this.source = source;
 		try {
@@ -48,8 +49,9 @@ export class Translated {
 				log,
 				publish,
 				180,
-				resources,
+				resources.translation,
 				source.root,
+				started,
 			);
 		} catch (error) {
 			rmSync(this.root, { force: true, recursive: true });

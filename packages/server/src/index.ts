@@ -283,8 +283,7 @@ function connection(
 				...previewHandlers(() => current, select, key),
 				"tex.current": () => resources.current,
 				"tex.decide": async (decision) => {
-					await resources.decide(decision);
-					return {};
+					return { applied: !!(await resources.decide(decision)) };
 				},
 			}),
 			log,
@@ -322,7 +321,9 @@ function attachWorkspace(
 		log,
 		(v) => broadcast("preview.frame", v),
 		previewDelay,
-		resources,
+		resources.source,
+		workspace.root,
+		(revision) => broadcast("preview.started", { translated: false, revision }),
 	);
 	wireWorkspace(workspace, broadcast, log);
 	const changed = (v: Payload<"history.changed">) =>
@@ -355,8 +356,13 @@ function attachWorkspace(
 			return translation;
 		},
 		translate() {
-			translation ??= new Translated(workspace, resources, log, (v) =>
-				broadcast("preview.translation", v),
+			translation ??= new Translated(
+				workspace,
+				resources,
+				log,
+				(v) => broadcast("preview.translation", v),
+				(revision) =>
+					broadcast("preview.started", { translated: true, revision }),
 			);
 			return translation;
 		},

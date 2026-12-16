@@ -174,6 +174,7 @@ export class TexStore {
 						await this.mirrors.archive(pkg, file, signal, progress);
 						return file;
 					},
+					signal,
 				);
 			let items: Installed[];
 			try {
@@ -202,6 +203,7 @@ export class TexStore {
 	private async prepare(
 		items: TexPackage[],
 		archive: (p: TexPackage, dir: string) => Promise<string>,
+		signal?: AbortSignal,
 	) {
 		const folders: string[] = [];
 		try {
@@ -210,6 +212,7 @@ export class TexStore {
 				folders.push(folder);
 				const file = await archive(pkg, folder);
 				const result = await extract(file, folder, pkg);
+				signal?.throwIfAborted();
 				if (file === join(folder, "archive.tar.xz")) await rm(file);
 				return result;
 			});

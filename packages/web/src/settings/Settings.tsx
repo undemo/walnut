@@ -136,6 +136,7 @@ function Content({
 		case "TeX 资源":
 			return (
 				<TexResources
+					studio={"studio" in source ? source.studio : undefined}
 					address={
 						"studio" in source
 							? source.studio.ws.rpc.address
@@ -183,10 +184,14 @@ function Content({
 	}
 }
 export function Settings(
-	props: Source & { prefs: Preferences; models?: boolean; close: () => void },
+	props: Source & {
+		prefs: Preferences;
+		initial?: (typeof sections)[number] | undefined;
+		close: () => void;
+	},
 ) {
 	const [section, select] = useState<(typeof sections)[number]>(
-		props.models ? "Agent" : sections[0],
+		props.initial ?? sections[0],
 	);
 	return (
 		<Dialog name="walnut 设置" style="settings" close={props.close}>

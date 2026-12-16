@@ -277,6 +277,14 @@ export class WorkspaceView {
 	}
 	async start() {
 		this.rpc.on("tex.changed", (state) => this.tex.setState(state, true));
+		this.rpc.on("preview.started", ({ translated, revision }) => {
+			const view = this.store.getState();
+			if (
+				translated === view.translated &&
+				revision > (view.frame?.revision ?? 0)
+			)
+				this.store.setState({ editing: true });
+		});
 		this.rpc.on("preview.frame", (frame) => {
 			if (!this.rpc.translated) this.show(frame);
 		});

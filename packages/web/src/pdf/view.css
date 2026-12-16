@@ -167,3 +167,59 @@
 .pdf-flash.aligned {
 	border-top: 2px solid var(--accent);
 }
+
+.compile-line {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 2px;
+	z-index: 5;
+	background: var(--accent);
+	pointer-events: none;
+	animation: compile-pulse 1.35s ease-in-out infinite alternate;
+}
+@keyframes compile-pulse {
+	from {
+		opacity: 0.24;
+	}
+	to {
+		opacity: 0.85;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.compile-line {
+		animation: none;
+		opacity: 0.6;
+	}
+}
+.compile-error {
+	position: absolute;
+	inset: 10px 12px auto;
+	z-index: 4;
+	max-height: calc(100% - 20px);
+	overflow: auto;
+	border: 1px solid var(--seam-bar);
+	border-radius: 8px;
+	background: var(--bg-card);
+	padding: 8px 12px;
+	font-size: 13px;
+}
+.compile-error button {
+	display: block;
+	color: var(--warn-ink);
+	max-width: 100%;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-align: left;
+	padding: 0;
+}
+.compile-error summary {
+	color: var(--ink-2);
+	font-size: 12px;
+	margin-top: 4px;
+}
+.compile-error pre {
+	font: 12px / 1.6 var(--font-mono);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}

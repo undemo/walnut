@@ -1,7 +1,17 @@
 import type { NativePacket } from "@leaf/native";
 import { expect, it, vi } from "vitest";
-import { Frames } from "./frames.ts";
+import { errorSummary, Frames } from "./frames.ts";
 
+it("summarizes the missing picture without echoing the compiler transcript", () => {
+	expect(
+		errorSummary(
+			"Unable to load picture or PDF file 'images/thesis/img_038.png'",
+		),
+	).toBe("找不到图片 images/thesis/img_038.png");
+	expect(errorSummary("note: XeTeX\n! Undefined control sequence.\nl.3")).toBe(
+		"Undefined control sequence.",
+	);
+});
 const timings = { queueMs: 0, engineMs: 0, totalMs: 0 };
 const page = (index: number, hash: string) => ({
 	index,

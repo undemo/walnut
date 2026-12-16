@@ -129,8 +129,14 @@ export class TexService {
 		}
 	}
 
-	async fetch(packages: TexPackage[], owner?: TexProject) {
-		const signal = this.controller.signal;
+	async fetch(
+		packages: TexPackage[],
+		owner?: TexProject,
+		cancel?: AbortSignal,
+	) {
+		const signal = cancel
+			? AbortSignal.any([this.controller.signal, cancel])
+			: this.controller.signal;
 		const installed = await this.store
 			.install(
 				packages.map((p) => p.name),

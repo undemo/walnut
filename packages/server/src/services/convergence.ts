@@ -7,11 +7,12 @@ import type { PreviewFrame } from "@leaf/protocol";
 import type { Logger } from "pino";
 import type { Candidate, Engines, FullResult, LiveSession } from "./engines.ts";
 import { delivery, discard } from "./frames.ts";
-import type { TexProject } from "./tex/project.ts";
+import type { TexDocument } from "./tex/project.ts";
 import { type Miss, missing } from "./tex/resolve.ts";
 
 export class Revision {
 	declare liveMiss?: Miss;
+	missingResource = false;
 	readPdf: FullResult["readPdf"];
 	readSync: FullResult["readSync"];
 	fingerprint?: string;
@@ -31,7 +32,7 @@ export class Revision {
 }
 
 export interface Context {
-	resources: TexProject | undefined;
+	resources: TexDocument | undefined;
 	replaced(live: boolean): void;
 	prepare(source: Pick<NativeFrozen, "prepare"> | null, job: Revision): void;
 	active(job: Revision): boolean;
@@ -145,6 +146,7 @@ export class Convergence {
 					job.liveMiss,
 					current,
 				);
+				job.missingResource = !inputs && !!this.ctx.resources.issue;
 			} catch (err) {
 				this.log.warn({ err }, "tex.resolve");
 			}

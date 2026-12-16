@@ -11,7 +11,7 @@ export function total(items: TexDownload[]) {
 	return items.reduce((sum, item) => sum + item.bytes, 0);
 }
 
-export function percent(item?: TexProgress) {
+export function percent(item?: Pick<TexProgress, "bytes" | "received">) {
 	return item?.bytes ? Math.floor((100 * item.received) / item.bytes) : 0;
 }
 

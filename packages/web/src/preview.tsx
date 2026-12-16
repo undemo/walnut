@@ -1,5 +1,5 @@
 import { Sheet } from "./pdf/Sheet.tsx";
-import { TexBanner } from "./shell/TexStatus.tsx";
+
 import "./pdf/view.css";
 import {
 	type CSSProperties,
@@ -88,10 +88,12 @@ export function PdfTools() {
 	const box = useStore(workspace.locations.state, (s) => s.box);
 	const paired = useStore(workspace.store, (s) => s.paired);
 	const translated = useStore(workspace.store, (s) => s.translated);
-	const count = useStore(workspace.store, (s) => s.frame?.pages.length);
+	const count = useStore(workspace.store, (s) =>
+		s.frame?.missingResource ? 0 : s.frame?.pages.length,
+	);
 	const page = useStore(state, (s) => s.page);
 	const trial = useStore(state, (s) => s.trial);
-	const errors = useStore(state, (s) => s.errors.length);
+
 	return (
 		<div className="pdf-tools">
 			{paired && (
@@ -108,14 +110,8 @@ export function PdfTools() {
 					))}
 				</div>
 			)}
-			{trial ? (
-				<small className="trial-info">试读 · 仍为原稿</small>
-			) : errors > 0 ? (
-				<small className="trial-info">部分页面可能未更新</small>
-			) : null}
-			<small>
-				{count ? `${Math.min(page, count)} / ${count}` : "正在编译…"}
-			</small>
+			{trial ? <small className="trial-info">试读 · 仍为原稿</small> : null}
+			<small>{count ? `${Math.min(page, count)} / ${count}` : ""}</small>
 			<Scale />
 			<button
 				type="button"
@@ -200,25 +196,51 @@ function Sheets({
 	const studio = useStudio();
 	const frame = useStore(workspace.store, (s) => s.frame);
 	const seam = useStore(studio.state, (s) => s.seam);
+	if (frame?.missingResource) return null;
+	return frame?.pages.map((page, i) => (
+		<Fragment key={page.index}>
+			<Sheet workspace={workspace} {...page} scale={scale} />
+			{i + 1 < frame.pages.length && (
+				<button
+					type="button"
+					data-seam={page.index}
+					className="seam"
+					style={{ "--paper-width": `${page.width}pt` } as CSSProperties}
+					aria-label={`固定页缝 ${page.index}`}
+					aria-pressed={seam === page.index}
+					onClick={() => toggleSeam(studio, page.index)}
+				>
+					{seam === page.index && "已固定 · Esc"}
+				</button>
+			)}
+		</Fragment>
+	));
+}
+function CompileStatus() {
+	const { ws } = useStudio();
+	const frame = useStore(ws.store, (s) => s.frame);
+	const editing = useStore(ws.store, (s) => s.editing);
+	if (editing || frame?.stage !== "converged")
+		return (
+			<div className="compile-line" role="progressbar" aria-label="编译 PDF" />
+		);
+	if (frame.missingResource) return null;
+	const error = frame.diagnostics.find((d) => d.severity === "error");
+	if (!error) return null;
 	return (
-		frame?.pages.map((page, i) => (
-			<Fragment key={page.index}>
-				<Sheet workspace={workspace} {...page} scale={scale} />
-				{i + 1 < frame.pages.length && (
-					<button
-						type="button"
-						data-seam={page.index}
-						className="seam"
-						style={{ "--paper-width": `${page.width}pt` } as CSSProperties}
-						aria-label={`固定页缝 ${page.index}`}
-						aria-pressed={seam === page.index}
-						onClick={() => toggleSeam(studio, page.index)}
-					>
-						{seam === page.index && "已固定 · Esc"}
-					</button>
-				)}
-			</Fragment>
-		)) ?? <p>正在编译…</p>
+		<div className="compile-error" key={frame.revision}>
+			<button
+				type="button"
+				title="跳转到源码"
+				onClick={() => ws.open(error.path, error.line)}
+			>
+				第 {error.line} 行：{error.message}
+			</button>
+			<details>
+				<summary>完整日志</summary>
+				<pre>{error.raw}</pre>
+			</details>
+		</div>
 	);
 }
 function Resume() {
@@ -234,7 +256,9 @@ function Resume() {
 	);
 }
 export function Preview({ workspace }: { workspace: WorkspaceView }) {
-	const count = useStore(workspace.store, (s) => s.frame?.pages.length ?? 0);
+	const count = useStore(workspace.store, (s) =>
+		s.frame?.missingResource ? 0 : (s.frame?.pages.length ?? 0),
+	);
 	const { state, prefs } = useStudio();
 	const invert = useStore(prefs.state, (s) => s.invert);
 	const box = useStore(workspace.locations.state, (s) => s.box);
@@ -279,7 +303,7 @@ export function Preview({ workspace }: { workspace: WorkspaceView }) {
 	const fit = useStore(state, (s) => s.fit);
 	return (
 		<section className={invert ? "pdf invert" : "pdf"} aria-label="PDF 预览">
-			<TexBanner />
+			<CompileStatus />
 			<PdfSelection />
 			{enabled && !seam && <Resume />}
 			<section

@@ -210,3 +210,60 @@ button.tex-danger:enabled:hover {
 		padding: 10px;
 	}
 }
+
+.tex-need {
+	--tone: var(--accent);
+	display: flex;
+	flex-direction: column;
+	flex: none;
+	gap: 7px;
+	border-radius: 10px;
+	padding: 11px 14px;
+	background: color-mix(in srgb, var(--tone) 6%, var(--bg-card));
+	border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--seam-ring));
+	font-size: 13px;
+}
+.tex-need[data-kind="installed"] {
+	--tone: var(--ok-ink);
+	color: var(--tone);
+}
+.tex-need[data-kind="commercial"] {
+	--tone: var(--warn-ink);
+}
+.tex-need[data-kind="offline"] {
+	--tone: var(--ink-2);
+}
+.tex-need small {
+	color: var(--tone);
+	font-size: 11.5px;
+}
+.tex-need small::before {
+	background: currentColor;
+}
+.tex-need > div {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.tex-need strong {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-weight: 500;
+	font-size: 13.5px;
+}
+.tex-need > div > :first-child {
+	margin-right: auto;
+}
+.tex-need > div span {
+	font-size: 12px;
+	color: var(--ink-2);
+	font-variant-numeric: tabular-nums;
+}
+.tex-need progress {
+	width: 100%;
+	height: 5px;
+}

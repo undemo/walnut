@@ -1,46 +1,147 @@
-.pdf:has(> .tex-banner) {
-	display: flex;
-	flex-direction: column;
+.tex-notice {
+	--tone: var(--accent);
+	position: fixed;
+	top: 86px;
+	right: 12px;
+	z-index: 48;
+	width: min(316px, calc(100vw - 24px));
+	background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+	backdrop-filter: blur(18px) saturate(145%);
+	border: 1px solid color-mix(in srgb, var(--ok-ink) 20%, var(--seam-bar));
+	border-radius: 11px;
+	box-shadow:
+		0 4px 14px #12273614,
+		0 1px 2px #1227360a;
+	transition:
+		border-color 0.16s,
+		box-shadow 0.16s;
+	animation: tex-in 0.2s ease-out;
 }
-.tex-banner {
-	--dot: var(--accent);
-	font-size: 13px;
-	background: var(--bg-sidebar-in);
-	padding: 9px 12px;
-	border-left: 3px solid var(--dot);
-	border-bottom: 1px solid var(--seam-bar);
-	display: grid;
-	gap: 6px;
-	overflow-wrap: anywhere;
+:root[data-mode="dark"] .tex-notice {
+	border-color: #78b2e038;
+	box-shadow: 0 6px 18px #0004;
 }
-.tex-banner[data-kind="commercial"] {
-	--dot: var(--warn-ink);
+.tex-notice[data-kind="commercial"] {
+	--tone: var(--warn-ink);
 }
-.tex-banner[data-kind="offline"] {
-	--dot: var(--ink-3);
+.tex-notice[data-kind="offline"] {
+	--tone: var(--ink-2);
 }
-.tex-banner > div {
+.tex-notice:is(:hover, :focus-within) {
+	border-color: color-mix(in srgb, var(--tone) 46%, transparent);
+	box-shadow:
+		0 6px 18px #1227361c,
+		0 1px 3px #1227360f;
+}
+button.tex-action,
+button.tex-action:enabled:hover {
+	width: 100%;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 10px;
-	flex-wrap: wrap;
+	gap: 11px;
+	padding: 11px 13px;
+	text-align: left;
+	line-height: 1.35;
+	color: var(--ink-1);
+	background: transparent;
 }
-.tex-banner output:before,
-footer .tex-prefetch > summary:before {
+.tex-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	color: var(--tone);
+	background: color-mix(in srgb, var(--tone) 12%, var(--bg-card));
+	font:
+		500 15px "Songti SC",
+		"Noto Serif CJK SC",
+		serif;
+}
+.tex-action span:nth-child(2) {
+	min-width: 0;
+	flex: 1;
+}
+.tex-action :is(strong, small) {
+	display: block;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.tex-action strong {
+	font-size: 13px;
+	font-weight: 500;
+}
+.tex-action small {
+	font-size: 12px;
+	color: var(--ink-2);
+	margin-top: 1.5px;
+}
+.tex-cta,
+.tex-dismiss {
+	opacity: 0;
+	transition:
+		opacity 0.16s,
+		max-width 0.16s;
+}
+.tex-cta {
+	color: var(--tone);
+	white-space: nowrap;
+	font-size: 12px;
+	max-width: 0;
+	overflow: hidden;
+}
+button.tex-dismiss {
+	position: absolute;
+	top: -7px;
+	left: -7px;
+	width: 19px;
+	height: 19px;
+	padding: 0;
+	line-height: 16px;
+	font-size: 14px;
+	background: var(--bg-card);
+	color: var(--ink-2);
+	border: 1px solid var(--seam-ring);
+	border-radius: 50%;
+	box-shadow: 0 1px 3px #0001;
+}
+.tex-notice:is(:hover, :focus-within) :is(.tex-cta, .tex-dismiss) {
+	opacity: 1;
+	max-width: 64px;
+}
+.tex-dot {
+	position: relative;
+}
+.tex-dot::after,
+.tex-prefetch > summary::before,
+.tex-need small::before {
 	content: "";
 	display: inline-block;
-	width: 7px;
-	height: 7px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
-	margin-right: 7px;
-	background: var(--dot, var(--accent));
+	background: var(--accent);
+	margin-right: 6px;
 	vertical-align: middle;
 }
-.tex-banner .actions {
-	font-size: 12.5px;
-	flex-wrap: wrap;
-	color: var(--ink-2);
+.tex-dot::after {
+	position: absolute;
+	top: 3px;
+	right: -1px;
+	box-shadow: 0 0 0 1px var(--bg-card);
+}
+@keyframes tex-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.tex-notice {
+		animation: none;
+	}
 }
 button.tex-primary,
 button.tex-primary:enabled:hover {
@@ -51,25 +152,15 @@ button.tex-primary:enabled:hover {
 button.tex-primary:enabled:hover {
 	background: var(--accent-hover);
 }
-.tex-banner code {
-	font: 12px var(--font-mono);
-	padding: 6px 9px;
-	background: var(--bg-card);
-	border: 1px solid var(--seam-bar);
-	border-radius: 6px;
-}
-.tex-banner progress,
 .tex-prefetch progress {
 	display: block;
 	width: 100%;
 	height: 4px;
 	border: 0;
 }
-.tex-banner progress::-webkit-progress-bar,
 .tex-prefetch progress::-webkit-progress-bar {
 	background: color-mix(in srgb, var(--ink-3) 25%, transparent);
 }
-.tex-banner progress::-webkit-progress-value,
 .tex-prefetch progress::-webkit-progress-value {
 	background: var(--accent);
 }

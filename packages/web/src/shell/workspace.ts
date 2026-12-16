@@ -7,7 +7,13 @@ import type { WorkspaceView } from "../store.ts";
 import { binding, type Command, combination, commands } from "./keys.ts";
 import { arrange, type Preset, toggleSide } from "./layout.ts";
 
-type Overlay = "palette" | "settings" | "models" | "layout" | null;
+type Overlay =
+	| "palette"
+	| "resources"
+	| "settings"
+	| "models"
+	| "layout"
+	| null;
 interface UI {
 	overlay: Overlay;
 	notice: string;

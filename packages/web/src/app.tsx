@@ -10,6 +10,7 @@ import { AgentFloat } from "./shell/AgentFloat.tsx";
 import { Footer } from "./shell/Diagnostics.tsx";
 import { Dock } from "./shell/Dock.tsx";
 import { Palette } from "./shell/Palette.tsx";
+import { TexNotice } from "./shell/TexStatus.tsx";
 import { Topbar } from "./shell/Topbar.tsx";
 import { Studio, StudioContext, useStudio } from "./shell/workspace.ts";
 import type { WorkspaceView } from "./store.ts";
@@ -38,13 +39,22 @@ function Workspace() {
 			<Topbar />
 			<Dock />
 			<Footer />
+			<TexNotice />
 			<SelectionMenu workspace={ws} />
 			<Transfers workspace={ws} />
 			{agent && <AgentFloat />}
 			{overlay === "palette" && <Palette />}
-			{(overlay === "settings" || overlay === "models") && (
+			{(overlay === "settings" ||
+				overlay === "models" ||
+				overlay === "resources") && (
 				<Settings
-					models={overlay === "models"}
+					initial={
+						overlay === "models"
+							? "Agent"
+							: overlay === "resources"
+								? "TeX 资源"
+								: undefined
+					}
 					prefs={studio.prefs}
 					studio={studio}
 					close={() => studio.open(null)}

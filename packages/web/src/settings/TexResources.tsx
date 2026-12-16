@@ -1,12 +1,16 @@
 import {
 	type TexCategory,
 	TexClient,
+	type TexDecision,
 	type TexItem,
 	type TexRemoval,
+	type TexState,
 	texCategory,
 } from "@leaf/protocol";
 import { useEffect, useRef, useState } from "react";
+import { createStore, useStore } from "zustand";
 import { Dialog } from "../shell/Dialog.tsx";
+import type { Studio } from "../shell/workspace.ts";
 import { percent, size, total, useDownloads } from "../tex.ts";
 import { Segments } from "./Controls.tsx";
 import "./resources.css";
@@ -130,7 +134,112 @@ function Rows({
 	);
 }
 
-export function TexResources({ address }: { address: URL }) {
+const noProject = createStore<TexState>(() => ({ hints: [], prefetch: [] }));
+type Choice = TexDecision["choice"];
+function ProjectNeed({
+	studio,
+	client,
+	issue,
+}: {
+	studio: Studio;
+	client: TexClient;
+	issue: TexState["issue"];
+}) {
+	const { ws } = studio;
+
+	const [installed, done] = useState<string>();
+	const transfers = useDownloads(client, !!issue?.installing);
+	if (!issue)
+		return installed ? (
+			<div className="tex-need" data-kind="installed" aria-live="polite">
+				<small>已安装</small>
+				<div>✓ {installed} · 已启动自动重编</div>
+			</div>
+		) : null;
+	const { kind, id, items, system, label, category, font, installing } = issue;
+	const bytes = total(items);
+	const received = transfers.reduce(
+		(n, t) => (items.some((i) => i.name === t.name) ? n + t.received : n),
+		0,
+	);
+	const progress = percent({ bytes, received });
+	const commercial = kind === "commercial";
+	const title = {
+		large: "当前项目需要",
+		commercial: `当前项目缺少商业字体 ${font}`,
+		offline: "当前离线，联网后重试",
+		damaged: "资源校验失败",
+		failed: "下载失败",
+	}[kind];
+	const name = `${category} ${label}${items.length > 1 ? ` 等 ${items.length} 项` : ""}`;
+	async function decide(choice: Choice) {
+		try {
+			const { applied } = await ws.rpc.call("tex.decide", { id, choice });
+			if (applied) {
+				done(choice === "system" ? `系统字体 ${system}` : name);
+			}
+		} catch (e) {
+			ws.fault(e);
+		}
+	}
+	return (
+		<div className="tex-need" data-kind={kind}>
+			<small>{installing ? "正在安装" : title}</small>
+			<div>
+				{!commercial || installing ? (
+					<strong>{name}</strong>
+				) : (
+					<span>选择替代字体</span>
+				)}
+				{installing ? (
+					<>
+						<span>
+							{size(received)} / {size(bytes)} · {progress}%
+						</span>
+						<button
+							type="button"
+							className="tex-soft"
+							onClick={() => decide("cancel")}
+						>
+							取消
+						</button>
+					</>
+				) : (
+					<>
+						{system && (
+							<button
+								type="button"
+								className="tex-soft"
+								onClick={() => decide("system")}
+							>
+								系统字体 · {system}
+							</button>
+						)}
+						{bytes > 0 && <span>{size(bytes)}</span>}
+						<button
+							type="button"
+							className="tex-primary"
+							onClick={() =>
+								decide(commercial || kind === "large" ? "download" : "retry")
+							}
+						>
+							{commercial ? name : kind === "large" ? "安装" : "重试"}
+						</button>
+					</>
+				)}
+			</div>
+			{installing && <progress max={bytes || 1} value={received} />}
+		</div>
+	);
+}
+
+export function TexResources({
+	address,
+	studio,
+}: {
+	address: URL;
+	studio?: Studio | undefined;
+}) {
 	const [client] = useState(() => new TexClient(address));
 	const [mode, setMode] = useState<keyof typeof modes>("cached");
 	const [category, choose] = useState<TexCategory>("fonts");
@@ -138,7 +247,9 @@ export function TexResources({ address }: { address: URL }) {
 	const [items, set] = useState<TexItem[]>();
 
 	const [error, warn] = useState("");
-	const [busy, setBusy] = useState("");
+	const [action, setBusy] = useState("");
+	const issue = useStore(studio?.ws.tex ?? noProject, (s) => s.issue);
+	const busy = issue?.installing ? "*" : action;
 	const [confirmation, confirm] = useState<Removal>();
 	const transfers = useDownloads(client, !!busy && busy !== "*");
 	const cached = mode === "cached";
@@ -174,6 +285,7 @@ export function TexResources({ address }: { address: URL }) {
 	const rows = items?.filter(
 		(i) =>
 			i.category === category &&
+			!issue?.items.some((item) => item.name === i.name) &&
 			(!term ||
 				`${i.name} ${i.description} ${i.english ?? ""}`
 					.toLowerCase()
@@ -181,6 +293,7 @@ export function TexResources({ address }: { address: URL }) {
 	);
 	return (
 		<>
+			{studio && <ProjectNeed studio={studio} client={client} issue={issue} />}
 			<div className="tex-toolbar">
 				<Segments
 					name="资源视图"

@@ -1,128 +1,103 @@
-import {
-	type Diagnostic,
-	TexClient,
-	type TexDecision,
-	type TexState,
-} from "@leaf/protocol";
-import { memo, useState } from "react";
+import { type Diagnostic, TexClient, type TexState } from "@leaf/protocol";
+import { memo, useEffect, useState } from "react";
 import { useStore } from "zustand";
-import { percent, size, total, useDownloads } from "../tex.ts";
+import { percent, size, total } from "../tex.ts";
 import { useStudio } from "./workspace.ts";
 import "./tex.css";
 
 type Issue = NonNullable<TexState["issue"]>;
-function message({ kind, font, items }: Issue) {
-	const name =
-		items[0]?.name + (items.length > 1 ? ` 等 ${items.length} 项` : "");
+function content({ kind, font, items, label, category }: Issue) {
+	const name = label + (items.length > 1 ? ` 等 ${items.length} 项` : "");
+	const info = `${name} · ${size(total(items))}`;
 	switch (kind) {
-		case "large":
-			return `缺少${font ? `字体「${font}」` : name} · ${size(total(items))}`;
 		case "commercial":
-			return `缺少商业字体「${font}」，无法自动下载`;
+			return [`缺少商业字体 ${font}`, "系统未安装，需选择替代字体", "去选择"];
+		case "large":
+			return [`需要安装${category}`, info, "去安装"];
 		case "offline":
-			return `离线，缺少 ${name}`;
-		case "damaged":
-			return `${name} 校验失败`;
+			return [`离线，无法下载${category}`, `缺少 ${info}`, "去查看"];
 		case "failed":
-			return `${name} 下载失败`;
+			return [`${category}下载失败`, info, "去重试"];
+		case "damaged":
+			return [`${category}校验失败`, info, "去重试"];
 	}
 }
-function Prompt({ issue }: { issue: Issue }) {
-	const { ws } = useStudio();
-	const [client] = useState(() => new TexClient(ws.rpc.address));
-	const [dismissed, dismiss] = useState(false);
-	const [open, toggle] = useState(false);
-	const [busy, set] = useState(false);
-	const progress = useDownloads(client, busy);
-	if (dismissed) return null;
-	const { id, kind, items, system } = issue;
-	const retry = kind !== "commercial" && kind !== "large";
-	const bytes = total(items);
-	const received = progress.reduce(
-		(sum, p) => sum + (items.some((i) => i.name === p.name) ? p.received : 0),
-		0,
-	);
-	async function decide(choice: TexDecision["choice"]) {
-		set(true);
-		try {
-			await ws.rpc.call("tex.decide", { id, choice });
-		} catch (err) {
-			ws.fault(err);
-		} finally {
-			set(false);
-		}
-	}
-	const action =
-		kind === "commercial"
-			? bytes
-				? `开源替代（${size(bytes)}）`
-				: "开源替代"
-			: retry
-				? "重试"
-				: "下载";
+export function TexNotice() {
+	const studio = useStudio(),
+		{ ws } = studio;
+	const issue = useStore(ws.tex, (s) => s.issue);
+	const [dismissed, dismiss] = useState<string>();
+	const inSettings = useStore(studio.state, (s) => s.overlay === "resources");
+	useEffect(() => {
+		if (!issue || issue.kind !== "offline" || issue.installing) return;
+		const online = () =>
+			void ws.rpc
+				.call("tex.decide", { id: issue.id, choice: "retry" })
+				.catch(ws.fault);
+		window.addEventListener("online", online);
+		return () => window.removeEventListener("online", online);
+	}, [issue, ws]);
+	if (!issue || dismissed === issue.id || inSettings || issue.installing)
+		return null;
+	const [title, detail, cta] = content(issue);
 	return (
-		<div className="tex-banner" data-kind={kind}>
-			<div>
-				<output>
-					{busy
-						? `正在下载 · ${size(received)} / ${size(bytes)}`
-						: message(issue)}
-				</output>
-				<div className="actions">
-					{!busy && (
-						<>
-							<button
-								type="button"
-								className={retry ? "tex-soft" : "tex-primary"}
-								onClick={() => decide(retry ? "retry" : "download")}
-							>
-								{action}
-							</button>
-							{system && (
-								<button
-									type="button"
-									className="tex-soft"
-									title={system}
-									onClick={() => decide("system")}
-								>
-									改用系统字体
-								</button>
-							)}
-							{retry && (
-								<button
-									type="button"
-									aria-expanded={open}
-									onClick={() => toggle(!open)}
-								>
-									{open ? "收起 ▴" : "查看 ▾"}
-								</button>
-							)}
-						</>
+		<aside
+			className="tex-notice"
+			key={issue.id}
+			data-kind={issue.kind}
+			aria-live="polite"
+		>
+			<button
+				type="button"
+				className="tex-action"
+				onClick={() => {
+					dismiss(issue.id);
+					studio.open("resources");
+				}}
+			>
+				<span className="tex-icon" aria-hidden="true">
+					{issue.kind === "offline" ? (
+						<svg
+							viewBox="0 0 24 24"
+							width="16"
+							height="16"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="1.8"
+							strokeLinecap="round"
+							aria-hidden="true"
+						>
+							<path d="M2 2 22 22M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13l-2-1.5M2 9l4-2.7M10 5a15 15 0 0 1 12 4M12 20h.01" />
+						</svg>
+					) : issue.category.includes("字体") ? (
+						"字"
+					) : (
+						"TeX"
 					)}
-					<button type="button" aria-label="忽略" onClick={() => dismiss(true)}>
-						×
-					</button>
-				</div>
-			</div>
-			{busy ? (
-				<progress max={bytes || 1} value={received} />
-			) : (
-				open && <code>{items.map((i) => i.name).join(" · ")}</code>
-			)}
-		</div>
+				</span>
+				<span>
+					<strong>{title}</strong>
+					<small>{detail}</small>
+				</span>
+				<span className="tex-cta">{cta} ›</span>
+			</button>
+			<button
+				type="button"
+				className="tex-dismiss"
+				aria-label="收起资源通知"
+				onClick={() => dismiss(issue.id)}
+			>
+				×
+			</button>
+		</aside>
 	);
 }
-
-export const TexBanner = memo(function TexBanner() {
-	const issue = useStore(useStudio().ws.tex, (s) => s.issue);
-	return issue && <Prompt key={issue.id} issue={issue} />;
-});
 
 export function Hint({ diagnostic }: { diagnostic: Diagnostic }) {
 	const { ws } = useStudio();
 	const [busy, set] = useState(false);
 	const hint = useStore(ws.tex, (s) =>
-		s.hints.find(
+		(ws.rpc.translated ? s.translationHints : s.hints)?.find(
 			(h) => ws.store.getState().frame?.diagnostics[h.index] === diagnostic,
 		),
 	);
