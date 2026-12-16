@@ -44,6 +44,18 @@
 			"createDesktopShortcut": true,
 			"createStartMenuShortcut": true,
 			"runAfterFinish": false
+		},
+		"mac": {
+			"target": [
+				{
+					"target": "dmg",
+					"arch": [
+						"arm64"
+					]
+				}
+			],
+			"identity": null,
+			"category": "public.app-category.productivity"
 		}
 	}
 }

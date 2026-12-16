@@ -8,6 +8,11 @@ on:
         description: 'Existing v* tag to build and publish (leave blank for a test build)'
         required: false
         type: string
+      platform:
+        description: 'Test build platform (releases always build both)'
+        type: choice
+        options: [windows, macos, both]
+        default: windows
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ env:
 
 jobs:
   windows:
+    if: github.event_name == 'push' || inputs.tag != '' || inputs.platform != 'macos'
     runs-on: windows-2025
     timeout-minutes: 35
     steps:
@@ -32,6 +38,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - uses: actions/cache@v4
         with:
           path: |
@@ -91,8 +99,80 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  macos:
+    if: github.event_name == 'push' || inputs.tag != '' || inputs.platform != 'windows'
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      LEAF_PREFIX: ${{ github.workspace }}/out/mac/tools
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            out/mac/stage/tex-base-2026
+            out/mac/tools
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: mac-tools-0.17.0-ft2.14.1-${{ hashFiles('scripts/tex*', 'packages/server/src/services/tex/catalog.ts', 'scripts/electron/package.json') }}
+      - name: Prepare arm64 tools
+        run: |
+          test "$(uname -m)" = arm64
+          brew install mupdf-tools sdl2-compat xxhash freetype harfbuzz graphite2 fontconfig libpng icu4c pkgconf xz
+          echo "PKG_CONFIG_PATH=$(brew --prefix icu4c)/lib/pkgconfig" >> "$GITHUB_ENV"
+          mkdir -p "$LEAF_PREFIX/bin" "$LEAF_PREFIX/lib"
+          if [[ ! -x "$LEAF_PREFIX/bin/tectonic" ]]; then
+            curl -fsSL --retry 3 https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-aarch64-apple-darwin.tar.gz |
+              tar xz -C "$LEAF_PREFIX/bin" tectonic
+          fi
+          echo "$LEAF_PREFIX/bin" >> "$GITHUB_PATH"
+          # Newer Homebrew FreeType depends on libhvf, missing on early macOS 15.
+          if [[ ! -f "$LEAF_PREFIX/lib/libfreetype.6.dylib" ]]; then
+            cd "$RUNNER_TEMP"
+            curl -fsSL --retry 3 https://downloads.sourceforge.net/freetype/freetype-2.14.1.tar.xz -o freetype.tar.xz
+            echo "32427e8c471ac095853212a37aef816c60b42052d4d9e48230bab3bdf2936ccc  freetype.tar.xz" | shasum -a 256 -c -
+            tar xf freetype.tar.xz
+            cd freetype-2.14.1
+            ./configure --without-harfbuzz --without-brotli --disable-static
+            make -j4
+            cp objs/.libs/libfreetype.6.dylib "$LEAF_PREFIX/lib/"
+          fi
+      - name: Build TeXpresso and DMG
+        run: |
+          sh crates/leaf-tex/texpresso/build
+          node scripts/build-mac.mjs
+      - name: Smoke test
+        id: smoke
+        run: node scripts/smoke-desktop.mjs dist/mac-arm64/walnut.app/Contents/MacOS/walnut
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.smoke.outcome != 'skipped'
+        with:
+          name: smoke-macos
+          path: out/0.6.0/*.png
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: walnut-macos
+          path: dist/walnut-*-arm64.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
   publish:
-    needs: windows
+    needs: [windows, macos]
     if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')
     runs-on: ubuntu-latest
     permissions:

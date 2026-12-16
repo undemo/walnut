@@ -1,0 +1,103 @@
+--- a/src/frontend/engine_tex.c
++++ b/src/frontend/engine_tex.c
+@@ -30,7 +30,8 @@
+ #include <string.h>
+ #include <fcntl.h>
+ #include <sys/wait.h>
+-#include <sys/syscall.h>
++#include <sys/event.h>
++#include <libproc.h>
+ #include <errno.h>
+ #include <poll.h>
+ #include <sys/stat.h>
+@@ -88,7 +89,7 @@
+   /* Invalidated checkpoints remain parked until the first replacement page ships. */
+   process_t retired[MAX_PROCESS];
+   int retired_count, retired_page;
+-  struct pollfd exiting[MAX_PROCESS];
++  int exits;
+   int exiting_count;
+   int inventory;
+   int cursor_trace;
+@@ -255,14 +256,11 @@
+   while (self->process_count + self->retired_count + self->exiting_count >= MAX_PROCESS) {
+     if (!self->exiting_count)
+       mabort("no worker slot available");
+-    int ready = poll(self->exiting, self->exiting_count, -1);
++    struct kevent events[MAX_PROCESS];
++    int ready = kevent(self->exits, NULL, 0, events, MAX_PROCESS, NULL);
+     if (ready < 0 && errno == EINTR) continue;
+-    if (ready < 0) mabort("poll pidfds");
+-    for (int i = self->exiting_count - 1; i >= 0; i--) {
+-      if (!self->exiting[i].revents) continue;
+-      close(self->exiting[i].fd);
+-      self->exiting[i] = self->exiting[--self->exiting_count];
+-    }
++    if (ready < 0) mabort("wait for worker exit");
++    self->exiting_count -= ready;
+   }
+ }
+ 
+@@ -289,11 +287,12 @@
+ {
+   if (p->fd != -1)
+   {
+-    int fd = syscall(SYS_pidfd_open, p->pid, 0);
+-    if (fd >= 0)
+-      self->exiting[self->exiting_count++] = (struct pollfd){ .fd = fd, .events = POLLIN };
++    struct kevent event;
++    EV_SET(&event, p->pid, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, NULL);
++    if (kevent(self->exits, &event, 1, NULL, 0, NULL) == 0)
++      self->exiting_count++;
+     else if (errno != ESRCH)
+-      mabort("pidfd_open");
++      mabort("watch worker exit");
+     kill(p->pid, SIGTERM);
+     close(p->fd);
+     p->fd = -1;
+@@ -367,21 +366,13 @@
+   return result;
+ }
+ 
+-/* smaps_rollup separates private pages from the large shared TeX format.
+- * Sample an older checkpoint after its successor has had time to break COW. */
++/* The kernel charges each checkpoint for its physical footprint in bytes. */
+ static int snapshot_cost(int pid, int previous)
+ {
+-  char path[64], line[128];
+-  snprintf(path, sizeof(path), "/proc/%d/smaps_rollup", pid);
+-  FILE *input = fopen(path, "r");
+-  if (!input) return previous;
+-  int total = 0, kib;
+-  while (fgets(line, sizeof(line), input))
+-    if (sscanf(line, "Private_Clean: %d", &kib) == 1 ||
+-        sscanf(line, "Private_Dirty: %d", &kib) == 1)
+-      total += kib;
+-  fclose(input);
+-  return total ? total : previous;
++  struct rusage_info_v2 usage;
++  if (proc_pid_rusage(pid, RUSAGE_INFO_V2, (rusage_info_t *)&usage) != 0)
++    return previous;
++  return usage.ri_phys_footprint ? (int)(usage.ri_phys_footprint / 1024) : previous;
+ }
+ 
+ /* The live process at the end of the stack is not a resumable predecessor. */
+@@ -442,7 +433,7 @@
+   while (self->process_count > 0)
+     pop_process(ctx, self);
+   release_retired(self);
+-  for (int i = 0; i < self->exiting_count; i++) close(self->exiting[i].fd);
++  close(self->exits);
+   if (self->inventory >= 0) close(self->inventory);
+   incdvi_free(ctx, self->dvi);
+   synctex_free(ctx, self->stex);
+@@ -1829,6 +1820,9 @@
+   self->retain_resume = false;
+   self->fork_count = 0;
+   self->retired_count = 0;
++  self->exits = kqueue();
++  if (self->exits < 0) mabort("kqueue");
++  fcntl(self->exits, F_SETFD, FD_CLOEXEC);
+   self->exiting_count = 0;
+   self->inventory = open_inventory();
+   record_checkpoints(self);

@@ -12,6 +12,7 @@ import { editable } from "../workspace/files.ts";
 import { windows } from "../workspace/paths.ts";
 
 const run = promisify(execFile);
+const mac = process.platform === "darwin";
 export const assetLimit = 50 * 1024 * 1024;
 export function checkSize(size: number) {
 	if (size > assetLimit)
@@ -91,6 +92,7 @@ async function command(
 			env: {
 				PATH: process.env.PATH,
 				MAGIC: process.env.LEAF_MAGIC,
+				DYLD_LIBRARY_PATH: process.env.DYLD_LIBRARY_PATH,
 				SystemRoot: process.env.SystemRoot,
 				VIPS_CONCURRENCY: "2",
 				LANG: "C.UTF-8",
@@ -109,6 +111,18 @@ async function command(
 	}
 }
 async function dimensions(dir: string, path: string, signal?: AbortSignal) {
+	if (mac) {
+		const info = await command(
+			dir,
+			"sips",
+			["-g", "pixelWidth", "-g", "pixelHeight", path],
+			undefined,
+			signal,
+		);
+		const match = /pixelWidth: (\d+)[\s\S]*pixelHeight: (\d+)/.exec(info);
+		if (!match) throw invalid();
+		return { width: Number(match[1]), height: Number(match[2]) };
+	}
 	const header = await command(dir, "vipsheader", [path], undefined, signal);
 	const m = /: (\d+)x(\d+) /.exec(header);
 	if (!m) throw invalid();
@@ -118,27 +132,54 @@ async function converted(dir: string, ext: string, bytes: Buffer) {
 	const format = ["heic", "heif", "webp"].includes(ext) ? "png" : ext;
 	const output = `output.${format}`;
 	if (ext === "svg") {
-		await command(
-			dir,
-			"rsvg-convert",
-			["--format=pdf", "-o", "output.pdf"],
-			bytes,
-		);
+		if (mac) {
+			await writeFile(join(dir, "input.svg"), bytes);
+			// SVG pixels are 1/96 inch and PDF points are 1/72 inch.
+			await writeFile(
+				join(dir, "convert.js"),
+				`var page = Document.openDocument("input.svg").loadPage(0);
+var box = page.getBounds();
+var writer = new DocumentWriter("output.pdf", "pdf", "");
+var device = writer.beginPage([0, 0, box[2]*0.75, box[3]*0.75]);
+page.run(device, [0.75, 0, 0, 0.75, 0, 0]);
+device.close();
+writer.endPage();
+writer.close();`,
+			);
+			await command(dir, "mutool", ["run", "convert.js"]);
+		} else
+			await command(
+				dir,
+				"rsvg-convert",
+				["--format=pdf", "-o", "output.pdf"],
+				bytes,
+			);
 		return "output.pdf";
 	}
 	const { width, height } = await dimensions(dir, "input");
 	const max = Math.max(width, height);
 	if (format === ext && max <= 3000) return;
-	await command(dir, "vips", [
-		"thumbnail",
-		"input",
-		output,
-		"3000",
-		"--size",
-		"down",
-		"--fail-on",
-		"error",
-	]);
+	if (mac)
+		await command(dir, "sips", [
+			"-s",
+			"format",
+			format === "jpg" ? "jpeg" : format,
+			...(max > 3000 ? ["-Z", "3000"] : []),
+			"input",
+			"--out",
+			output,
+		]);
+	else
+		await command(dir, "vips", [
+			"thumbnail",
+			"input",
+			output,
+			"3000",
+			"--size",
+			"down",
+			"--fail-on",
+			"error",
+		]);
 	const size = await dimensions(dir, output);
 	if (Math.max(size.width, size.height) !== Math.min(3000, max))
 		throw invalid();
@@ -342,8 +383,10 @@ export function preview(
 			if (["heic", "heif", "tiff", "tif"].includes(ext)) {
 				await command(
 					dir,
-					"vips",
-					["copy", "input", "image.png"],
+					mac ? "sips" : "vips",
+					mac
+						? ["-s", "format", "png", "input", "--out", "image.png"]
+						: ["copy", "input", "image.png"],
 					undefined,
 					signal,
 				);

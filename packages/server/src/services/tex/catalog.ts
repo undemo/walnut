@@ -104,7 +104,7 @@ function priority(path: string) {
 }
 
 export function fileKey(filename: string) {
-	return process.platform === "win32" ? filename.toLowerCase() : filename;
+	return process.platform === "linux" ? filename : filename.toLowerCase();
 }
 
 /** The two engines resolve a basename to the same installed file. */

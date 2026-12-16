@@ -4,7 +4,9 @@
 			"packages/**",
 			"*.json",
 			"scripts/**/*.mjs",
-			"scripts/electron/**"
+			"scripts/electron/**",
+			"!!out",
+			"!!dist"
 		]
 	},
 	"formatter": {

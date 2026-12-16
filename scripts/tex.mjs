@@ -13,11 +13,10 @@ import tools from "./tex-tools.json" with { type: "json" };
 // Only the build may install executables. Their digests are pinned in the repository.
 async function buildTools(dir, mirrors, arch = process.arch) {
 	const platform =
-		process.platform === "win32"
-			? "windows"
-			: { arm64: "aarch64-linux", amd64: "x86_64-linux", x64: "x86_64-linux" }[
-					arch
-				];
+		{ win32: "windows", darwin: "universal-darwin" }[process.platform] ??
+		{ arm64: "aarch64-linux", amd64: "x86_64-linux", x64: "x86_64-linux" }[
+			arch
+		];
 	const bin = join(dir, "bin");
 	if (existsSync(bin)) return;
 	const temp = await mkdtemp(join(dir, ".tools-"));

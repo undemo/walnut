@@ -26,9 +26,9 @@ use tempfile::TempDir;
 use std::{os::unix::process::CommandExt, process::Child};
 
 pub(super) fn temp_root() -> std::path::PathBuf {
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     return "/dev/shm".into();
-    #[cfg(windows)]
+    #[cfg(not(target_os = "linux"))]
     std::env::temp_dir()
 }
 
@@ -158,8 +158,10 @@ fn command(
     visible: usize,
     cursor: Option<(&str, usize)>,
 ) -> Command {
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     let default = "/texpresso/live2/build/texpresso";
+    #[cfg(all(unix, not(target_os = "linux")))]
+    let default = "texpresso";
     #[cfg(windows)]
     let default = "texpresso.exe";
     let mut cmd =

@@ -36,6 +36,10 @@ function configure() {
 		XDG_CACHE_HOME: cache,
 		TECTONIC_CACHE_DIR: join(cache, "tectonic", "2026"),
 	});
+	if (mac) {
+		process.env.DYLD_LIBRARY_PATH = join(root, "lib");
+		process.env.FONTCONFIG_FILE = join(root, "lib", "fonts.conf");
+	}
 	if (windows) process.env.LEAF_MAGIC = join(bin, "magic.mgc");
 }
 

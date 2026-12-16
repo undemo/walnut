@@ -1,20 +1,31 @@
 #!/bin/sh
 set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+case $(uname) in
+    Darwin) work=${LEAF_LIVE_DIR:-"$here/../../../out/mac/live"} ;;
+    *) work=${LEAF_LIVE_DIR:-/texpresso} ;;
+esac
+mkdir -p "$work"
+work=$(cd "$work" && pwd)
 commit=e8df7709077b2f86f6e16e6c86ceefb86de06f8d
-if ! git -C /texpresso/source cat-file -e "$commit^{commit}" 2>/dev/null; then
-    mkdir -p /texpresso/source
-    git -C /texpresso/source init -q
-    git -C /texpresso/source fetch --depth=1 https://github.com/let-def/texpresso.git "$commit"
+if ! git -C "$work/source" cat-file -e "$commit^{commit}" 2>/dev/null; then
+    mkdir -p "$work/source"
+    git -C "$work/source" init -q
+    git -C "$work/source" fetch --depth=1 https://github.com/let-def/texpresso.git "$commit"
 fi
-mkdir -p /texpresso/live2
-cd /texpresso/live2
-git -C /texpresso/source archive -o /tmp/live2-source.tar "$commit"
-tar xf /tmp/live2-source.tar
+mkdir -p "$work/live2"
+cd "$work/live2"
+export GIT_CEILING_DIRECTORIES="$work"
+git -C "$work/source" archive -o "$work/source.tar" "$commit"
+tar xf "$work/source.tar"
 rm -f src/frontend/leaf_tiles.h
-for patch in /workspace/crates/leaf-tex/texpresso/patches/*.patch; do git apply "$patch"; done
+for patch in "$here"/patches/*.patch; do git apply "$patch"; done
+if [ "$(uname)" = Darwin ]; then git apply "$here/darwin.patch"; fi
 rm -f build/frontend/*.o build/engine/xetex-ini.o build/engine/xetex-xetex0.o build/main/fork.o
-cp /workspace/crates/leaf-tex/texpresso/leaf_hash.h /workspace/crates/leaf-tex/texpresso/leaf_location.h src/frontend/
+cp "$here"/leaf_hash.h "$here"/leaf_location.h src/frontend/
 make config
 make -j6 common
 make -j6 texpresso texpresso-xetex
-cc -O2 -Isrc/frontend /workspace/crates/leaf-tex/texpresso/export.c -lpng -lmupdf -lm -o build/leaf-export
+if [ "$(uname)" = Linux ]; then
+    cc -O2 -Isrc/frontend "$here"/export.c -lpng -lmupdf -lm -o build/leaf-export
+fi

@@ -149,12 +149,16 @@ fn wait_for_exit(group: Option<Pid>) -> Result<(), TexError> {
     loop {
         match test_kill_process_group(group) {
             Err(rustix::io::Errno::SRCH) => return Ok(()),
+            // Darwin can report EPERM while a group contains only exiting workers.
+            #[cfg(target_os = "macos")]
+            Err(rustix::io::Errno::PERM) if Instant::now() < deadline => {}
             Err(e) => return Err(std::io::Error::from(e).into()),
             Ok(()) if Instant::now() >= deadline => {
                 return Err(TexError::Live("retired process group still exists".into()));
             }
-            Ok(()) => thread::sleep(Duration::from_millis(1)),
+            Ok(()) => {}
         }
+        thread::sleep(Duration::from_millis(1));
     }
 }
 

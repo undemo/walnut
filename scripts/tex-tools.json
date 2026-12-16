@@ -5,6 +5,11 @@
     "checksum": "2ed5f4726d879597e77aa084807937cdd290a3519e7dcb038dca8a8d87633aa435d6ae75b4258e34d17cce7ab8b7f968a6546a1ee8e404fa6da814a426b93c0f"
   },
   {
+    "name": "biber.universal-darwin",
+    "size": 70913840,
+    "checksum": "1b05dfbc166cc2f07f54d6b3dee2b0718214589ec1a5e40d3077d929c1b083d7c9afdcc5bfeeacc603700a1ba1ac18f2f59723696f884c4699cd789444a26c51"
+  },
+  {
     "name": "biber.windows",
     "size": 24399136,
     "checksum": "581521bdfc97ded828ff3d9575ab8b450f6d55a4429f0b55c3e299c8b948b1ff635dd4ce7735e5393dc45937f251b519ca212e3fc2e77c955d4d92bff4cc0dc5"
@@ -20,6 +25,11 @@
     "checksum": "047b494c5285c848bc49eb73e6458e2abd24ab53bc49c5ae53d780c87818e86912d4ed520e705fef6272c744a42dafc0b23597d59d3436671135feea3d1d74b5"
   },
   {
+    "name": "dvipdfmx.universal-darwin",
+    "size": 807288,
+    "checksum": "98bebd0d1f38be7edf76763adb61db283000c681bc3aca011a449dafeb47e8ffd77a7df5902218ad0df62c639e6f67a6bc89c4de87f1c38513d7a3b1393ff795"
+  },
+  {
     "name": "dvipdfmx.windows",
     "size": 353448,
     "checksum": "07885b62cc03a8c40a96d09b8d5b07ac8bbc21bacc32a0d3888972b0f59d6a25c8636bcf427bdbd9ef85b5cd6ae6c4a91c59b4aa52e1137f3362a4521cc07674"
@@ -33,6 +43,11 @@
     "name": "kpathsea.aarch64-linux",
     "size": 38648,
     "checksum": "81591533385c91f2c63aa8698bf84aa74cba272b5c335cf9f407ce24fb9b23e373d3d1d9047c79b6716aa0bd6135c082f087e8afb6e62a386e05cccb6d34bb1d"
+  },
+  {
+    "name": "kpathsea.universal-darwin",
+    "size": 84044,
+    "checksum": "5bd611ef8d552f3aa640ae76fb24cc73cfef26341269c8fb3edcd092d24a29e71197e13bc341ec8f2e43c6a8a8363d31f08863d1b474f4914e22aaedfbbe2179"
   },
   {
     "name": "kpathsea.windows",

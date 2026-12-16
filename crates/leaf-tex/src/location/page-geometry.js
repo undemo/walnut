@@ -12,5 +12,5 @@ for (var page = 0; page < document.countPages(); page++) {
     var loaded = document.loadPage(page);
     var box = [];
     for (var i = 0; i < 4; i++) box.push(media.get(i).asNumber());
-    print(JSON.stringify([box, loaded.getTransform(), loaded.bound()]));
+    print(JSON.stringify([box, loaded.getTransform(), loaded.getBounds ? loaded.getBounds() : loaded.bound()]));
 }

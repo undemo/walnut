@@ -16,6 +16,7 @@ services:
     environment:
       CARGO_TARGET_DIR: /build
       XDG_CACHE_HOME: /cache
+      npm_config_store_dir: /cache/pnpm-store
       CI: "true"
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       LEAF_TEX_MIRRORS: ${LEAF_TEX_MIRRORS:-}
