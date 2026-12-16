@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { entries } from "tar";
 import writeAtomic from "write-file-atomic";
 import { fileOwners, type TexPackage } from "./catalog.ts";
-import { noto, type SystemFont } from "./fonts.ts";
+import { noto, pdfFontMap, type SystemFont } from "./fonts.ts";
 import { IntegrityError, unpack } from "./mirror.ts";
 
 export interface Installed extends TexPackage {
@@ -92,7 +92,7 @@ async function writeView(
 	);
 	const shared = {
 		...(system === "noto" ? { "ctex-fontset-noto.def": noto } : {}),
-		"pdftex.map": fonts.join("\n"),
+		"pdftex.map": pdfFontMap(names, fonts),
 		"kanjix.map": "% No default Japanese mappings\n",
 		"texmf.cnf": config,
 		"tectonic-format-latex.tex": "\\input xelatex.ini\n",
@@ -119,6 +119,7 @@ export function fingerprint(
 	return hash(
 		"sha256",
 		JSON.stringify([
+			"pdftex.map-v2",
 			system === "noto" ? noto : system,
 			...packages.map((p) => p.checksum),
 		]),

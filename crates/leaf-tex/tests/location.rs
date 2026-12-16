@@ -57,6 +57,29 @@ fn both_engines_keep_same_source_location_artifacts() -> Result<(), Box<dyn Erro
 }
 
 #[test]
+fn full_build_with_ec_typewriter_without_cm_super() -> Result<(), Box<dyn Error>> {
+    let root = tempfile::tempdir()?;
+    fs::write(
+        root.path().join("main.tex"),
+        r"\documentclass{article}
+\usepackage[T1]{fontenc}
+\begin{document}
+{\footnotesize\texttt{Correspondence}}
+\end{document}",
+    )?;
+    let token = CancelToken::default();
+    let result = FullBuild::new(root.path())?.converge(1, false, &token)?;
+    for note in &result.frame.diagnostics {
+        if note.severity == "error" {
+            return Err(note.raw.clone().into());
+        }
+    }
+    assert!(result.read_pdf()?.starts_with(b"%PDF-"));
+    assert!(!result.synctex.is_empty());
+    Ok(())
+}
+
+#[test]
 fn frozen_location_with_ec_typewriter_without_cm_super() -> Result<(), Box<dyn Error>> {
     let root = tempfile::tempdir()?;
     fs::write(

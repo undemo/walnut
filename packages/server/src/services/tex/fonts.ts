@@ -87,3 +87,56 @@ export function findFont(catalog: Catalog, font: string) {
 		if (pkg?.category === "fonts") return { pkg, filename };
 	}
 }
+
+const ecFaces: Record<string, string> = {
+	rm: "r",
+	bx: "bx",
+	ti: "ri",
+	sl: "ro",
+	bi: "bxi",
+	bl: "bxo",
+	rb: "b",
+	cc: "csc",
+	sc: "csco",
+	ss: "ss",
+	si: "sso",
+	sx: "ssbx",
+	so: "ssbo",
+	tt: "tt",
+	it: "tti",
+	st: "tto",
+	tc: "tcsc",
+	vt: "vtt",
+	vi: "vtto",
+};
+
+/** EC supplies metrics only. Reuse Latin Modern's registered encoding and Type 1 outline. */
+export function pdfFontMap(files: string[], maps: string[]) {
+	const fonts = maps.join("\n");
+	if (!files.includes("ecrm1000.tfm") || files.includes("cm-super-t1.map"))
+		return fonts;
+
+	const faces = new Map<string, { size: number; mapping: string }[]>();
+	for (const line of fonts.split("\n")) {
+		const match = /^(ec-lm[a-z]+|ts1-lm[a-z]+)(\d+)(\s+.+)$/.exec(line);
+		if (!match) continue;
+		const [, face = "", size, mapping = ""] = match;
+		const choices = faces.get(face) ?? [];
+		choices.push({ size: Number(size), mapping });
+		faces.set(face, choices);
+	}
+	for (const choices of faces.values()) choices.sort((a, b) => b.size - a.size);
+
+	const aliases = [];
+	for (const file of files) {
+		if (!/^[et]c[a-z]{2}\d{4}\.tfm$/.test(file)) continue;
+		const encoding = file.startsWith("ec") ? "ec" : "ts1";
+		const face = ecFaces[file.slice(2, 4)];
+		const choices = faces.get(`${encoding}-lm${face}`);
+		// EC design sizes are in hundredths of a point.
+		const points = Number(file.slice(4, 8)) / 100;
+		const outline = choices?.find((c) => c.size <= points) ?? choices?.at(-1);
+		if (outline) aliases.push(file.slice(0, -4) + outline.mapping);
+	}
+	return [fonts, ...aliases].join("\n");
+}

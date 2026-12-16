@@ -3,10 +3,28 @@ import { join } from "node:path";
 import { filePath } from "@leaf/protocol";
 import { pino } from "pino";
 import { expect, it, vi } from "vitest";
-import { detectSystem, fontFiles } from "./fonts.ts";
+import { detectSystem, fontFiles, pdfFontMap } from "./fonts.ts";
 import { missing, missingStyle, type Notes, scanTemplate } from "./resolve.ts";
 import { TexService } from "./service.ts";
 import { TexStore } from "./store.ts";
+
+it("maps EC and TS1 metrics to bundled sizes only without CM-Super", () => {
+	const files = [
+		"ecrm1000.tfm",
+		"ectt0800.tfm",
+		"ectt1095.tfm",
+		"tctt0800.tfm",
+	];
+	const maps = [
+		"ec-lmtt10 Mono10 <lm-ec.enc <lmtt10.pfb\nec-lmtt8 Mono8 <lm-ec.enc <lmtt8.pfb\nts1-lmtt8 Mono8 <lm-ts1.enc <lmtt8.pfb",
+	];
+	const map = pdfFontMap(files, maps);
+	expect(map).toContain("ectt0800 Mono8 <lm-ec.enc <lmtt8.pfb");
+	expect(map).toContain("ectt1095 Mono10 <lm-ec.enc <lmtt10.pfb");
+	expect(map).toContain("tctt0800 Mono8 <lm-ts1.enc <lmtt8.pfb");
+	expect(pdfFontMap([...files, "cm-super-t1.map"], maps)).toBe(maps[0]);
+	expect(pdfFontMap([], maps)).toBe(maps[0]);
+});
 
 function diagnostic(
 	raw: string,
