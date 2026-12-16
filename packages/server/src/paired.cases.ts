@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { setTimeout as pause } from "node:timers/promises";
 import {
 	fauxToolCall,
@@ -12,7 +12,7 @@ import {
 } from "@leaf/protocol";
 import { expect, test, vi } from "vitest";
 import { open } from "./bilingual-writes.cases.ts";
-import { edit, project, start, stop } from "./testPaper.ts";
+import { createSession, edit, project, start, stop } from "./testPaper.ts";
 
 type Service = Awaited<ReturnType<typeof start>>;
 const path = filePath.parse("main.tex");
@@ -268,3 +268,123 @@ test(
 		}),
 	15000,
 );
+
+test.each([
+	"figure",
+	"table",
+])("paired %s replaces the full environment and its translated caption", async (kind) => {
+	const root = await project();
+	const figure = kind === "figure";
+	const body = figure
+		? "\\parbox{1.2\\linewidth}{\\rule{\\linewidth}{4pt}}"
+		: "\\begin{tabular}{ll}A & B\\end{tabular}";
+	const original = [
+		`\\begin{${kind}}[ht]`,
+		body,
+		"\\caption{Chart}",
+		`\\end{${kind}}`,
+	].join("\n");
+	const source = `\\documentclass{article}\n\\begin{document}\n${original}\n\\end{document}\n`;
+	await writeFile(`${root}/main.tex`, source);
+	const s = await start(root);
+	const { rpc, fake } = s;
+	try {
+		const shadow = await open(rpc);
+		const status = () => rpc.call("bilingual.status", { path });
+		const info = await status();
+		const id = info.entries.find((e) => e.kind === "environment")?.en?.id;
+		const caption = info.entries.find((e) => e.kind === "caption")?.en?.id;
+		if (!id || !caption) throw Error("expected paired environment and caption");
+		await rpc.call("bilingual.pin", { enBlockId: caption, pinned: true });
+		const before = original.replace("Chart", "声");
+		const after = figure
+			? original.replace("1.2", "0.9")
+			: original.replace("Chart", "Table");
+		const zh = after.replace(
+			figure ? "Chart" : "Table",
+			figure ? "声" : "表格",
+		);
+		const propose = (args: object) =>
+			reply(fauxToolCall("propose_edit", { blockId: id, ...args }), {
+				stopReason: "toolUse",
+			});
+		let read = "";
+		fake.setResponses([
+			reply(fauxToolCall("read_blocks", { ids: [id], zh: true }), {
+				stopReason: "toolUse",
+			}),
+			({ messages }) => {
+				const part = messages.at(-1)?.content[0];
+				if (typeof part === "object" && part.type === "text") read = part.text;
+				return propose({ after: original.replace("Chart", "Changed") });
+			},
+			propose({ after, zh: zh.replace(/\\caption\{[^}]+\}/, "") }),
+			propose(
+				figure
+					? { quote: "1.2\\linewidth", after: "0.9\\linewidth" }
+					: { after, zh },
+			),
+			reply("审阅"),
+		]);
+		const sessionId = await createSession(rpc);
+		await rpc.call("agent.prompt", {
+			sessionId,
+			text: "调整图表",
+			anchors: [],
+		});
+		const { item, errors } = await waitProposal(rpc, sessionId);
+		expect(JSON.parse(read).items).toMatchObject([
+			{ text: original },
+			{ lang: "zh", text: before },
+		]);
+		expect(errors).toEqual([
+			expect.stringContaining("zh"),
+			expect.stringMatching(/英文 2 块.*\\caption.*中文 1 块/),
+		]);
+		expect(item.patch).toMatchObject({
+			before: original,
+			after,
+			zh: { before, after: zh },
+		});
+		const outcome = await rpc.call("patch.accept", { id: item.patch.id });
+		expect((await rpc.call("doc.open", { path })).text).toBe(
+			source.replace(original, after),
+		);
+		expect((await rpc.call("doc.open", { path: shadow })).text).toBe(
+			source.replace(original, zh),
+		);
+		const entries = (await status()).entries;
+		expect(entries.filter((e) => e.kind === "caption")).toMatchObject([
+			{ pinned: true, status: "pinned" },
+		]);
+		expect(entries.filter((e) => e.kind === "environment")).toMatchObject([
+			{ status: "synced" },
+		]);
+		if (figure) {
+			for (const translated of [false, true]) {
+				await rpc.call("preview.select", { translated });
+				const revision = await vi.waitFor(
+					async () => {
+						const frame = await rpc.call("preview.current", {});
+						expect(frame?.stage).toBe("converged");
+						expect(frame?.syncState).toBe("ready");
+						return frame?.revision;
+					},
+					{ timeout: 12000 },
+				);
+				const url = new URL(s.server.url);
+				url.pathname = "/pdf";
+				url.searchParams.set("revision", String(revision));
+				if (translated) url.searchParams.set("translated", "1");
+				const pdf = await fetch(url);
+				expect(
+					Buffer.from(await pdf.arrayBuffer()).toString("ascii", 0, 5),
+				).toBe("%PDF-");
+			}
+		}
+		expect(outcome.outcome).toBe("accepted");
+	} finally {
+		await stop(s);
+		await rm(root, { recursive: true, force: true });
+	}
+}, 30000);

@@ -139,6 +139,12 @@ export async function targetSpan(
 	)
 		lost();
 	const before = quote ?? block.text;
+	if (!quote)
+		return {
+			anchor: { path, blockId: id, quote: "", prefix: "", suffix: "" },
+			before,
+			paired: block.paired,
+		};
 	const from = current.range.from + block.text.indexOf(before);
 	const { anchors } = await selection(ws, {
 		path,
@@ -148,7 +154,7 @@ export async function targetSpan(
 	const a = anchors.find((a) => a.blockId === id && a.quote === before);
 	if (!a) lost();
 	return {
-		anchor: quote ? a : { ...a, quote: "" },
+		anchor: a,
 		before,
 		paired: block.paired,
 	};

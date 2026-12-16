@@ -95,19 +95,19 @@ export function skeleton(raw: string, source: Segment[]) {
 	if (!/\p{Script=Han}/u.test(out)) return out;
 }
 
-/** Positional pairing is reserved for newly generated, structurally identical skeletons. */
+/** A copied segment contains only the shell after nested blocks are removed. */
+export function pairMismatch(en: Segment, zh: Segment) {
+	if (en.kind !== zh.kind) return "kind";
+	if (en.copy !== zh.copy || (en.copy && en.text !== zh.text)) return "copy";
+}
+
+/** Pair fresh skeletons and complete replacements in source order. */
 export function link(zh: Segment[], en: Segment[], initial?: Language) {
 	if (zh.length !== en.length) return;
 	const rows: Pair[] = [];
 	for (const [i, z] of zh.entries()) {
 		const e = en[i];
-		if (
-			!e ||
-			z.kind !== e.kind ||
-			z.copy !== e.copy ||
-			(z.copy && z.text !== e.text)
-		)
-			return;
+		if (!e || pairMismatch(e, z)) return;
 		const row = pair(z, e);
 		if (initial && !z.copy) row.untranslated = initial;
 		rows.push(row);

@@ -158,7 +158,6 @@ function Prompt({ agent, question }: Props & { question: Question }) {
 								src={`data:image/jpeg;base64,${thumbnail}`}
 								alt={`图片 #${i + 1}`}
 							/>
-							<span>#{i + 1}</span>
 						</button>
 					))}
 				</div>

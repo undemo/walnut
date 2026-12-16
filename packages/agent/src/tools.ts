@@ -122,7 +122,7 @@ function proposeTool(
 ) {
 	return tool(
 		"propose_edit",
-		"改本轮选区只传 selection 编号和 after 替换英文，不传 blockId、quote。非选区须先 read_blocks，再用 blockId 和 after，局部加唯一 quote。配对时另传 zh 完整中文块，插段需两侧保留原段并空行追加。",
+		"改本轮选区用 selection 编号和 after，不传 blockId、quote。非选区先 read_blocks，再用 blockId 和 after，局部加唯一 quote。配对块只改排版（宽度、浮动参数等）可省略 zh，自动同步。改正文须另传完整中文块 zh，环境含图注等子块，插段需两侧保留原段并空行追加。",
 		edit,
 		async ({ selection, blockId, quote, after, zh, rationale }, signal) => {
 			const target =
@@ -159,7 +159,7 @@ function readTool(
 ) {
 	return tool(
 		"read_blocks",
-		"按 ID 读块，标题 ID 直接读整章（含子节）。分页用 next 原样续取。",
+		"按 ID 读块，zh:true 同读配对中文。环境含图注等子块，标题 ID 读整章（含子节）。分页用 next 原样续取。",
 		z.strictObject({
 			ids: z.array(blockId).min(1).max(6),
 			offset,

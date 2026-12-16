@@ -20,13 +20,9 @@ export async function agentPatch(
 	edit: Parameters<WorkspacePort["propose"]>[1],
 ): Promise<Patch> {
 	const span = await targetSpan(ws, target);
-	const { zh: _zh, ...anchor } = span.anchor;
 	return {
-		anchor,
-		before: span.before,
-		after: edit.after,
+		...(await pairedEdit(ws, bilingual, span, edit.after, edit.zh)),
 		rationale: edit.rationale,
-		zh: await pairedEdit(ws, bilingual, span, edit.after, edit.zh),
 		origin: "agent",
 		id: patchId.parse(randomUUID()),
 		sessionId,

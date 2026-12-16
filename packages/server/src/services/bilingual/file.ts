@@ -58,11 +58,23 @@ type Context = {
 export class FileSync {
 	v: View;
 	readonly rows: Pair[];
-	paired(v: View, row: Pair, next: Pair[]) {
+	paired(v: View, previous: BlockId[], next: Pair[]) {
 		this.v = v;
-		const task = this.tasks.get(row.en.id) ?? this.tasks.get(row.zh.id);
-		if (task) this.invalidate(task);
-		this.rows.splice(this.rows.indexOf(row), 1, ...next);
+		const old = this.rows.filter((r) => previous.includes(r.en.id));
+		const at = this.rows.findIndex((r) => r.en.id === previous[0]);
+		for (const row of old) {
+			const task = this.tasks.get(row.en.id) ?? this.tasks.get(row.zh.id);
+			if (task) this.invalidate(task);
+			this.rows.splice(this.rows.indexOf(row), 1);
+		}
+		for (const [i, row] of next.entries()) {
+			const prior = old.find((r) => r.en.id === row.en.id) ?? old[i] ?? old[0];
+			if (!prior) continue;
+			row.pinned = prior.pinned;
+			if (prior.en.text === row.en.text && prior.zh.text === row.zh.text)
+				row.untranslated = prior.untranslated;
+		}
+		this.rows.splice(at, 0, ...next);
 		groups.remember(this.ctx.groups, this.tasks);
 		this.ctx.persist();
 		this.ctx.notify();

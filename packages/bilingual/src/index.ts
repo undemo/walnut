@@ -1,6 +1,7 @@
 export {
 	insert,
 	link,
+	pairMismatch,
 	rebind,
 	type Segment,
 	segments,
@@ -8,6 +9,7 @@ export {
 	structure,
 } from "./alignment.ts";
 export { type Candidate, initialize } from "./initialize.ts";
+export { applyLayout } from "./layout.ts";
 export {
 	type Model,
 	modelReason,

@@ -10,6 +10,7 @@ import type { Workspace } from "../../workspace/workspace.ts";
 import type { FileSync } from "./file.ts";
 import type { BilingualService } from "./service.ts";
 import { shadow } from "./storage.ts";
+import type { View } from "./view.ts";
 
 export async function aligned(
 	ws: Workspace,
@@ -24,9 +25,18 @@ export async function aligned(
 	return file;
 }
 
+/** Translation segments omit nested prose. Agent edits address the entire source range. */
+export function sourcePart(side: View["en"], id: BlockId) {
+	const part = side.parts.find((b) => b.id === id);
+	if (!part) return;
+	const { from, to } = part.range;
+	return { ...part, text: side.text.slice(from, to) };
+}
+
 export function paired(file: FileSync | undefined, id: BlockId) {
 	const row = file?.rows.find((r) => r.en.id === id);
-	const part = file?.v.zh.parts.find((b) => b.id === row?.zh.id);
+	if (!file || !row) return;
+	const part = sourcePart(file.v.zh, row.zh.id);
 	if (part) return { id: part.id, text: part.text };
 }
 
