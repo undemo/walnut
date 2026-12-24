@@ -19,7 +19,7 @@ import {
 
 const preset = {
 	provider: "openrouter",
-	id: "deepseek/deepseek-v4.1-flash-1017",
+	id: "deepseek/deepseek-v4.1-flash-1214",
 };
 const port = {
 	files: { list: vi.fn(), image: vi.fn(), view: vi.fn(), text: vi.fn() },
@@ -165,7 +165,7 @@ test("a removed OpenRouter model is read-only even with valid credentials", asyn
 	});
 });
 
-test("pi sends only Pearl Research with reasoning off", async () => {
+test("pi routes to cheap fast endpoints with reasoning off", async () => {
 	const models = await environmentModels(new InMemoryCredentialStore());
 	const stream = models.streamSimple.bind(models);
 	let payload: unknown;
@@ -189,7 +189,7 @@ test("pi sends only Pearl Research with reasoning off", async () => {
 	expect(fetch).not.toHaveBeenCalled();
 	expect(payload).toMatchObject({
 		model: preset.id,
-		provider: { only: ["pearl-research"], allow_fallbacks: false },
+		provider: { sort: "price", max_price: { prompt: 0.15, completion: 0.6 } },
 		reasoning: { effort: "none" },
 		max_completion_tokens: models.getModel(preset.provider, preset.id)
 			?.maxTokens,

@@ -40,7 +40,7 @@ export const accounts = [
 ] as const;
 export const translator = {
 	provider: "openrouter",
-	id: "deepseek/deepseek-v4.1-flash-1017",
+	id: "deepseek/deepseek-v4.1-flash-1214",
 };
 const presets: Pick<Model<Api>, "provider" | "id" | "compat">[] = [
 	...["openai-codex", "openai"].flatMap((provider) =>
@@ -53,7 +53,13 @@ const presets: Pick<Model<Api>, "provider" | "id" | "compat">[] = [
 	{
 		...translator,
 		compat: {
-			openRouterRouting: { only: ["pearl-research"], allow_fallbacks: false },
+			// Cheapest endpoint that is not slow; expensive "fast" tiers are excluded.
+			openRouterRouting: {
+				sort: "price",
+				max_price: { prompt: 0.15, completion: 0.6 },
+				preferred_max_latency: { p50: 3 },
+				preferred_min_throughput: { p50: 50 },
+			},
 		},
 	},
 ];
