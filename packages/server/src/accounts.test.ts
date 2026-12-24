@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as agent from "@leaf/agent";
@@ -36,6 +37,30 @@ async function steps(response: Response) {
 		.map((line) => loginStep.parse(JSON.parse(line.slice(6))));
 }
 
+test("a library shares translation selection across restarts and falls back on logout", async () => {
+	vi.stubEnv("OPENROUTER_API_KEY", randomUUID());
+	server = await serve(root);
+	const client = new AccountsClient(server.url);
+	const response = await login("google");
+	await client.answer("google", randomUUID());
+	expect((await steps(response)).at(-1)?.type).toBe("done");
+	const { models, automatic } = await client.translator();
+	expect(automatic).toEqual(agent.translator);
+	const selected = models.find((m) => m.provider === "google");
+	if (!selected) throw Error("missing Gemini");
+	const ref = { provider: selected.provider, id: selected.id };
+	await client.translator(ref);
+	await server.close();
+	server = await serve(root);
+	const next = new AccountsClient(server.url);
+	expect((await next.translator()).selected).toEqual(ref);
+	await next.logout("google");
+	expect(await next.translator()).toMatchObject({
+		selected: null,
+		automatic: agent.translator,
+	});
+	await expect(next.translator(ref)).rejects.toThrow("不可用");
+});
 test("single papers keep credentials outside the manuscript and share them with RPC", async () => {
 	vi.stubEnv("HOME", root);
 	const paper = await mkdtemp(`${root}/paper-`);

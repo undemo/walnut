@@ -74,6 +74,9 @@ export class BilingualView {
 		return this.workspace.store.getState().active;
 	}
 	private heading: number | undefined;
+	accountsChanged = () => {
+		if (this.state.getState().shown) this.refresh();
+	};
 	private refresh(start = false) {
 		this.heading = undefined;
 		this.state.setState({

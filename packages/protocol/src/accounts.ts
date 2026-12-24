@@ -1,5 +1,13 @@
 import { z } from "zod";
+import { modelList, modelRef } from "./agent.ts";
 import { HttpClient } from "./http.ts";
+
+export const translatorChoice = modelRef.nullable();
+const translationModels = modelList.extend({
+	selected: translatorChoice,
+	automatic: translatorChoice,
+});
+export type TranslationModels = z.infer<typeof translationModels>;
 
 const account = z.object({
 	provider: z.string(),
@@ -58,6 +66,20 @@ export class AccountsClient extends HttpClient {
 		return z
 			.object({ accounts: account.array() })
 			.parse(await this.request("", { signal: signal ?? null })).accounts;
+	}
+	async translator(choice?: TranslationModels["selected"]) {
+		return translationModels.parse(
+			await this.request(
+				"/translator",
+				choice === undefined
+					? {}
+					: {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify(choice),
+						},
+			),
+		);
 	}
 	login(provider: string, onStep: (step: LoginStep) => void) {
 		const stream = new EventSource(this.url(`/${provider}/login`));

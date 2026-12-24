@@ -1,4 +1,9 @@
-import { type Account, AccountsClient, type LoginStep } from "@leaf/protocol";
+import {
+	type Account,
+	AccountsClient,
+	type LoginStep,
+	type TranslationModels,
+} from "@leaf/protocol";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 const labels = { signed_in: "已登录", env: "服务器已配置", none: "未登录" };
@@ -90,26 +95,55 @@ function Step({
 }
 
 /** Both the library and editor use the same login stream. */
-export function Accounts({ address }: { address: URL }) {
+export function Accounts({
+	address,
+	changed,
+}: {
+	address: URL;
+	changed?: (() => void) | undefined;
+}) {
 	const client = useMemo(() => new AccountsClient(address), [address]);
 	const [accounts, setAccounts] = useState<Account[]>([]);
+	const [choices, update] = useState<TranslationModels>();
+	const [saving, setSaving] = useState(false);
 	const [flow, select] = useState<{ provider: string; stream: EventSource }>();
 	const [error, warn] = useState("");
 	const [steps, set] = useState<LoginStep[]>([]);
 	const fail = useCallback((e: Error) => warn(e.message), []);
 	const refresh = useCallback(() => {
 		warn("");
+		client.translator().then(update).catch(fail);
 		client.list().then(setAccounts).catch(fail);
 	}, [client, fail]);
 	useEffect(() => refresh(), [refresh]);
 	useEffect(() => () => flow?.stream.close(), [flow]);
+	function reload() {
+		refresh();
+		changed?.();
+	}
+	async function choose(index: number) {
+		warn("");
+		setSaving(true);
+		const model = choices?.models[index];
+		try {
+			update(
+				await client.translator(
+					model ? { provider: model.provider, id: model.id } : null,
+				),
+			);
+		} catch (error) {
+			warn(String(error));
+		} finally {
+			setSaving(false);
+		}
+	}
 	function login(provider: string) {
 		warn("");
 		set([]);
 		const stream = client.login(provider, (step) => {
 			if (step.type === "done") {
 				select(undefined);
-				refresh();
+				reload();
 				return;
 			}
 			set((old) =>
@@ -126,6 +160,12 @@ export function Accounts({ address }: { address: URL }) {
 			.answer(provider, text)
 			.catch((e: Error) => set([{ type: "failed", message: e.message }]));
 	}
+	const { selected, models = [], automatic } = choices ?? {};
+	const fallback = models.find(
+		(m) => m.provider === automatic?.provider && m.id === automatic.id,
+	);
+	const display = (model: TranslationModels["models"][number]) =>
+		`${model.account} · ${model.name}`;
 	return (
 		<section className="setting accounts">
 			<h3>账号</h3>
@@ -133,7 +173,7 @@ export function Accounts({ address }: { address: URL }) {
 				const active = flow?.provider === id;
 				const signed = state === "signed_in";
 				function click() {
-					if (signed) client.logout(id).then(refresh).catch(fail);
+					if (signed) client.logout(id).then(reload).catch(fail);
 					else if (active) select(undefined);
 					else login(id);
 				}
@@ -159,6 +199,31 @@ export function Accounts({ address }: { address: URL }) {
 					</div>
 				);
 			})}
+			{choices && (
+				<div className="actions">
+					<span>翻译模型</span>
+					{fallback ? (
+						<select
+							aria-label="翻译模型"
+							disabled={saving}
+							value={models.findIndex(
+								(m) =>
+									m.provider === selected?.provider && m.id === selected.id,
+							)}
+							onChange={(e) => void choose(Number(e.target.value))}
+						>
+							<option value={-1}>自动（{display(fallback)}）</option>
+							{models.map((m, i) => (
+								<option key={display(m)} value={i}>
+									{display(m)}
+								</option>
+							))}
+						</select>
+					) : (
+						<small>请先登录上方任一账号</small>
+					)}
+				</div>
+			)}
 			{error && <p role="alert">{error}</p>}
 		</section>
 	);

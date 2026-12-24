@@ -14,6 +14,7 @@ export function bilingualHandlers(service: BilingualService) {
 			(await service.find(enBlockId)).pin(enBlockId, pinned);
 			return {};
 		},
+		"bilingual.resolve": (p) => service.resolve(p),
 		"bilingual.retranslate": async (p) => {
 			const zh = "zhBlockId" in p;
 			const id = zh ? p.zhBlockId : p.enBlockId;

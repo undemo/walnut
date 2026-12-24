@@ -42,7 +42,7 @@ pub(super) fn execute(
     #[cfg(unix)]
     command.process_group(0);
     #[cfg(windows)]
-    let mut command = windows_command(program, background)?;
+    let mut command = windows_command(program, background);
     if let Some(view) = resources {
         view.configure(&mut command);
     }
@@ -75,16 +75,19 @@ pub(super) fn execute(
 }
 
 #[cfg(windows)]
-fn windows_command(program: &str, background: bool) -> std::io::Result<Command> {
+fn windows_command(program: &str, background: bool) -> Command {
     use std::{env, os::windows::process::CommandExt};
+    use windows_sys::Win32::System::Threading::{BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW};
 
     let path = env::var_os(format!("LEAF_{}", program.to_ascii_uppercase()));
     let mut command = Command::new(path.unwrap_or_else(|| program.into()));
-    if background {
-        const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x4000;
-        command.creation_flags(BELOW_NORMAL_PRIORITY_CLASS);
-    }
-    Ok(command)
+    let priority = if background {
+        BELOW_NORMAL_PRIORITY_CLASS
+    } else {
+        0
+    };
+    command.creation_flags(CREATE_NO_WINDOW | priority);
+    command
 }
 
 fn wait(

@@ -56,6 +56,9 @@
 .bilingual details {
 	padding: 5px 0;
 }
+.bilingual summary {
+	cursor: pointer;
+}
 .bilingual textarea,
 .bilingual input {
 	width: 100%;

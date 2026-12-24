@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { accounts } from "@leaf/agent";
-import { loginAnswer } from "@leaf/protocol";
+import { loginAnswer, translatorChoice } from "@leaf/protocol";
 import type { AccountsService } from "../services/accounts.ts";
 import { body, json, reply } from "./reply.ts";
 
@@ -14,6 +14,16 @@ export async function accountRequest(
 	try {
 		if (req.method === "GET" && url.pathname === "/accounts")
 			return json(res, 200, { accounts: await service.list() });
+		if (url.pathname === "/accounts/translator") {
+			if (req.method === "GET")
+				return json(res, 200, await service.translator());
+			if (req.method === "POST")
+				return json(
+					res,
+					200,
+					await service.translator(translatorChoice.parse(await body(req))),
+				);
+		}
 		const match = /^\/accounts\/([^/]+)(?:\/(login|answer))?$/.exec(
 			url.pathname,
 		);

@@ -5,6 +5,7 @@ import {
 	link,
 	type Pair,
 	pair,
+	pairMismatch,
 	protect,
 	rebind,
 	type Segment,
@@ -87,11 +88,10 @@ export function bind(
 	path: FilePath,
 	snapshot: View,
 	fresh: boolean,
+	sourceSlot = translationRoute(state).sourceSlot,
 ) {
 	const { zh, en } = snapshot;
-	const rows = fresh
-		? link(zh.parts, en.parts, translationRoute(state).sourceSlot)
-		: state.files[path];
+	const rows = fresh ? link(zh.parts, en.parts, sourceSlot) : state.files[path];
 	if (!rows) throw new LeafError("init_conflict", "中英文结构不一致");
 	if (!fresh) {
 		rebind(rows, zh.parts, en.parts);
@@ -189,6 +189,10 @@ function entry(
 		: zh
 			? "pending"
 			: "zh-stale";
+	const structural =
+		conflicts.has(part.id) ||
+		(en && conflicts.has(en.id)) ||
+		((!en || !zh) && !task?.plan.structure);
 	return [
 		{
 			...(zh ? { zh: side(zh) } : {}),
@@ -197,10 +201,19 @@ function entry(
 			pinned: row?.pinned ?? false,
 			direction: task && translations[task.plan.lang].direction,
 			mode: !zh || !en ? "unpaired" : part.copy ? "copy" : "translate",
-			status:
-				conflicts.has(part.id) || (en && conflicts.has(en.id))
-					? "conflict"
-					: state,
+			status: structural ? "conflict" : state,
+			changes:
+				state === "conflict" &&
+				!structural &&
+				en &&
+				zh &&
+				row &&
+				!pairMismatch(en, zh)
+					? {
+							en: { before: row.en.text, after: en.text },
+							zh: { before: row.zh.text, after: zh.text },
+						}
+					: undefined,
 			activity: task?.activity ?? "idle",
 			structure: task?.plan.structure,
 			error: task?.error,

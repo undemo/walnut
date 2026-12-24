@@ -55,7 +55,19 @@ pub(crate) fn visible_changes<'a>(
     from: &'a Files,
     to: &'a Files,
 ) -> impl Iterator<Item = &'a String> {
-    changed(from, to).filter(|path| !path.starts_with(".leaf/"))
+    // Surface translation-only revisions under their manuscript, once per file.
+    changed(from, to)
+        .filter_map(|path| {
+            if let Some(source) = path.strip_prefix(".leaf/zh/") {
+                return from
+                    .get_key_value(source)
+                    .or_else(|| to.get_key_value(source))
+                    .map(|(key, _)| key);
+            }
+            (!path.starts_with(".leaf/")).then_some(path)
+        })
+        .collect::<BTreeSet<_>>()
+        .into_iter()
 }
 
 impl History {

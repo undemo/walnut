@@ -7,6 +7,39 @@ use crate::{
 };
 use gix::ObjectId;
 use leaf_blocks::{Catalog, history::restore};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+const ALIGN: &str = ".leaf/align.json";
+
+#[derive(Default, Deserialize, Serialize, PartialEq)]
+struct Alignment {
+    files: Map<String, Value>,
+    #[serde(default)]
+    groups: Map<String, Value>,
+    #[serde(flatten)]
+    settings: Map<String, Value>,
+}
+
+impl Alignment {
+    // Settings belong to the whole manuscript. Never switch the language of other files.
+    fn restore(&mut self, target: &Self, path: &str) -> Result<()> {
+        self.files.remove(path);
+        self.groups.remove(path);
+        if let Some(rows) = target.files.get(path) {
+            if self.files.is_empty() {
+                self.settings.clone_from(&target.settings);
+            } else if self.settings != target.settings {
+                return Err(Error::Unavailable("双语方向不一致，请回滚整个项目".into()));
+            }
+            self.files.insert(path.into(), rows.clone());
+            if let Some(groups) = target.groups.get(path) {
+                self.groups.insert(path.into(), groups.clone());
+            }
+        }
+        Ok(())
+    }
+}
 
 pub enum Scope {
     Project,
@@ -61,14 +94,75 @@ impl History {
                 {
                     return Err(Error::FileUnavailable);
                 }
-                if target.get(&path) == current.get(&path) {
-                    return Err(Error::Unchanged);
-                }
-                vec![self.write_file(view, &target, &self.identities(&target)?, &path)?]
+                self.restore_file(view, &current, &target, &path)?
             }
             Scope::Project => self.project(view, &current, &target)?,
         };
         self.projected(view, &current, writes)
+    }
+
+    fn alignment(&self, files: &Files) -> Result<Alignment> {
+        let Some(&entry) = files.get(ALIGN) else {
+            return Ok(Alignment::default());
+        };
+        Ok(serde_json::from_slice(&self.file(ALIGN, entry)?.bytes)?)
+    }
+
+    fn restore_file(
+        &self,
+        view: &View,
+        current: &Files,
+        target: &Files,
+        path: &str,
+    ) -> Result<Vec<Write>> {
+        let catalog = self.identities(target)?;
+        let mut writes = Vec::new();
+        if current.get(path) != target.get(path) {
+            writes.push(self.write_file(view, target, &catalog, path)?);
+        }
+        if path.starts_with(".leaf/") || !path.to_ascii_lowercase().ends_with(".tex") {
+            return Ok(writes);
+        }
+        let shadow = format!(".leaf/zh/{path}");
+        let mut table = self.alignment(current)?;
+        let old = self.alignment(target)?;
+        if !table.files.contains_key(path) && !old.files.contains_key(path) {
+            return Ok(writes);
+        }
+        if old.files.contains_key(path) != target.contains_key(&shadow)
+            || (target.contains_key(&shadow) && !target.contains_key(path))
+        {
+            return Err(Error::Unavailable(
+                "此版本的译稿或对齐记录不完整，请选择其他版本".into(),
+            ));
+        }
+        if current.get(&shadow) != target.get(&shadow) {
+            writes.push(self.write_file(view, target, &catalog, &shadow)?);
+        }
+        if table.files.get(path) != old.files.get(path)
+            || table.groups.get(path) != old.groups.get(path)
+        {
+            table.restore(&old, path)?;
+            let mut write = self.write_file(view, target, &catalog, ALIGN)?;
+            if table.files.is_empty() {
+                write.file = None;
+            } else if table != old {
+                write.file = Some(File {
+                    bytes: serde_json::to_vec(&table)?,
+                    executable: false,
+                });
+            }
+            writes.push(write);
+        }
+        // Equal text may still have different block identities after a delete and reinsert.
+        if !writes.is_empty() && target.contains_key(&shadow) {
+            for p in [path, &shadow] {
+                if !writes.iter().any(|w| w.path == p) {
+                    writes.push(self.write_file(view, target, &catalog, p)?);
+                }
+            }
+        }
+        Ok(writes)
     }
 
     fn project(&self, view: &View, current: &Files, target: &Files) -> Result<Vec<Write>> {

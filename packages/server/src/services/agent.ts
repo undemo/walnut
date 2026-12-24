@@ -3,7 +3,6 @@ import {
 	completeTranslation,
 	type environmentModels,
 	listModels,
-	translator,
 } from "@leaf/agent";
 import { modelReason } from "@leaf/bilingual";
 import {
@@ -93,6 +92,7 @@ export class AgentService {
 			system,
 			user,
 			signal,
+			this.accounts.translation,
 		).catch((error: unknown) => {
 			if (!signal.aborted)
 				log.warn(
@@ -113,9 +113,7 @@ export class AgentService {
 		return text;
 	}
 	async translatorAvailable() {
-		return (await this.catalog.getAvailable(translator.provider)).some(
-			(m) => m.id === translator.id,
-		);
+		return (await this.catalog.getAvailable()).length > 0;
 	}
 	async models() {
 		return { models: await listModels(this.catalog) };

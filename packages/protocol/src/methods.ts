@@ -98,6 +98,15 @@ export const methods = {
 			.strict(),
 		bilingualStatus,
 	),
+	"bilingual.resolve": method(
+		z.strictObject({
+			id: blockId,
+			enVersion: version,
+			zhVersion: version,
+			choice: z.enum(["en", "zh", "both", "rebuild"]),
+		}),
+		empty,
+	),
 	"bilingual.retranslate": method(bySide, empty),
 	"bilingual.pin": method(
 		z.strictObject({ enBlockId: blockId, pinned: z.boolean() }),

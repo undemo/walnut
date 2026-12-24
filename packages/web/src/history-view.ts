@@ -171,10 +171,14 @@ export class HistoryView {
 				: "blockId" in scope
 					? `${scope.path} 中的这一段`
 					: `文件 ${scope.path}`;
+		const paired =
+			scope !== "project" && !("blockId" in scope) && /\.tex$/i.test(scope.path)
+				? "对应译稿和对齐记录会一同回滚。所选版本没有译稿时，将移除当前译稿。"
+				: "";
 		requestAction({
 			title: "确认回滚",
 			submit: "回滚",
-			message: `将 ${target} 回滚到 ${selected.slice(0, 7)}？再次编辑、回滚或创建里程碑之前可撤销。`,
+			message: `将 ${target} 回滚到 ${selected.slice(0, 7)}？${paired}再次编辑、回滚或创建里程碑之前可撤销。`,
 			run: () =>
 				this.act("正在回滚…", async () => {
 					const result = await this.rpc.call("history.restore", {

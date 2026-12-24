@@ -62,6 +62,11 @@ export function AgentOptions({ source }: { source: Source }) {
 	return (
 		<>
 			<Accounts
+				changed={
+					"studio" in source
+						? source.studio.ws.bilingual.accountsChanged
+						: undefined
+				}
 				address={
 					"studio" in source
 						? source.studio.ws.rpc.address

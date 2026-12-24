@@ -12,6 +12,7 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
 	AgentSession,
+	authMessage,
 	completeTranslation,
 	environmentModels,
 	listModels,
@@ -78,7 +79,7 @@ test("only credentialed presets are offered", async () => {
 	).rejects.toMatchObject({ code: "model_unavailable" });
 });
 
-test("translation uses only DeepSeek even with earlier available presets", async () => {
+test("automatic translation prefers DeepSeek then another signed-in provider", async () => {
 	vi.stubEnv("OPENAI_API_KEY", randomUUID());
 	const models = await environmentModels(new InMemoryCredentialStore());
 	const complete = vi
@@ -92,10 +93,59 @@ test("translation uses only DeepSeek even with earlier available presets", async
 	);
 	expect(complete.mock.calls[0]?.[0]).toMatchObject(preset);
 	vi.stubEnv("OPENROUTER_API_KEY", undefined);
+	await completeTranslation(
+		models,
+		"翻译",
+		"text",
+		new AbortController().signal,
+	);
+	expect(complete.mock.calls[1]?.[0].provider).toBe("openai");
+	vi.stubEnv("OPENAI_API_KEY", undefined);
 	await expect(
 		completeTranslation(models, "翻译", "text", new AbortController().signal),
 	).rejects.toMatchObject({ code: "model_unavailable" });
 });
+test("explicit translation uses the lowest supported level and Codex SSE", async () => {
+	vi.stubEnv("OPENAI_API_KEY", randomUUID());
+	vi.stubEnv("GEMINI_API_KEY", randomUUID());
+	const store = new InMemoryCredentialStore();
+	await store.modify("openai-codex", async () => ({
+		type: "oauth",
+		access: randomUUID(),
+		refresh: randomUUID(),
+		expires: Date.now() + 60000,
+	}));
+	const models = await environmentModels(store);
+	const complete = vi
+		.spyOn(models, "completeSimple")
+		.mockResolvedValue(fauxAssistantMessage("译文"));
+	const { signal } = new AbortController();
+	for (const model of await listModels(models)) {
+		await completeTranslation(models, "翻译", "text", signal, model);
+		const last = complete.mock.lastCall;
+		expect(last?.[0]).toMatchObject({ provider: model.provider, id: model.id });
+		expect(last?.[2]?.reasoning ?? "off").toBe(model.thinking[0]);
+		expect(last?.[2]?.signal).toBe(signal);
+		if (model.provider === "openai-codex")
+			expect(last?.[2]?.transport).toBe("sse");
+	}
+});
+
+test("Codex 403 distinguishes region errors without exposing the response", () => {
+	const message = "OpenAI Codex token exchange failed (403): ";
+	expect(
+		authMessage(new Error(`${message}unsupported_country_region_territory`)),
+	).toContain("不支持当前网络所在地区");
+	const privateBody = randomUUID();
+	const generic = authMessage(
+		new ModelsError("oauth", "OAuth login", {
+			cause: new Error(message + privateBody),
+		}),
+	);
+	expect(generic).toContain("检查系统代理");
+	expect(generic).not.toContain(privateBody);
+});
+
 test("only rejected credentials request a new login before starting a run", async () => {
 	const models = await environmentModels(new InMemoryCredentialStore());
 	const session = await AgentSession.create(root, preset, {

@@ -34,7 +34,10 @@ export function systemFont() {
 			? "windows"
 			: undefined;
 	}
-	const list = spawnSync("fc-list", [":", "family"], { encoding: "utf8" });
+	const list = spawnSync("fc-list", [":", "family"], {
+		encoding: "utf8",
+		windowsHide: true,
+	});
 	return detectSystem(new Set(list.stdout?.trim().split(/[,\n]/)));
 }
 

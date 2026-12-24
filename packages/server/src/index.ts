@@ -70,13 +70,16 @@ export async function serve(
 	)
 		throw new LeafError("file_unavailable", "请将项目主文件改名为 main.tex");
 	const single = main && !main.isDirectory();
-	const credentials = fileCredentials(
-		single
-			? join(homedir(), ".config", "walnut", "credentials.json")
-			: join(root, ".walnut", "credentials.json"),
-	);
+	const config = single
+		? join(homedir(), ".config", "walnut")
+		: join(root, ".walnut");
+	const credentials = fileCredentials(join(config, "credentials.json"));
 	const catalog = models ?? (await environmentModels(credentials));
-	const accounts = new AccountsService(catalog, credentials);
+	const accounts = new AccountsService(
+		catalog,
+		credentials,
+		join(config, "translator.json"),
+	);
 	const store = texStore ?? (await TexStore.open());
 	const tex: TexService = new TexService(
 		store,

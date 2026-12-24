@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -32,6 +33,61 @@ async function choose(label, file) {
 }
 async function shot(name) {
 	await page.screenshot({ path: join(shots, `${name}.png`) });
+}
+// Hold a proxied stream open until the desktop client cancels it.
+async function checkNetwork() {
+	const closed = Promise.withResolvers();
+	const proxy = createServer((req, res) => {
+		if (req.url !== "http://walnut.invalid/stream")
+			return res.writeHead(404).end();
+		res.once("close", closed.resolve);
+		res.writeHead(200, { "Content-Type": "text/event-stream" });
+		res.write("data: first\n\n");
+	});
+	await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+	let timeout;
+	try {
+		const read = app.evaluate(async ({ session }, port) => {
+			const network = session.fromPartition("walnut-services");
+			await network.setProxy({
+				mode: "fixed_servers",
+				proxyRules: `127.0.0.1:${port}`,
+			});
+			const controller = new AbortController();
+			try {
+				const response = await fetch("http://walnut.invalid/stream", {
+					method: "POST",
+					body: "stream",
+					signal: controller.signal,
+				});
+				const reader = response.body.getReader();
+				const first = await reader.read();
+				controller.abort();
+				const done = await reader.read().then(
+					(part) => part.done,
+					() => true,
+				);
+				return done && new TextDecoder().decode(first.value);
+			} finally {
+				await network.setProxy({ mode: "system" });
+			}
+		}, proxy.address().port);
+		const [chunk] = await Promise.race([
+			Promise.all([read, closed.promise]),
+			new Promise((_, reject) => {
+				timeout = setTimeout(
+					() => reject(Error("Proxy stream did not cancel")),
+					10000,
+				);
+			}),
+		]);
+		assert.equal(chunk, "data: first\n\n");
+		console.log("Desktop proxy, streaming and cancellation passed");
+	} finally {
+		clearTimeout(timeout);
+		proxy.close();
+		proxy.closeAllConnections();
+	}
 }
 async function cachedEdit() {
 	await app.close();
@@ -75,6 +131,8 @@ async function cachedEdit() {
 	await shot("edited");
 }
 try {
+	await page.getByRole("button", { name: "新建项目", exact: true }).waitFor();
+	await checkNetwork();
 	await click("新建项目");
 	assert.ok(await page.evaluate(() => window.walnut?.library));
 	await page.getByLabel("项目名称").fill("Example");

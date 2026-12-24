@@ -4,6 +4,7 @@ import {
 	type Language,
 	type Model,
 	type Pair,
+	pair,
 	type Translation,
 	type TranslationQueue,
 	translate,
@@ -203,6 +204,25 @@ export class FileSync {
 				if (task.plan.structure) this.register({ ...task.plan, review: true });
 			}
 		}
+		this.ctx.persist();
+		this.ctx.notify();
+	}
+	resolve(id: BlockId, choice: Language | "both") {
+		const item = this.candidates().find(
+			({ en, zh }) => en.id === id || zh.id === id,
+		);
+		if (!item) throw new LeafError("anchor_lost", "段落配对已改变");
+		const { row, en, zh } = item;
+		if (choice !== "both") {
+			this.schedule(
+				ordinary(this.v, row, choice, choice === "zh" && row.pinned),
+				true,
+			);
+			return;
+		}
+		const pending = this.tasks.get(id);
+		if (pending) this.invalidate(pending);
+		this.rows[this.rows.indexOf(row)] = pair(zh, en, row.pinned);
 		this.ctx.persist();
 		this.ctx.notify();
 	}

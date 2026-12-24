@@ -264,6 +264,11 @@ dialog::backdrop {
 .accounts .actions small {
 	margin: 0 6px 0 auto;
 }
+.accounts select {
+	margin-left: auto;
+	max-width: 74%;
+	text-overflow: ellipsis;
+}
 .accounts button {
 	color: var(--accent);
 	background: var(--bg-card);

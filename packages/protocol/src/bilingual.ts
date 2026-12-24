@@ -38,6 +38,12 @@ const entry = z
 		kind: blockKind,
 		pinned: z.boolean(),
 		direction: direction.optional(),
+		changes: z
+			.object({
+				en: z.object({ before: z.string(), after: z.string() }),
+				zh: z.object({ before: z.string(), after: z.string() }),
+			})
+			.optional(),
 		status: z.enum(["synced", "pending", "zh-stale", "conflict", "pinned"]),
 		mode: z.enum(["translate", "copy", "unpaired"]),
 		structure: structure.optional(),

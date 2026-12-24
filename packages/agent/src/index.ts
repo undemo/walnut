@@ -6,6 +6,7 @@ export {
 	completeTranslation,
 	environmentModels,
 	listModels,
+	translationModel,
 	translator,
 } from "./models.ts";
 export { AgentSession } from "./session.ts";

@@ -1,10 +1,11 @@
-import type { AlignmentEntry } from "@leaf/protocol";
+import type { AlignmentEntry, Params } from "@leaf/protocol";
 
 import { useState } from "react";
 import { useStore } from "zustand";
 import { label } from "./bilingual-editor.ts";
 import type { BilingualView } from "./bilingual-view.ts";
 import { TextDiff } from "./history-diff.tsx";
+import { requestAction } from "./shell/ActionDialog.tsx";
 import { useStudio } from "./shell/workspace.ts";
 import "./bilingual.css";
 type Props = { ui: BilingualView };
@@ -17,9 +18,21 @@ export function Progress({ ui }: Props) {
 	if (!data.available)
 		return (
 			<div className="bilingual">
-				未配置翻译模型{" "}
+				登录账号后即可翻译{" "}
 				<button type="button" onClick={() => studio.open("models")}>
-					去设置
+					去登录
+				</button>
+			</div>
+		);
+	if (
+		!data.shadow &&
+		(!data.direction || data.unfinished) &&
+		progress?.state !== "running"
+	)
+		return (
+			<div className="bilingual">
+				<button type="button" onClick={() => ui.init({ direction: "auto" })}>
+					开始双语翻译
 				</button>
 			</div>
 		);
@@ -139,21 +152,106 @@ function Actions({ ui, row, available }: Selected) {
 		</div>
 	);
 }
+function Conflict({ ui, row, available }: Selected) {
+	const data = useStore(ui.state, (s) => s.data);
+	const id = row.en?.id ?? row.zh?.id;
+	if (!id || !data?.shadow) return null;
+	const {
+		enVersion,
+		shadow: { version: zhVersion },
+	} = data;
+	const resolve = (choice: Params<"bilingual.resolve">["choice"]) =>
+		ui.run(() =>
+			ui.rpc.call("bilingual.resolve", { id, enVersion, zhVersion, choice }),
+		);
+	const busy = row.activity === "translating";
+	if (!row.changes)
+		return (
+			<>
+				<p>段落结构已改变，无法逐段配对。</p>
+				<button
+					type="button"
+					className="primary"
+					disabled={!available || busy}
+					onClick={() =>
+						requestAction({
+							title: "重建本文件译稿？",
+							message: `将先保存历史快照，再根据 ${data.path} 重译整个文件。当前译稿和锁定标记会被替换。`,
+							submit: "重建译稿",
+							run: () => resolve("rebuild"),
+						})
+					}
+				>
+					按原稿重建本文件译稿
+				</button>
+			</>
+		);
+	if (row.mode === "copy")
+		return (
+			<button type="button" onClick={() => resolve("both")}>
+				内容一致，确认同步
+			</button>
+		);
+	const { en, zh } = row.changes;
+	return (
+		<>
+			<p>原稿和译稿都改过。重译只更新译稿。</p>
+			<div className="actions">
+				<button
+					type="button"
+					className="primary"
+					disabled={!available || busy}
+					onClick={() => resolve("en")}
+				>
+					按原稿重译
+				</button>
+				<details>
+					<summary>更多处理方式</summary>
+					<button
+						type="button"
+						disabled={!available || busy}
+						onClick={() => resolve("zh")}
+					>
+						按译稿回译
+					</button>
+					<button type="button" onClick={() => resolve("both")}>
+						保留两边
+					</button>
+				</details>
+			</div>
+			<details className="agent-patch">
+				<summary>查看两边的改动</summary>
+				原稿
+				<TextDiff {...en} labels={["上次同步", "当前原稿"]} />
+				译稿
+				<TextDiff {...zh} labels={["上次同步", "当前译稿"]} />
+			</details>
+			{row.proposal && (
+				<details>
+					<summary>查看翻译建议</summary>
+					<Review ui={ui} row={row} />
+				</details>
+			)}
+		</>
+	);
+}
 function Menu({ ui, row, available }: Selected) {
 	const { status, structure } = row;
 
 	return (
 		<section className={`block-menu pair-${status}`}>
-			<strong>{label(row, available)}</strong>{" "}
+			{status !== "conflict" && <strong>{label(row, available)}</strong>}{" "}
 			{structure ? kind[structure] : row.mode === "unpaired" ? "缺配对" : ""}{" "}
 			{activity[row.activity]}
 			{row.error && <p className="warning">{reason(row)}</p>}
-			{row.mode === "copy" ? (
+			{status === "conflict" ? (
+				<Conflict ui={ui} row={row} available={available} />
+			) : row.mode === "copy" ? (
 				<small> · 仅复制</small>
 			) : (
 				<Actions ui={ui} row={row} available={available} />
 			)}
-			<Review ui={ui} row={row} />
+			{status !== "conflict" && <Review ui={ui} row={row} />}
 		</section>
 	);
 }
@@ -165,15 +263,23 @@ export function BilingualPanel({ ui }: Props) {
 		data?.entries.find((e) => e.zh?.id === current || e.en?.id === current) ??
 		data?.entries[0];
 	const others = data?.entries.filter(
-		(e) => e !== row && (e.activity === "review" || e.activity === "failed"),
+		(e) =>
+			e !== row &&
+			(e.status === "conflict" ||
+				e.activity === "review" ||
+				e.activity === "failed"),
 	);
 	return (
 		<details
 			className="bilingual"
-			open={open ?? false}
+			open={open ?? row?.status === "conflict"}
 			onToggle={(e) => setOpen(e.currentTarget.open)}
 		>
-			<summary>{row && label(row, data.available)}</summary>
+			<summary>
+				{row && label(row, data.available)}
+				{others.some((e) => e.status === "conflict") &&
+					" · 其他段落有冲突，点击查看"}
+			</summary>
 			{row && <Menu row={row} ui={ui} available={!!data?.available} />}
 			{others?.map((e) => (
 				<button

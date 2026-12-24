@@ -7,6 +7,7 @@ import {
 	ipcMain,
 	Menu,
 	screen,
+	session,
 	shell,
 } from "electron";
 
@@ -231,6 +232,19 @@ async function start() {
 			),
 	);
 	mkdirSync(library, { recursive: true });
+	// The server runs in this process. Use Chromium's system proxy and PAC
+	// settings without sharing cookies with the editor or buffering SSE.
+	const network = session.fromPartition("walnut-services");
+	const localFetch = globalThis.fetch;
+	globalThis.fetch = async (input, init) => {
+		const url = new URL(input instanceof Request ? input.url : input);
+		if (
+			!["http:", "https:"].includes(url.protocol) ||
+			["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+		)
+			return localFetch(input, init);
+		return network.fetch(input, init);
+	};
 	const { serve } = await import("./app/main.js");
 	const service = await serve({
 		root: library,

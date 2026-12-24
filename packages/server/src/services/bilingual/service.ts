@@ -18,6 +18,7 @@ import {
 	texPath,
 } from "@leaf/protocol";
 import type { Logger } from "pino";
+import { expected } from "../../workspace/batch.ts";
 import type { Workspace } from "../../workspace/workspace.ts";
 import type { AgentService } from "../agent.ts";
 import type { HistoryService } from "../history.ts";
@@ -33,6 +34,7 @@ import {
 	saveTable,
 	shadow,
 	type Table,
+	write,
 } from "./storage.ts";
 import { bind, moved, view } from "./view.ts";
 
@@ -195,7 +197,11 @@ export class BilingualService {
 		this.options.counter.requests++;
 		return this.options.agent.translate(system, user, signal, this.options.log);
 	};
-	private async attach(paths: FilePath[], fresh: boolean) {
+	private async attach(
+		paths: FilePath[],
+		fresh: boolean,
+		sourceSlot?: Language,
+	) {
 		const state = this.table,
 			epoch = this.epoch;
 		if (!state) return;
@@ -203,7 +209,7 @@ export class BilingualService {
 		for (const path of paths) {
 			const snapshot = await view(ws, path);
 			if (epoch !== this.epoch) return;
-			const { rows, groups } = bind(state, path, snapshot, fresh);
+			const { rows, groups } = bind(state, path, snapshot, fresh, sourceSlot);
 			this.files.set(
 				path,
 				new FileSync(snapshot, rows, {
@@ -282,6 +288,57 @@ export class BilingualService {
 		for (const file of this.files.values()) if (file.has(id)) return file;
 		throw new LeafError("anchor_lost", "未找到对应段落");
 	}
+	async resolve({
+		id,
+		choice,
+		enVersion,
+		zhVersion,
+	}: Params<"bilingual.resolve">) {
+		const file = await this.find(id, choice !== "both");
+		const table = this.idleTable();
+		const { ws, history } = this.options;
+		const { en, zh } = file.v;
+		const row = file.entries().find((e) => e.en?.id === id || e.zh?.id === id);
+		if (
+			!table ||
+			!row ||
+			row.status !== "conflict" ||
+			(row.changes ? choice === "rebuild" : choice !== "rebuild")
+		)
+			throw new LeafError("version_conflict", "配对已变化，请重新查看");
+		ws.flush();
+		const stamp = expected(ws.root, zh.path);
+		const revision = ws.revision;
+		const before = await history.snapshot("idle", [en.path, zh.path, align]);
+		ws.blocks.check(en.path, enVersion);
+		ws.blocks.check(zh.path, zhVersion);
+		if (
+			enVersion !== en.version ||
+			zhVersion !== zh.version ||
+			ws.revision !== revision ||
+			this.files.get(en.path) !== file
+		)
+			throw new LeafError("version_conflict", "内容已变化，请重新查看");
+		if (choice !== "rebuild") {
+			file.resolve(id, choice);
+			return {};
+		}
+		this.starting = true;
+		try {
+			await ws.apply("translator", {
+				before,
+				revision,
+				writes: [write(zh.path, en.text, stamp)],
+			});
+			file.close();
+			table.groups[en.path] = [];
+			await this.attach([en.path], true, "en");
+			this.start(table, en.path);
+			return {};
+		} finally {
+			this.starting = false;
+		}
+	}
 	async fileTable() {
 		await this.ready;
 		return this.idleTable();
@@ -336,14 +393,18 @@ export class BilingualService {
 			if (!ws.onDisk(path)) ws.save(path);
 		}
 	}
-	private start(table: Table) {
-		const route = translationRoute(table);
+	private start(table: Table, rebuild?: FilePath) {
+		const route = translationRoute(table, rebuild ? "en" : undefined);
 		const id = runId.parse(randomUUID()),
 			controller = new AbortController();
 		this.controller = controller;
-		const entries = [...this.files.values()].flatMap((file) =>
-			this.scope && !this.scope.has(file.v.en.path) ? [] : file.candidates(),
-		);
+		const entries = [...this.files.values()].flatMap((file) => {
+			const path = file.v.en.path;
+			const included = rebuild
+				? path === rebuild
+				: !this.scope || this.scope.has(path);
+			return included ? file.candidates() : [];
+		});
 		const report = (
 			counts: Pick<Progress, "total" | "failed" | "accepted" | "skipped">,
 			state: Progress["state"],

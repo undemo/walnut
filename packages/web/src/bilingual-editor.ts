@@ -10,7 +10,7 @@ const labels = {
 	synced: "已同步",
 	pending: "待同步",
 	"zh-stale": "译稿待更新",
-	conflict: "冲突",
+	conflict: "同步冲突，需选择处理方式",
 	pinned: "已锁定",
 };
 export function label(row: AlignmentEntry, available: boolean) {

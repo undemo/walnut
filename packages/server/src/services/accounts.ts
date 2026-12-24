@@ -1,8 +1,12 @@
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
 import {
 	type AuthPrompt,
 	accounts,
 	authMessage,
 	type CredentialStore,
+	listModels,
+	translationModel,
 } from "@leaf/agent";
 import {
 	type Account,
@@ -10,7 +14,10 @@ import {
 	type LoginStep,
 	loginStep,
 	type Quota,
+	type TranslationModels,
+	translatorChoice,
 } from "@leaf/protocol";
+import writeAtomic from "write-file-atomic";
 import { z } from "zod";
 import type { Catalog } from "./agent.ts";
 
@@ -53,9 +60,48 @@ export class AccountsService {
 	private readonly credentials: CredentialStore;
 	private readonly active = new Map<string, Login>();
 	private readonly plans = new Map<string, Quota>();
-	constructor(catalog: Catalog, credentials: CredentialStore) {
+	private readonly preference: string | undefined;
+	private selected: TranslationModels["selected"] = null;
+	constructor(
+		catalog: Catalog,
+		credentials: CredentialStore,
+		preference?: string,
+	) {
+		this.preference = preference;
+		if (preference && existsSync(preference))
+			this.selected = translatorChoice.parse(
+				JSON.parse(readFileSync(preference, "utf8")),
+			);
 		this.catalog = catalog;
 		this.credentials = credentials;
+	}
+	get translation() {
+		return this.selected;
+	}
+	private save(choice: TranslationModels["selected"]) {
+		if (this.preference) {
+			mkdirSync(dirname(this.preference), { recursive: true });
+			writeAtomic.sync(this.preference, JSON.stringify(choice));
+		}
+		this.selected = choice;
+	}
+	async translator(
+		choice?: TranslationModels["selected"],
+	): Promise<TranslationModels> {
+		const models = await listModels(this.catalog);
+		const available = (ref: TranslationModels["selected"]) =>
+			models.some((m) => m.provider === ref?.provider && m.id === ref.id);
+		if (choice !== undefined) {
+			if (choice && !available(choice))
+				throw new LeafError(
+					"model_unavailable",
+					"模型不可用，请先登录对应账号",
+				);
+			this.save(choice);
+		}
+		const automatic = translationModel(models) ?? null;
+		const selected = available(this.selected) ? this.selected : null;
+		return { models, automatic, selected };
 	}
 	recordQuota = (provider: string, headers: Record<string, string>) => {
 		if (!("x-codex-primary-window-minutes" in headers)) return;
@@ -108,10 +154,11 @@ export class AccountsService {
 			}),
 		);
 	}
-	logout(provider: string) {
+	async logout(provider: string) {
 		this.active.get(provider)?.controller.abort();
 		this.plans.delete(provider);
-		return this.catalog.logout(provider);
+		await this.catalog.logout(provider);
+		if (this.selected?.provider === provider) this.save(null);
 	}
 	answer(provider: string, text: string) {
 		const pending = this.active.get(provider);
