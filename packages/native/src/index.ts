@@ -19,6 +19,7 @@ export const {
 	NativeHistory,
 	ignoreUpdate,
 	cropSnapshot,
+	exportWord,
 	ProjectWatcher,
 	byteOffset,
 	utf16Offset,

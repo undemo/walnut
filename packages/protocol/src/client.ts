@@ -122,8 +122,23 @@ export class RpcClient {
 			handlers.delete(handler);
 		};
 	}
-	/** Download the vector document only if its revision still matches the preview. */
 	translated = false;
+	async docx(signal?: AbortSignal) {
+		const url = new URL("/docx", this.address);
+		url.search = this.address.search;
+		if (this.translated) url.searchParams.set("translated", "1");
+		const response = await fetch(url, { signal: signal ?? null });
+		if (!response.ok) {
+			if (
+				[409, 500, 504].includes(response.status) &&
+				response.headers.get("Content-Type")?.startsWith("text/plain")
+			)
+				throw new Error(await response.text());
+			throw new Error("Word 导出失败，请重试");
+		}
+		return response.blob();
+	}
+	/** Download the vector document only if its revision still matches the preview. */
 	async pdf(revision: number, signal?: AbortSignal) {
 		const url = new URL("/pdf", this.address);
 		url.search = this.address.search;

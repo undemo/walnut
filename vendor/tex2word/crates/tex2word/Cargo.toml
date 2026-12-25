@@ -1,0 +1,22 @@
+[package]
+name = "tex2word"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "LaTeX -> Microsoft Word (.docx) converter with native OMML math"
+
+[dependencies]
+tex2word-ir.workspace = true
+tex2word-ooxml.workspace = true
+tex2word-math.workspace = true
+tex2word-bib.workspace = true
+tex2word-frontend.workspace = true
+tex2word-backend.workspace = true
+tex2word-latex.workspace = true
+tex2word-validate.workspace = true

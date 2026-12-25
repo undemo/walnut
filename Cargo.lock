@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-bench"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "leaf-blocks",
@@ -1403,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-blocks"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "codebook-tree-sitter-latex",
  "insta",
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-core"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "serde",
  "thiserror",
@@ -1428,7 +1428,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-live"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "leaf-core",
@@ -1439,7 +1439,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-node"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "leaf-blocks",
  "leaf-core",
@@ -1451,11 +1451,12 @@ dependencies = [
  "notify",
  "serde_json",
  "tempfile",
+ "tex2word",
 ]
 
 [[package]]
 name = "leaf-synctex"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "flate2",
  "leaf-core",
@@ -1465,7 +1466,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-tex"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "base64",
  "image",
@@ -1484,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "leaf-vcs"
-version = "0.6.2"
+version = "0.7.0"
 dependencies = [
  "gix",
  "gix-fs",
@@ -2132,6 +2133,87 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
+]
+
+[[package]]
+name = "tex2word"
+version = "2.4.0"
+dependencies = [
+ "tex2word-backend",
+ "tex2word-bib",
+ "tex2word-frontend",
+ "tex2word-ir",
+ "tex2word-latex",
+ "tex2word-math",
+ "tex2word-ooxml",
+ "tex2word-validate",
+]
+
+[[package]]
+name = "tex2word-backend"
+version = "2.4.0"
+dependencies = [
+ "tex2word-bib",
+ "tex2word-ir",
+ "tex2word-math",
+ "tex2word-ooxml",
+]
+
+[[package]]
+name = "tex2word-bib"
+version = "2.4.0"
+dependencies = [
+ "tex2word-ir",
+ "tex2word-latexwalker",
+]
+
+[[package]]
+name = "tex2word-frontend"
+version = "2.4.0"
+dependencies = [
+ "tex2word-bib",
+ "tex2word-ir",
+ "tex2word-latexwalker",
+ "tex2word-math",
+ "tex2word-ooxml",
+]
+
+[[package]]
+name = "tex2word-ir"
+version = "2.4.0"
+
+[[package]]
+name = "tex2word-latex"
+version = "2.4.0"
+dependencies = [
+ "tex2word-ir",
+]
+
+[[package]]
+name = "tex2word-latexwalker"
+version = "2.4.0"
+dependencies = [
+ "tex2word-ir",
+]
+
+[[package]]
+name = "tex2word-math"
+version = "2.4.0"
+dependencies = [
+ "tex2word-ir",
+ "tex2word-ooxml",
+]
+
+[[package]]
+name = "tex2word-ooxml"
+version = "2.4.0"
+
+[[package]]
+name = "tex2word-validate"
+version = "2.4.0"
+dependencies = [
+ "tex2word-ir",
+ "tex2word-ooxml",
 ]
 
 [[package]]

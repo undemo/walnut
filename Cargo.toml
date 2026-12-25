@@ -1,3 +1,4 @@
 [workspace]
+exclude = ["vendor/tex2word"]
 members = ["crates/leaf-bench", "spikes/live2/driver", "crates/leaf-core", "crates/leaf-tex", "crates/leaf-node", "crates/leaf-synctex", "crates/leaf-blocks", "crates/leaf-vcs"]
 resolver = "3"

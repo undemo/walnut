@@ -7,6 +7,7 @@ import type { AssetService } from "../services/assets.ts";
 import type { Library } from "../services/library.ts";
 import type { PreviewService } from "../services/preview.ts";
 import type { TexService } from "../services/tex/service.ts";
+import { wordDocument } from "../services/word.ts";
 import type { Workspace } from "../workspace/workspace.ts";
 import { accountRequest } from "./accounts.ts";
 import { assetRequest } from "./assets.ts";
@@ -80,6 +81,7 @@ export function httpHandler(
 	tex: TexService,
 	library?: Library,
 ) {
+	const exporting = new Set<Workspace>();
 	return async (req: IncomingMessage, res: ServerResponse) => {
 		let release: (() => void) | undefined;
 		try {
@@ -118,6 +120,46 @@ export function httpHandler(
 			)
 				return await assetRequest(req, res, url, workspace, assets, log);
 			if (req.method !== "GET") return reply(res, 405, "Method not allowed");
+			if (url.pathname === "/docx") {
+				res.setHeader("Cache-Control", "no-store");
+				if (exporting.has(workspace))
+					return reply(res, 409, "该项目正在导出 Word，请稍后重试");
+				exporting.add(workspace);
+				const controller = new AbortController();
+				const timeout = setTimeout(() => {
+					controller.abort();
+					if (!res.destroyed) reply(res, 504, "Word 导出超时，请稍后重试");
+				}, 60_000);
+				res.once("close", () => controller.abort());
+				try {
+					const data = await wordDocument(
+						preview.manuscript,
+						tex,
+						controller.signal,
+					);
+					if (controller.signal.aborted) return;
+					const name = preview === current.preview ? "main" : "translation";
+					res.setHeader(
+						"Content-Disposition",
+						`attachment; filename="${name}.docx"`,
+					);
+					return reply(
+						res,
+						200,
+						data,
+						"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+					);
+				} catch (err) {
+					if (!controller.signal.aborted) {
+						log.error({ err }, "word.export");
+						reply(res, 500, "Word 导出失败，请检查源文件后重试");
+					}
+					return;
+				} finally {
+					clearTimeout(timeout);
+					exporting.delete(workspace);
+				}
+			}
 			if (url.pathname === "/pdf") {
 				res.setHeader("Cache-Control", "no-store");
 				const data = await preview.pdf(

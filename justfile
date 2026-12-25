@@ -16,9 +16,10 @@ layout: tex-fixtures
     /usr/bin/python3 spikes/layout.py
 
 test: tex-fixtures
+    cargo test --locked --workspace --manifest-path vendor/tex2word/Cargo.toml
     cargo test --locked --workspace
     just app
-    pnpm exec vitest run
+    pnpm exec vitest run --dir packages
 
 js-deps:
     pnpm install --frozen-lockfile --offline || pnpm install --frozen-lockfile

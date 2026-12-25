@@ -38,6 +38,7 @@ import { TexService } from "./services/tex/service.ts";
 import { TexStore } from "./services/tex/store.ts";
 import { Translated } from "./services/translated.ts";
 import { removeProject } from "./services/trash.ts";
+import { cleanWordTemps } from "./services/word.ts";
 import { type Access, allowed, httpHandler } from "./transport/http.ts";
 import { dispatcher } from "./transport/rpc.ts";
 import { sourcePath } from "./workspace/files.ts";
@@ -58,6 +59,7 @@ export async function serve(
 	const root = projectRoot(typeof target === "string" ? target : target.root);
 	const remove = typeof target === "string" ? removeProject : target.trash;
 	const log = pino();
+	await cleanWordTemps().catch((err) => log.warn({ err }, "word.cleanup"));
 
 	const entries = new ProjectPool<ReturnType<typeof openProject>>(eviction);
 	const counters = new Map<string, { requests: number }>();

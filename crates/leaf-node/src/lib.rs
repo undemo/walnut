@@ -7,6 +7,7 @@ mod live;
 mod location;
 mod packet;
 mod versions;
+mod word;
 pub use history::ignore_update;
 use leaf_core::text::Utf16Index;
 use leaf_tex::{CancelToken, TexError};
@@ -21,6 +22,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
+pub use word::export_word;
 
 fn failure(error: impl std::fmt::Display) -> Error {
     Error::from_reason(error.to_string())

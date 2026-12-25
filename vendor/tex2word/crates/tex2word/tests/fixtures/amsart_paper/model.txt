@@ -1,0 +1,1 @@
+adoption = share + rate * (1 - share)

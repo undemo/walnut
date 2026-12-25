@@ -113,6 +113,23 @@
 	place-items: center;
 	padding: 4px;
 }
+.download-menu {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 5px;
+	background: var(--bg-card);
+	color: var(--ink-1);
+	box-shadow: var(--float-shadow);
+	border: 1px solid var(--seam-ring);
+	border-radius: 10px;
+}
+.download-menu button {
+	display: block;
+	width: 100%;
+	padding: 6px 12px;
+	text-align: left;
+}
 .zoom button[aria-label="适宽"] {
 	min-width: 4.5em;
 	font-variant-numeric: tabular-nums;

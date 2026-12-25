@@ -213,6 +213,7 @@ async function pdf(page) {
 			10,
 		);
 	const download = page.waitForEvent("download", { timeout: 30000 });
+	await page.getByRole("button", { name: "下载", exact: true }).click();
 	await page
 		.getByRole("button", { name: "下载 PDF" })
 		.click({ timeout: 30000 });

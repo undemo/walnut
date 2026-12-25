@@ -6,7 +6,12 @@ import { mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
-import { basePackages, Catalog, type TexPackage } from "./catalog.ts";
+import {
+	archivedFandol,
+	basePackages,
+	Catalog,
+	type TexPackage,
+} from "./catalog.ts";
 
 const defaults = [
 	"mirrors.tuna.tsinghua.edu.cn",
@@ -138,13 +143,20 @@ export class Mirrors {
 		const file = join(tmp, "content.xz");
 		const errors: unknown[] = [];
 		try {
-			for (const root of this.roots) {
+			const roots =
+				pkg === archivedFandol
+					? [
+							"https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final",
+						]
+					: this.roots;
+			for (const root of roots) {
 				try {
 					await download(`${root}/${path}`, file, signal, pkg, progress);
 					const result = await verify(file);
 					signal?.throwIfAborted();
 					await rename(file, dest);
-					this.roots = [root, ...this.roots.filter((s) => s !== root)];
+					if (roots === this.roots)
+						this.roots = [root, ...this.roots.filter((s) => s !== root)];
 					return result;
 				} catch (error) {
 					signal?.throwIfAborted();

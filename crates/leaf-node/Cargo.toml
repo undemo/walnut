@@ -1,6 +1,6 @@
 [package]
 name = "leaf-node"
-version = "0.6.2"
+version = "0.7.0"
 edition = "2024"
 publish = false
 
@@ -10,6 +10,7 @@ test = false
 doctest = false
 
 [dependencies]
+tex2word = { path = "../../vendor/tex2word/crates/tex2word" }
 leaf-vcs = { path = "../leaf-vcs" }
 leaf-blocks = { path = "../leaf-blocks" }
 leaf-synctex = { path = "../leaf-synctex" }

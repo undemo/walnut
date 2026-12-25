@@ -1,0 +1,3559 @@
+# built-in layout table: tectonic probe of each class/options (see layout.rs)
+@@ article|10pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=62.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|25.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ article|10pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=345.0pt
+textheight=598.0pt
+oddsidemargin=53.0pt
+topmargin=17.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|25.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ article|11pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=360.0pt
+textheight=541.40024pt
+oddsidemargin=54.0pt
+topmargin=21.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|27.37498pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ article|11pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=360.0pt
+textheight=595.80026pt
+oddsidemargin=46.0pt
+topmargin=18.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|27.37498pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ article|12pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=390.0pt
+textheight=548.5pt
+oddsidemargin=39.0pt
+topmargin=17.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-18.10199pt plus -5.172pt minus -1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=-12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|30.0pt
+title=20.74|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 20.74pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ article|12pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=390.0pt
+textheight=592.0pt
+oddsidemargin=31.0pt
+topmargin=20.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-18.10199pt plus -5.172pt minus -1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=-12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|30.0pt
+title=20.74|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 20.74pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ report|10pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=62.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ report|10pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=345.0pt
+textheight=598.0pt
+oddsidemargin=53.0pt
+topmargin=17.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ report|11pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=360.0pt
+textheight=541.40024pt
+oddsidemargin=54.0pt
+topmargin=21.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ report|11pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=360.0pt
+textheight=595.80026pt
+oddsidemargin=46.0pt
+topmargin=18.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ report|12pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=390.0pt
+textheight=548.5pt
+oddsidemargin=39.0pt
+topmargin=17.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-18.10199pt plus -5.172pt minus -1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=-12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt|0.0pt
+title=20.74|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 20.74pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ report|12pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=390.0pt
+textheight=592.0pt
+oddsidemargin=31.0pt
+topmargin=20.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-18.10199pt plus -5.172pt minus -1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=-12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt|0.0pt
+title=20.74|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 20.74pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ book|10pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=35.0pt
+topmargin=22.0pt
+headheight=12.0pt
+headsep=18.06749pt
+footskip=25.29494pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+@@ book|10pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=345.0pt
+textheight=598.0pt
+oddsidemargin=28.0pt
+topmargin=23.0pt
+headheight=12.0pt
+headsep=18.06749pt
+footskip=25.29494pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+@@ book|11pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=360.0pt
+textheight=541.40024pt
+oddsidemargin=29.0pt
+topmargin=24.0pt
+headheight=12.0pt
+headsep=19.8738pt
+footskip=27.46295pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|0.0pt
+@@ book|11pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=360.0pt
+textheight=595.80026pt
+oddsidemargin=22.0pt
+topmargin=22.0pt
+headheight=12.0pt
+headsep=19.8738pt
+footskip=27.46295pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|0.0pt
+@@ book|12pt,letterpaper
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=390.0pt
+textheight=548.5pt
+oddsidemargin=17.0pt
+topmargin=20.0pt
+headheight=12.0pt
+headsep=19.8738pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-18.10199pt plus -5.172pt minus -1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=-12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt|0.0pt
+@@ book|12pt,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=390.0pt
+textheight=592.0pt
+oddsidemargin=10.0pt
+topmargin=23.0pt
+headheight=12.0pt
+headsep=19.8738pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=0.4\hskip 1em\relax 
+fmt.subsection=0.4.5\hskip 1em\relax 
+fmt.subsubsection=0.4.5.6\hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-18.10199pt plus -5.172pt minus -1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-16.80899pt plus -5.172pt minus -1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=-12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt|0.0pt
+@@ article|twocolumn,10pt
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=469.0pt
+textheight=550.0pt
+oddsidemargin=0.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 1.0pt
+twocol=1
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-15.08499pt plus -4.31pt minus -0.86198pt
+secafter.section=9.913pt plus 0.86198pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsection=6.465pt plus 0.86198pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-14.00749pt plus -4.31pt minus -0.86198pt
+secafter.subsubsection=6.465pt plus 0.86198pt
+sec.paragraph=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.00749pt plus 4.31pt minus 0.86198pt
+secafter.paragraph=-10.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ article|twocolumn,11pt
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=469.0pt
+textheight=541.40024pt
+oddsidemargin=0.0pt
+topmargin=21.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=10.95pt
+parskip=0.0pt plus 1.0pt
+twocol=1
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=-16.51808pt plus -4.71945pt minus -0.94386pt
+secafter.section=10.85475pt plus 0.94386pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsection=7.07918pt plus 0.94386pt
+sec.subsubsection=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-15.33821pt plus -4.71945pt minus -0.94386pt
+secafter.subsubsection=7.07918pt plus 0.94386pt
+sec.paragraph=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=15.33821pt plus 4.71945pt minus 0.94386pt
+secafter.paragraph=-10.95pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ ctexart|
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=62.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=16.44145pt
+parindent=21.07874pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5.52061|8.61218pt
+size.scriptsize=6.52437|10.17802pt
+size.footnotesize=7.52812|11.7439pt
+size.small=9.03374|14.09265pt
+size.normalsize=10.53937|16.44145pt
+size.large=12.045|18.79022pt
+size.Large=15.05624|23.48778pt
+size.LARGE=18.06749|28.18533pt
+size.huge=22.08249|34.44876pt
+size.Huge=26.09749|40.71217pt
+figurename=图
+tablename=表
+abstractname=摘要
+refname=参考文献
+thefigure=4
+thetable=4
+fnumfigure=图\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=表\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\group_begin: {4}\group_end: \hskip 1em\relax 
+fmt.subsection=\group_begin: {4.5}\group_end: \hskip 1em\relax 
+fmt.subsubsection=\group_begin: {4.5.6}\group_end: \hskip 1em\relax 
+sec.section=15.05624|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 15.05624pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=15.89862pt plus 4.54247pt minus 0.90848pt
+secafter.section=10.44768pt plus 0.90848pt
+sec.subsection=12.045|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;"|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.subsection=6.81369pt plus 0.90848pt
+sec.subsubsection=10.53937|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.subsubsection=6.81369pt plus 0.90848pt
+sec.paragraph=10.53937|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.paragraph=10.53937pt
+cap.figure=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+cap.table=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+footnote=7.52812|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 7.52812pt|0.0pt|0.0pt
+abstract=9.03374|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.03374pt|0.0pt|0.0pt|25.0pt
+title=18.06749|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 18.06749pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12.045|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;"|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ ctexart|12pt
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=390.0pt
+textheight=548.5pt
+oddsidemargin=39.0pt
+topmargin=17.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=18.85004pt
+parindent=24.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|9.10002pt
+size.scriptsize=8|12.35002pt
+size.footnotesize=10|15.60004pt
+size.small=10.95|17.68004pt
+size.normalsize=12|18.85004pt
+size.large=14.4|23.40005pt
+size.Large=17.28|28.60007pt
+size.LARGE=20.74|32.50008pt
+size.huge=24.88|39.00009pt
+size.Huge=24.88|39.00009pt
+figurename=图
+tablename=表
+abstractname=摘要
+refname=参考文献
+thefigure=4
+thetable=4
+fnumfigure=图\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=表\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\group_begin: {4}\group_end: \hskip 1em\relax 
+fmt.subsection=\group_begin: {4.5}\group_end: \hskip 1em\relax 
+fmt.subsubsection=\group_begin: {4.5.6}\group_end: \hskip 1em\relax 
+sec.section=17.28|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=18.10199pt plus 5.172pt minus 1.03438pt
+secafter.section=11.8956pt plus 1.03438pt
+sec.subsection=14.4|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 14.4pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.subsection=7.758pt plus 1.03438pt
+sec.subsubsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.subsubsection=7.758pt plus 1.03438pt
+sec.paragraph=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.80899pt plus 5.172pt minus 1.03438pt
+secafter.paragraph=12.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|30.0pt
+title=20.74|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 20.74pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ ctexart|a4paper,zihao=-4
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=390.0pt
+textheight=592.0pt
+oddsidemargin=31.0pt
+topmargin=20.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=18.79022pt
+parindent=24.09pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12.045|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;"|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6.52437|10.17802pt
+size.scriptsize=7.52812|11.7439pt
+size.footnotesize=9.03374|14.09265pt
+size.small=10.53937|16.44145pt
+size.normalsize=12.045|18.79022pt
+size.large=15.05624|23.48778pt
+size.Large=18.06749|28.18533pt
+size.LARGE=22.08249|34.44876pt
+size.huge=24.09|37.58046pt
+size.Huge=26.09749|40.71217pt
+figurename=图
+tablename=表
+abstractname=摘要
+refname=参考文献
+thefigure=4
+thetable=4
+fnumfigure=图\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=表\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\if@twocolumn \section *{\abstractname }\else \small \begin {center}{\bfseries \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center}\quotation \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\group_begin: {4}\group_end: \hskip 1em\relax 
+fmt.subsection=\group_begin: {4.5}\group_end: \hskip 1em\relax 
+fmt.subsubsection=\group_begin: {4.5.6}\group_end: \hskip 1em\relax 
+sec.section=18.06749|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 18.06749pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=18.16986pt plus 5.19139pt minus 1.03825pt
+secafter.section=11.9402pt plus 1.03825pt
+sec.subsection=15.05624|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 15.05624pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=16.87201pt plus 5.19139pt minus 1.03825pt
+secafter.subsection=7.78708pt plus 1.03825pt
+sec.subsubsection=12.045|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;"|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=16.87201pt plus 5.19139pt minus 1.03825pt
+secafter.subsubsection=7.78708pt plus 1.03825pt
+sec.paragraph=12.045|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;"|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=16.87201pt plus 5.19139pt minus 1.03825pt
+secafter.paragraph=12.045pt
+cap.figure=12.045|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;"|0.0pt|0.0pt
+cap.table=12.045|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;"|0.0pt|0.0pt
+footnote=9.03374|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.03374pt|0.0pt|0.0pt
+abstract=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt|30.0pt
+title=22.08249|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 22.08249pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=15.05624|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 15.05624pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ ctexrep|
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=62.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=16.44145pt
+parindent=21.07874pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5.52061|8.61218pt
+size.scriptsize=6.52437|10.17802pt
+size.footnotesize=7.52812|11.7439pt
+size.small=9.03374|14.09265pt
+size.normalsize=10.53937|16.44145pt
+size.large=12.045|18.79022pt
+size.Large=15.05624|23.48778pt
+size.LARGE=18.06749|28.18533pt
+size.huge=22.08249|34.44876pt
+size.Huge=26.09749|40.71217pt
+figurename=图
+tablename=表
+abstractname=摘要
+bibname=参考文献
+thefigure=4
+thetable=4
+fnumfigure=图\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=表\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\titlepage \null \vfil \@beginparpenalty \@lowpenalty \begin {center}\bfseries \abstractname \@endparpenalty \@M \end {center}
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=\group_begin: {0.4}\group_end: \hskip 1em\relax 
+fmt.subsection=\group_begin: {0.4.5}\group_end: \hskip 1em\relax 
+fmt.subsubsection=\group_begin: {0.4.5.6}\group_end: \hskip 1em\relax 
+sec.section=15.05624|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 15.05624pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=15.89862pt plus 4.54247pt minus 0.90848pt
+secafter.section=10.44768pt plus 0.90848pt
+sec.subsection=12.045|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;"|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.subsection=6.81369pt plus 0.90848pt
+sec.subsubsection=10.53937|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.subsubsection=6.81369pt plus 0.90848pt
+sec.paragraph=10.53937|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.paragraph=10.53937pt
+cap.figure=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+cap.table=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+footnote=7.52812|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 7.52812pt|0.0pt|0.0pt
+abstract=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt|0.0pt
+title=18.06749|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 18.06749pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12.045|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;"|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ ctexbook|
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=35.0pt
+topmargin=22.0pt
+headheight=12.0pt
+headsep=18.06749pt
+footskip=25.29494pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=16.44145pt
+parindent=21.07874pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5.52061|8.61218pt
+size.scriptsize=6.52437|10.17802pt
+size.footnotesize=7.52812|11.7439pt
+size.small=9.03374|14.09265pt
+size.normalsize=10.53937|16.44145pt
+size.large=12.045|18.79022pt
+size.Large=15.05624|23.48778pt
+size.LARGE=18.06749|28.18533pt
+size.huge=22.08249|34.44876pt
+size.Huge=26.09749|40.71217pt
+figurename=图
+tablename=表
+abstractname=摘要
+bibname=参考文献
+thefigure=4
+thetable=4
+fnumfigure=图\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=表\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+the.section=0.4
+the.subsection=0.4.5
+the.subsubsection=0.4.5.6
+the.paragraph=0.4.5.6.7
+fmt.section=\group_begin: {0.4}\group_end: \hskip 1em\relax 
+fmt.subsection=\group_begin: {0.4.5}\group_end: \hskip 1em\relax 
+fmt.subsubsection=\group_begin: {0.4.5.6}\group_end: \hskip 1em\relax 
+sec.section=15.05624|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 15.05624pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=15.89862pt plus 4.54247pt minus 0.90848pt
+secafter.section=10.44768pt plus 0.90848pt
+sec.subsection=12.045|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;"|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.subsection=6.81369pt plus 0.90848pt
+sec.subsubsection=10.53937|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.subsubsection=6.81369pt plus 0.90848pt
+sec.paragraph=10.53937|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=14.763pt plus 4.54247pt minus 0.90848pt
+secafter.paragraph=10.53937pt
+cap.figure=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+cap.table=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt
+footnote=7.52812|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 7.52812pt|0.0pt|0.0pt
+abstract=10.53937|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.53937pt|0.0pt|0.0pt|0.0pt
+@@ IEEEtran|conference
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=516.0pt
+textheight=672.0pt
+oddsidemargin=-23.1225pt
+topmargin=-55.67836pt
+headheight=12.0pt
+headsep=18.62962pt
+footskip=40.55286pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=12.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 0.86198pt minus 0.43102pt
+twocol=1
+body=10|m|n|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=ptm
+sf=phv
+tt=pcr
+familydefault=ptm
+encoding=TU
+secnumdepth=4
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.0pt
+size.small=9|10.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14|17.0pt
+size.LARGE=17|20.0pt
+size.huge=20|24.0pt
+size.Huge=24|28.0pt
+figurename=Fig.
+tablename=TABLE
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=IV
+fnumfigure=Fig.\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=TABLE\protect \unhbox \voidb@x \protect \penalty \@M \ IV
+makecaption=\long macro:#1#2->\ifx \@captype \@IEEEtablestring \footnotesize \bgroup \par \centering \@IEEEtabletopskipstrut {\normalfont \footnotesize #1}\\{\normalfont \footnotesize \scshape #2}\par \addvspace {0.5\baselineskip }\egroup \@IEEEtablecaptionsepspace \else \@IEEEfigurecaptionsepspace \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace #2}\ifdim \wd \@tempboxa >\hsize \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace }\parbox [t]{\hsize }{\normalfont \footnotesize \noindent \unhbox \@tempboxa #2}\else \ifCLASSOPTIONconference \hbox to\hsize {\normalfont \footnotesize \hfil \box \@tempboxa \hfil }\else \hbox to\hsize {\normalfont \footnotesize \box \@tempboxa \hfil }\fi \fi \fi 
+abstractdef=macro:->\normalfont \if@twocolumn \@IEEEabskeysecsize \bfseries \textit {\abstractname }---\relax \else \bgroup \par \addvspace {0.5\baselineskip }\centering \vspace {-1.78ex}\@IEEEabskeysecsize \textbf {\abstractname }\par \addvspace {0.5\baselineskip }\egroup \quotation \@IEEEabskeysecsize \fi \@IEEEgobbleleadPARNLSP 
+the.section=IV
+the.subsection=\protect \unhbox \voidb@x \hbox {IV-E}
+the.subsubsection=\protect \unhbox \voidb@x \hbox {IV-E}6
+the.paragraph=\protect \unhbox \voidb@x \hbox {IV-E}6g
+fmt.section=IV.\hskip 0.5em\relax 
+fmt.subsection=E.\hskip 0.5em\relax 
+fmt.subsubsection=6)\hskip 0.5em\relax 
+sec.section=10|m|sc|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=6.465pt plus 6.465pt minus 2.155pt
+secafter.section=3.01698pt plus 4.31pt
+sec.subsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=6.465pt plus 6.465pt minus 2.155pt
+secafter.subsection=3.01698pt plus 2.155pt
+sec.subsubsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=10.0pt
+secbefore.subsubsection=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.subsubsection=0.0pt
+sec.paragraph=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=20.0pt
+secbefore.paragraph=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.paragraph=0.0pt
+cap.figure=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|sc|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+footnote=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=9|bx|n|ptm|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|0.0pt
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ IEEEtran|journal
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=516.0pt
+textheight=696.0pt
+oddsidemargin=-23.1225pt
+topmargin=-52.90399pt
+headheight=12.0pt
+headsep=21.404pt
+footskip=25.77849pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=12.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 0.86198pt minus 0.43102pt
+twocol=1
+body=10|m|n|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=ptm
+sf=phv
+tt=pcr
+familydefault=ptm
+encoding=TU
+secnumdepth=4
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.0pt
+size.small=9|10.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14|17.0pt
+size.LARGE=17|20.0pt
+size.huge=20|24.0pt
+size.Huge=24|28.0pt
+figurename=Fig.
+tablename=TABLE
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=IV
+fnumfigure=Fig.\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=TABLE\protect \unhbox \voidb@x \protect \penalty \@M \ IV
+makecaption=\long macro:#1#2->\ifx \@captype \@IEEEtablestring \footnotesize \bgroup \par \centering \@IEEEtabletopskipstrut {\normalfont \footnotesize #1}\\{\normalfont \footnotesize \scshape #2}\par \addvspace {0.5\baselineskip }\egroup \@IEEEtablecaptionsepspace \else \@IEEEfigurecaptionsepspace \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace #2}\ifdim \wd \@tempboxa >\hsize \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace }\parbox [t]{\hsize }{\normalfont \footnotesize \noindent \unhbox \@tempboxa #2}\else \ifCLASSOPTIONconference \hbox to\hsize {\normalfont \footnotesize \hfil \box \@tempboxa \hfil }\else \hbox to\hsize {\normalfont \footnotesize \box \@tempboxa \hfil }\fi \fi \fi 
+abstractdef=macro:->\normalfont \if@twocolumn \@IEEEabskeysecsize \bfseries \textit {\abstractname }---\relax \else \bgroup \par \addvspace {0.5\baselineskip }\centering \vspace {-1.78ex}\@IEEEabskeysecsize \textbf {\abstractname }\par \addvspace {0.5\baselineskip }\egroup \quotation \@IEEEabskeysecsize \fi \@IEEEgobbleleadPARNLSP 
+the.section=IV
+the.subsection=\protect \unhbox \voidb@x \hbox {IV-E}
+the.subsubsection=\protect \unhbox \voidb@x \hbox {IV-E}6
+the.paragraph=\protect \unhbox \voidb@x \hbox {IV-E}6g
+fmt.section=IV.\hskip 0.5em\relax 
+fmt.subsection=E.\hskip 0.5em\relax 
+fmt.subsubsection=6)\hskip 0.5em\relax 
+sec.section=10|m|sc|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=12.93pt plus 6.465pt minus 6.465pt
+secafter.section=3.01698pt plus 4.31pt
+sec.subsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=15.08499pt plus 6.465pt minus 6.465pt
+secafter.subsection=3.01698pt plus 2.155pt
+sec.subsubsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=10.0pt
+secbefore.subsubsection=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.subsubsection=0.0pt
+sec.paragraph=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=20.0pt
+secbefore.paragraph=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.paragraph=0.0pt
+cap.figure=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|sc|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+footnote=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=9|bx|n|ptm|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|0.0pt
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ IEEEtran|conference,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=516.0pt
+textheight=672.0pt
+oddsidemargin=-31.51605pt
+topmargin=-55.67836pt
+headheight=12.0pt
+headsep=18.62962pt
+footskip=65.5913pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=12.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 0.86198pt minus 0.43102pt
+twocol=1
+body=10|m|n|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=ptm
+sf=phv
+tt=pcr
+familydefault=ptm
+encoding=TU
+secnumdepth=4
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.0pt
+size.small=9|10.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14|17.0pt
+size.LARGE=17|20.0pt
+size.huge=20|24.0pt
+size.Huge=24|28.0pt
+figurename=Fig.
+tablename=TABLE
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=IV
+fnumfigure=Fig.\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=TABLE\protect \unhbox \voidb@x \protect \penalty \@M \ IV
+makecaption=\long macro:#1#2->\ifx \@captype \@IEEEtablestring \footnotesize \bgroup \par \centering \@IEEEtabletopskipstrut {\normalfont \footnotesize #1}\\{\normalfont \footnotesize \scshape #2}\par \addvspace {0.5\baselineskip }\egroup \@IEEEtablecaptionsepspace \else \@IEEEfigurecaptionsepspace \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace #2}\ifdim \wd \@tempboxa >\hsize \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace }\parbox [t]{\hsize }{\normalfont \footnotesize \noindent \unhbox \@tempboxa #2}\else \ifCLASSOPTIONconference \hbox to\hsize {\normalfont \footnotesize \hfil \box \@tempboxa \hfil }\else \hbox to\hsize {\normalfont \footnotesize \box \@tempboxa \hfil }\fi \fi \fi 
+abstractdef=macro:->\normalfont \if@twocolumn \@IEEEabskeysecsize \bfseries \textit {\abstractname }---\relax \else \bgroup \par \addvspace {0.5\baselineskip }\centering \vspace {-1.78ex}\@IEEEabskeysecsize \textbf {\abstractname }\par \addvspace {0.5\baselineskip }\egroup \quotation \@IEEEabskeysecsize \fi \@IEEEgobbleleadPARNLSP 
+the.section=IV
+the.subsection=\protect \unhbox \voidb@x \hbox {IV-E}
+the.subsubsection=\protect \unhbox \voidb@x \hbox {IV-E}6
+the.paragraph=\protect \unhbox \voidb@x \hbox {IV-E}6g
+fmt.section=IV.\hskip 0.5em\relax 
+fmt.subsection=E.\hskip 0.5em\relax 
+fmt.subsubsection=6)\hskip 0.5em\relax 
+sec.section=10|m|sc|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=6.465pt plus 6.465pt minus 2.155pt
+secafter.section=3.01698pt plus 4.31pt
+sec.subsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=6.465pt plus 6.465pt minus 2.155pt
+secafter.subsection=3.01698pt plus 2.155pt
+sec.subsubsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=10.0pt
+secbefore.subsubsection=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.subsubsection=0.0pt
+sec.paragraph=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=20.0pt
+secbefore.paragraph=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.paragraph=0.0pt
+cap.figure=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|sc|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+footnote=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=9|bx|n|ptm|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|0.0pt
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ IEEEtran|journal,a4paper
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=516.0pt
+textheight=696.0pt
+oddsidemargin=-31.51605pt
+topmargin=-52.90399pt
+headheight=12.0pt
+headsep=21.404pt
+footskip=50.81691pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=12.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 0.86198pt minus 0.43102pt
+twocol=1
+body=10|m|n|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=ptm
+sf=phv
+tt=pcr
+familydefault=ptm
+encoding=TU
+secnumdepth=4
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.0pt
+size.small=9|10.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14|17.0pt
+size.LARGE=17|20.0pt
+size.huge=20|24.0pt
+size.Huge=24|28.0pt
+figurename=Fig.
+tablename=TABLE
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=IV
+fnumfigure=Fig.\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=TABLE\protect \unhbox \voidb@x \protect \penalty \@M \ IV
+makecaption=\long macro:#1#2->\ifx \@captype \@IEEEtablestring \footnotesize \bgroup \par \centering \@IEEEtabletopskipstrut {\normalfont \footnotesize #1}\\{\normalfont \footnotesize \scshape #2}\par \addvspace {0.5\baselineskip }\egroup \@IEEEtablecaptionsepspace \else \@IEEEfigurecaptionsepspace \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace #2}\ifdim \wd \@tempboxa >\hsize \setbox \@tempboxa \hbox {\normalfont \footnotesize {#1.}\nobreakspace \nobreakspace }\parbox [t]{\hsize }{\normalfont \footnotesize \noindent \unhbox \@tempboxa #2}\else \ifCLASSOPTIONconference \hbox to\hsize {\normalfont \footnotesize \hfil \box \@tempboxa \hfil }\else \hbox to\hsize {\normalfont \footnotesize \box \@tempboxa \hfil }\fi \fi \fi 
+abstractdef=macro:->\normalfont \if@twocolumn \@IEEEabskeysecsize \bfseries \textit {\abstractname }---\relax \else \bgroup \par \addvspace {0.5\baselineskip }\centering \vspace {-1.78ex}\@IEEEabskeysecsize \textbf {\abstractname }\par \addvspace {0.5\baselineskip }\egroup \quotation \@IEEEabskeysecsize \fi \@IEEEgobbleleadPARNLSP 
+the.section=IV
+the.subsection=\protect \unhbox \voidb@x \hbox {IV-E}
+the.subsubsection=\protect \unhbox \voidb@x \hbox {IV-E}6
+the.paragraph=\protect \unhbox \voidb@x \hbox {IV-E}6g
+fmt.section=IV.\hskip 0.5em\relax 
+fmt.subsection=E.\hskip 0.5em\relax 
+fmt.subsubsection=6)\hskip 0.5em\relax 
+sec.section=10|m|sc|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=12.93pt plus 6.465pt minus 6.465pt
+secafter.section=3.01698pt plus 4.31pt
+sec.subsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=15.08499pt plus 6.465pt minus 6.465pt
+secafter.subsection=3.01698pt plus 2.155pt
+sec.subsubsection=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=10.0pt
+secbefore.subsubsection=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.subsubsection=0.0pt
+sec.paragraph=10|m|it|ptm|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=20.0pt
+secbefore.paragraph=0.0pt plus 0.43102pt minus 0.43102pt
+secafter.paragraph=0.0pt
+cap.figure=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|sc|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+footnote=8|m|n|ptm|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=9|bx|n|ptm|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|0.0pt
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+title=24|m|n|ptm|"[lmroman17-regular]:mapping=tex-text;" at 24.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=11|m|n|ptm|"[lmroman12-regular]:mapping=tex-text;" at 11.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|preprint,12pt
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=390.0pt
+textheight=548.5pt
+oddsidemargin=39.0pt
+topmargin=17.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=18.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=12|m|it|lmr|"[lmroman12-italic]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=12|m|it|lmr|"[lmroman12-italic]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=12|m|it|lmr|"[lmroman12-italic]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt|0.0pt
+title=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|preprint
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=62.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|preprint,11pt
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=360.0pt
+textheight=541.40024pt
+oddsidemargin=54.0pt
+topmargin=21.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=17.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10.95|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10.95|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10.95|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10.95|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+cap.table=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|review
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=345.0pt
+textheight=550.0pt
+oddsidemargin=62.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=25.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=18.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|9.0pt
+size.scriptsize=7|12.0pt
+size.footnotesize=8|14.25pt
+size.small=9|16.5pt
+size.normalsize=10|18.0pt
+size.large=12|21.0pt
+size.Large=14.4|27.0pt
+size.LARGE=17.28|33.0pt
+size.huge=20.74|37.5pt
+size.Huge=24.88|45.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|1p
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=384.0pt
+textheight=562.0pt
+oddsidemargin=34.48395pt
+topmargin=7.25343pt
+headheight=50.0pt
+headsep=12.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|3p
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=468.0pt
+textheight=622.0pt
+oddsidemargin=-7.51605pt
+topmargin=-22.74657pt
+headheight=50.0pt
+headsep=12.0pt
+footskip=18.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=24.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|5p
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=522.0pt
+textheight=682.0pt
+oddsidemargin=-34.51605pt
+topmargin=-52.74657pt
+headheight=50.0pt
+headsep=12.0pt
+footskip=18.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=18.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=1
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|3p,twocolumn
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=468.0pt
+textheight=622.0pt
+oddsidemargin=-7.51605pt
+topmargin=-22.74657pt
+headheight=50.0pt
+headsep=12.0pt
+footskip=18.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=24.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 1.0pt
+twocol=1
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ elsarticle|final,5p,times,twocolumn
+paperwidth=597.50787pt
+paperheight=845.04684pt
+textwidth=522.0pt
+textheight=682.0pt
+oddsidemargin=-34.51605pt
+topmargin=-52.74657pt
+headheight=50.0pt
+headsep=12.0pt
+footskip=18.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=18.0pt
+baselineskip=12.0pt
+parindent=10.0pt
+parskip=0.0pt plus 1.0pt
+twocol=1
+body=10|m|n|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=txr
+sf=txss
+tt=cmtt
+familydefault=txr
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \footnotesize \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\global \setbox \absbox =\vbox \bgroup \hsize =\textwidth \def \baselinestretch {1}\noindent \unskip \textbf {\@elsarticleabstitle } \par \medskip \noindent \unskip \ignorespaces 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=10|b|n|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.section=0.0pt
+secbefore.section=18.0pt plus 6.0pt minus 3.0pt
+secafter.section=9.0pt plus 6.0pt minus 3.0pt
+sec.subsection=10|m|it|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsection=3.0pt plus 6.0pt minus 3.0pt
+sec.subsubsection=10|m|it|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=12.0pt plus 6.0pt minus 3.0pt
+secafter.subsubsection=1.0pt
+sec.paragraph=10|m|it|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=10.0pt plus 6.0pt minus 3.0pt
+secafter.paragraph=-6.0pt
+cap.figure=8|m|n|txr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|txr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+footnote=8|m|n|txr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=10|m|n|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|0.0pt
+title=14.4|m|n|txr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|txr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ cas-sc|
+paperwidth=546.29291pt
+paperheight=745.4622pt
+textwidth=468.3324pt
+textheight=637.34175pt
+oddsidemargin=-33.28973pt
+topmargin=-42.20976pt
+headheight=12.0pt
+headsep=12.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|stix|t1-stixgeneral|0.0pt|0.0pt
+rm=stix
+sf=lmss
+tt=zi4
+familydefault=stix
+encoding=T1
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=A\,B\,S\,T\,R\,A\,C\,T
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\protected macro:->\__cmd_start_env:nnnnn {o}{abstract}{\__cmd_grab_D:w []}{}{}
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=12|b|n|stix|t1-stixgeneral-bold at 12.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=15.0pt plus 3.0pt minus 3.0pt
+secafter.section=4.0pt
+sec.subsection=11|b|n|stix|t1-stixgeneral-bold at 11.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.subsection=0.0pt
+secbefore.subsection=10.0pt plus 3.0pt minus 2.0pt
+secafter.subsection=0.1pt
+sec.subsubsection=10.5|b|it|stix|t1-stixgeneral-bolditalic at 10.5pt|0.0pt|0.0pt plus 1.0fil
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=10.0pt plus 1.0pt minus 0.3pt
+secafter.subsubsection=0.1pt
+sec.paragraph=11|m|it|stix|t1-stixgeneral-italic at 11.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.paragraph=15.0pt
+secbefore.paragraph=10.0pt plus 0.01pt minus 0.01pt
+secafter.paragraph=-6.0pt
+cap.figure=9|m|n|lmss|ec-lmss9|0.0pt plus 1.0fil|0.0pt
+cap.figure=9|m|n|lmss|ec-lmss9|0.0pt|0.0pt
+cap.table=9|m|n|lmss|ec-lmss9|0.0pt|0.0pt
+footnote=8|m|n|stix|t1-stixgeneral at 8.0pt|0.0pt|0.0pt
+title=10|m|n|stix|t1-stixgeneral|0.0pt|0.0pt
+author=12|m|n|stix|t1-stixgeneral at 12.0pt|0.0pt|0.0pt plus 1.0fil
+@@ cas-dc|
+paperwidth=597.50787pt
+paperheight=796.67715pt
+textwidth=494.50888pt
+textheight=689.4103pt
+oddsidemargin=-20.7705pt
+topmargin=-40.78712pt
+headheight=12.0pt
+headsep=12.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=18.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|stix|t1-stixgeneral|0.0pt|0.0pt
+rm=stix
+sf=lmss
+tt=zi4
+familydefault=stix
+encoding=T1
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=A\,B\,S\,T\,R\,A\,C\,T
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\vskip \abovecaptionskip \sbox \@tempboxa {#1: #2}\ifdim \wd \@tempboxa >\hsize #1: #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\protected macro:->\__cmd_start_env:nnnnn {o}{abstract}{\__cmd_grab_D:w []}{}{}
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4.\hskip 0.5em
+fmt.subsection=4.5.\hskip 0.5em
+fmt.subsubsection=4.5.6.\hskip 0.5em
+sec.section=12|b|n|stix|t1-stixgeneral-bold at 12.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=15.0pt plus 3.0pt minus 3.0pt
+secafter.section=4.0pt
+sec.subsection=11|b|n|stix|t1-stixgeneral-bold at 11.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.subsection=0.0pt
+secbefore.subsection=10.0pt plus 3.0pt minus 2.0pt
+secafter.subsection=0.1pt
+sec.subsubsection=10.5|b|it|stix|t1-stixgeneral-bolditalic at 10.5pt|0.0pt|0.0pt plus 1.0fil
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=10.0pt plus 1.0pt minus 0.3pt
+secafter.subsubsection=0.1pt
+sec.paragraph=11|m|it|stix|t1-stixgeneral-italic at 11.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.paragraph=15.0pt
+secbefore.paragraph=10.0pt plus 0.01pt minus 0.01pt
+secafter.paragraph=-6.0pt
+cap.figure=9|m|n|lmss|ec-lmss9|0.0pt plus 1.0fil|0.0pt
+cap.figure=9|m|n|lmss|ec-lmss9|0.0pt|0.0pt
+cap.table=9|m|n|lmss|ec-lmss9|0.0pt|0.0pt
+footnote=8|m|n|stix|t1-stixgeneral at 8.0pt|0.0pt|0.0pt
+title=10|m|n|stix|t1-stixgeneral|0.0pt|0.0pt
+author=12|m|n|stix|t1-stixgeneral at 12.0pt|0.0pt|0.0pt plus 1.0fil
+@@ amsart|
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=360.0pt
+textheight=584.0pt
+oddsidemargin=54.8775pt
+topmargin=22.215pt
+headheight=8.0pt
+headsep=14.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=12.0pt
+parskip=0.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|10.0pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=10.95|13.0pt
+size.Large=12|14.0pt
+size.LARGE=14.4|17.0pt
+size.huge=17.28|20.0pt
+size.Huge=20.74|24.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\ 4
+fnumtable=Table\ 4
+makecaption=\long macro:#1#2->\setbox \@tempboxa \vbox {\color@setgroup \advance \hsize -2\captionindent \noindent \@captionfont \@captionheadfont #1\@xp \@ifnotempty \@xp {\@cdr #2\@nil }{.\@captionfont \upshape \enspace #2}\unskip \kern -2\captionindent \par \global \setbox \@ne \lastbox \color@endgroup }\ifhbox \@ne \setbox \@ne \hbox {\unhbox \@ne \unskip \unskip \unpenalty \unkern }\fi \ifdim \wd \@tempboxa =\z@ \setbox \@ne \hbox to\columnwidth {\hss \kern -2\captionindent \box \@ne \hss }\else \setbox \@ne \vbox {\unvbox \@tempboxa \parskip \z@skip \noindent \unhbox \@ne \advance \hsize -2\captionindent \par }\fi \ifnum \@tempcnta <64 \addvspace \abovecaptionskip \hbox to\hsize {\kern \captionindent \box \@ne \hss }\else \hbox to\hsize {\kern \captionindent \box \@ne \hss }\nobreak \vskip \belowcaptionskip \fi \relax 
+abstractdef=\long macro:->\ifx \maketitle \relax \ClassWarning {\@classname }{Abstract should precede \protect \maketitle \space in AMS document classes; reported}\fi \global \setbox \abstractbox =\vtop \bgroup \normalfont \Small \list {}{\labelwidth \z@ \leftmargin 3pc \rightmargin \leftmargin \listparindent \normalparindent \itemindent \z@ \parsep \z@ \@plus \p@ \let \fullwidthdisplay \relax }\item [\hskip \labelsep \scshape \abstractname .]
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\protect \protect \unhbox \voidb@x \bgroup \edef l3backend-xetex.def{\protect \@secnumfont \csname thesection\endcsname \protect \@secnumpunct }\let \futurelet \@let@token \let \upshape \protect \protect \relax \edef lmr{lmr}\edef lmss{lmss}\edef lmtt{lmtt}\def ##1,b,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},b,}\edef {}\edef b{b}\def ##1,m,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},m,}\edef {}\edef m{m}\protect \let 
+fmt.subsection=\protect \protect \unhbox \voidb@x \bgroup \edef l3backend-xetex.def{\protect \@secnumfont \csname thesubsection\endcsname \protect \@secnumpunct }\let \futurelet \@let@token \let \upshape \protect \protect \relax \edef lmr{lmr}\edef lmss{lmss}\edef lmtt{lmtt}\def ##1,b,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},b,}\edef {}\edef b{b}\def ##1,m,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},m,}\edef {}\edef m{m}\protect \let 
+fmt.subsubsection=\protect \protect \unhbox \voidb@x \bgroup \edef l3backend-xetex.def{\protect \@secnumfont \csname thesubsubsection\endcsname \protect \@secnumpunct }\let \futurelet \@let@token \let \upshape \protect \protect \relax \edef lmr{lmr}\edef lmss{lmss}\edef lmtt{lmtt}\def ##1,b,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},b,}\edef {}\edef b{b}\def ##1,m,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},m,}\edef {}\edef m{m}\protect \let 
+sec.section=10|m|sc|lmr|"[lmromancaps10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=8.39996pt plus 12.0pt
+secafter.section=6.0pt
+sec.subsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=6.0pt plus 8.39996pt
+secafter.subsection=-5.0pt
+sec.subsubsection=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=6.0pt plus 8.39996pt
+secafter.subsubsection=-5.0pt
+sec.paragraph=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=0.0pt
+secafter.paragraph=-3.33pt
+cap.figure=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+cap.table=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+footnote=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+abstract=8|m|n|lmr|"[lmroman8-regular]:mapping=tex-text;" at 8.0pt|0.0pt|0.0pt|36.0pt
+TITLE=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+AUTHOR=8|M|N|LMR|"[LMROMAN8-REGULAR]:MAPPING=TEX-TEXT;" AT 8.0PT|0.0PT PLUS 1.0FIL|0.0PT PLUS 1.0FIL
+@@ amsart|12pt
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=360.0pt
+textheight=584.0pt
+oddsidemargin=54.8775pt
+topmargin=22.215pt
+headheight=8.0pt
+headsep=14.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.0pt
+parindent=12.0pt
+parskip=0.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=8|10.0pt
+size.scriptsize=9|11.0pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.0pt
+size.normalsize=12|14.0pt
+size.large=14.4|17.0pt
+size.Large=17.28|20.0pt
+size.LARGE=20.74|24.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\ 4
+fnumtable=Table\ 4
+makecaption=\long macro:#1#2->\setbox \@tempboxa \vbox {\color@setgroup \advance \hsize -2\captionindent \noindent \@captionfont \@captionheadfont #1\@xp \@ifnotempty \@xp {\@cdr #2\@nil }{.\@captionfont \upshape \enspace #2}\unskip \kern -2\captionindent \par \global \setbox \@ne \lastbox \color@endgroup }\ifhbox \@ne \setbox \@ne \hbox {\unhbox \@ne \unskip \unskip \unpenalty \unkern }\fi \ifdim \wd \@tempboxa =\z@ \setbox \@ne \hbox to\columnwidth {\hss \kern -2\captionindent \box \@ne \hss }\else \setbox \@ne \vbox {\unvbox \@tempboxa \parskip \z@skip \noindent \unhbox \@ne \advance \hsize -2\captionindent \par }\fi \ifnum \@tempcnta <64 \addvspace \abovecaptionskip \hbox to\hsize {\kern \captionindent \box \@ne \hss }\else \hbox to\hsize {\kern \captionindent \box \@ne \hss }\nobreak \vskip \belowcaptionskip \fi \relax 
+abstractdef=\long macro:->\ifx \maketitle \relax \ClassWarning {\@classname }{Abstract should precede \protect \maketitle \space in AMS document classes; reported}\fi \global \setbox \abstractbox =\vtop \bgroup \normalfont \Small \list {}{\labelwidth \z@ \leftmargin 3pc \rightmargin \leftmargin \listparindent \normalparindent \itemindent \z@ \parsep \z@ \@plus \p@ \let \fullwidthdisplay \relax }\item [\hskip \labelsep \scshape \abstractname .]
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\protect \protect \unhbox \voidb@x \bgroup \edef l3backend-xetex.def{\protect \@secnumfont \csname thesection\endcsname \protect \@secnumpunct }\let \futurelet \@let@token \let \upshape \protect \protect \relax \edef lmr{lmr}\edef lmss{lmss}\edef lmtt{lmtt}\def ##1,b,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},b,}\edef {}\edef b{b}\def ##1,m,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},m,}\edef {}\edef m{m}\protect \let 
+fmt.subsection=\protect \protect \unhbox \voidb@x \bgroup \edef l3backend-xetex.def{\protect \@secnumfont \csname thesubsection\endcsname \protect \@secnumpunct }\let \futurelet \@let@token \let \upshape \protect \protect \relax \edef lmr{lmr}\edef lmss{lmss}\edef lmtt{lmtt}\def ##1,b,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},b,}\edef {}\edef b{b}\def ##1,m,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},m,}\edef {}\edef m{m}\protect \let 
+fmt.subsubsection=\protect \protect \unhbox \voidb@x \bgroup \edef l3backend-xetex.def{\protect \@secnumfont \csname thesubsubsection\endcsname \protect \@secnumpunct }\let \futurelet \@let@token \let \upshape \protect \protect \relax \edef lmr{lmr}\edef lmss{lmss}\edef lmtt{lmtt}\def ##1,b,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},b,}\edef {}\edef b{b}\def ##1,m,{}\series@check@toks {,ulm,elm,lm,slm,mm,sbm,bm,ebm,ubm,muc,mec,mc,msc,msx,mx,mex,mux,{}{},m,}\edef {}\edef m{m}\protect \let 
+sec.section=12|m|sc|lmr|"[lmromancaps10-regular]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=9.79996pt plus 14.0pt
+secafter.section=7.0pt
+sec.subsection=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=7.0pt plus 9.79996pt
+secafter.subsection=-6.0pt
+sec.subsubsection=12|m|it|lmr|"[lmroman12-italic]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=7.0pt plus 9.79996pt
+secafter.subsubsection=-6.0pt
+sec.paragraph=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=0.0pt
+secafter.paragraph=-3.912pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+abstract=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt|36.0pt
+TITLE=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+AUTHOR=10|M|N|LMR|"[LMROMAN10-REGULAR]:MAPPING=TEX-TEXT;" AT 10.0PT|0.0PT PLUS 1.0FIL|0.0PT PLUS 1.0FIL
+@@ revtex4-2|
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=510.0pt
+textheight=672.0pt
+oddsidemargin=-18.06749pt
+topmargin=-61.0pt
+headheight=25.0pt
+headsep=16.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=18.0pt
+baselineskip=11.5pt
+parindent=10.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=4
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|10.5pt
+size.normalsize=10|11.5pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=FIG.
+tablename=TABLE
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=IV
+fnumfigure=FIG.\protect \unhbox \voidb@x \protect \penalty \@M \ {}4
+fnumtable=TABLE\protect \unhbox \voidb@x \protect \penalty \@M \ {}IV
+makecaption=\long macro:#1#2->\par \vskip \abovecaptionskip \begingroup \small \rmfamily \sbox \@tempboxa {\let \\\heading@cr \@make@capt@title {#1}{#2}}\@ifdim {\wd \@tempboxa >\hsize }{\begingroup \samepage \flushing \let \footnote \@footnotemark@gobble \@make@capt@title {#1}{#2}\par \endgroup }{\global \@minipagefalse \hb@xt@ \hsize {\hfil \unhbox \@tempboxa \hfil }}\endgroup \vskip \belowcaptionskip 
+abstractdef=\long macro:->\aftermaketitle@chk {\begin {abstract}}\global \setbox \absbox \vbox \bgroup \color@begingroup \columnwidth \textwidth \hsize \columnwidth \@parboxrestore \def \@mpfn {mpfootnote}\def \thempfn {\thempfootnote }\c@mpfootnote \z@ \let \@footnotetext \frontmatter@footnotetext \minipagefootnote@init \let \set@listindent \set@listindent@ \let \@listdepth \@mplistdepth \@mplistdepth \z@ \let@environment {description}{frontmatter@description}\@minipagerestore \@setminipage \frontmatter@abstractheading \frontmatter@abstractfont \let \footnote \mini@note \expandafter \everypar \expandafter {\the \everypar \addcontents@abstract \everypar {}}
+the.section=IV
+the.subsection=E
+the.subsubsection=6
+the.paragraph=g
+fmt.section=IV.\hskip 1em\relax 
+fmt.subsection=E.\hskip 1em\relax 
+fmt.subsubsection=6.\hskip 1em\relax 
+sec.section=9|bx|n|lmr|"[lmroman9-bold]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=22.76228pt plus 4.31pt minus 0.86198pt
+secafter.section=14.22636pt
+sec.subsection=9|bx|n|lmr|"[lmroman9-bold]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.subsection=0.0pt
+secbefore.subsection=22.76228pt plus 4.31pt minus 0.86198pt
+secafter.subsection=14.22636pt
+sec.subsubsection=9|m|it|lmr|"[lmroman9-italic]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=22.76228pt plus 4.31pt minus 0.86198pt
+secafter.subsubsection=14.22636pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=10.0pt
+secbefore.paragraph=0.0pt
+secafter.paragraph=-10.0pt
+cap.figure=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+cap.table=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+abstract=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|55.0pt|55.0pt|55.0pt
+title=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 153.00156pt|0.0pt plus 153.00156pt
+@@ revtex4-2|twocolumn
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=510.0pt
+textheight=672.0pt
+oddsidemargin=-18.06749pt
+topmargin=-61.0pt
+headheight=25.0pt
+headsep=16.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=18.0pt
+baselineskip=11.5pt
+parindent=10.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=4
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=8|9.5pt
+size.small=9|10.5pt
+size.normalsize=10|11.5pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=FIG.
+tablename=TABLE
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=IV
+fnumfigure=FIG.\protect \unhbox \voidb@x \protect \penalty \@M \ {}4
+fnumtable=TABLE\protect \unhbox \voidb@x \protect \penalty \@M \ {}IV
+makecaption=\long macro:#1#2->\par \vskip \abovecaptionskip \begingroup \small \rmfamily \sbox \@tempboxa {\let \\\heading@cr \@make@capt@title {#1}{#2}}\@ifdim {\wd \@tempboxa >\hsize }{\begingroup \samepage \flushing \let \footnote \@footnotemark@gobble \@make@capt@title {#1}{#2}\par \endgroup }{\global \@minipagefalse \hb@xt@ \hsize {\hfil \unhbox \@tempboxa \hfil }}\endgroup \vskip \belowcaptionskip 
+abstractdef=\long macro:->\aftermaketitle@chk {\begin {abstract}}\global \setbox \absbox \vbox \bgroup \color@begingroup \columnwidth \textwidth \hsize \columnwidth \@parboxrestore \def \@mpfn {mpfootnote}\def \thempfn {\thempfootnote }\c@mpfootnote \z@ \let \@footnotetext \frontmatter@footnotetext \minipagefootnote@init \let \set@listindent \set@listindent@ \let \@listdepth \@mplistdepth \@mplistdepth \z@ \let@environment {description}{frontmatter@description}\@minipagerestore \@setminipage \frontmatter@abstractheading \frontmatter@abstractfont \let \footnote \mini@note \expandafter \everypar \expandafter {\the \everypar \addcontents@abstract \everypar {}}
+the.section=IV
+the.subsection=E
+the.subsubsection=6
+the.paragraph=g
+fmt.section=IV.\hskip 1em\relax 
+fmt.subsection=E.\hskip 1em\relax 
+fmt.subsubsection=6.\hskip 1em\relax 
+sec.section=9|bx|n|lmr|"[lmroman9-bold]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=22.76228pt plus 4.31pt minus 0.86198pt
+secafter.section=14.22636pt
+sec.subsection=9|bx|n|lmr|"[lmroman9-bold]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.subsection=0.0pt
+secbefore.subsection=22.76228pt plus 4.31pt minus 0.86198pt
+secafter.subsection=14.22636pt
+sec.subsubsection=9|m|it|lmr|"[lmroman9-italic]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=22.76228pt plus 4.31pt minus 0.86198pt
+secafter.subsubsection=14.22636pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=10.0pt
+secbefore.paragraph=0.0pt
+secafter.paragraph=-10.0pt
+cap.figure=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+cap.table=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+abstract=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|55.0pt|55.0pt|55.0pt
+title=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt plus 153.00156pt|0.0pt plus 153.00156pt
+@@ llncs|
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=347.12354pt
+textheight=549.13828pt
+oddsidemargin=63.0pt
+topmargin=16.0pt
+headheight=12.0pt
+headsep=16.0pt
+footskip=30.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=12.0pt
+parindent=15.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=2
+size.tiny=5|6.0pt
+size.scriptsize=7|8.0pt
+size.footnotesize=9|11.0pt
+size.small=9|11.0pt
+size.normalsize=10|12.0pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Fig.
+tablename=Table
+abstractname=Abstract.
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Fig.\protect \protect \leavevmode@ifvmode \kern +.16667em\relax 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ {}4
+makecaption=\long macro:#1#2->\small \vskip \abovecaptionskip \sbox \@tempboxa {{\bfseries #1.} #2}\ifdim \wd \@tempboxa >\hsize {\bfseries #1.} #2\par \else \global \@minipagefalse \hb@xt@ \hsize {\hfil \box \@tempboxa \hfil }\fi \vskip \belowcaptionskip 
+abstractdef=\long macro:->\list {}{\advance \topsep by0.35cm\relax \small \leftmargin =1cm \labelwidth =\z@ \listparindent =\z@ \itemindent \listparindent \rightmargin \leftmargin }\item [\hskip \labelsep \bfseries \abstractname ]
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=12|bx|n|lmr|"[lmroman12-bold]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt plus 96.0pt
+secindent.section=0.0pt
+secbefore.section=-18.0pt plus -4.0pt minus -4.0pt
+secafter.section=12.0pt plus 4.0pt minus 4.0pt
+sec.subsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt plus 80.0pt
+secindent.subsection=0.0pt
+secbefore.subsection=-18.0pt plus -4.0pt minus -4.0pt
+secafter.subsection=8.0pt plus 4.0pt minus 4.0pt
+sec.subsubsection=10|bx|n|lmr|"[lmroman10-bold]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-18.0pt plus -4.0pt minus -4.0pt
+secafter.subsubsection=-5.0pt plus -2.20001pt minus -1.00006pt
+sec.paragraph=10|m|it|lmr|"[lmroman10-italic]:mapping=tex-text;" at 10.0pt|0.0pt|0.0pt
+secindent.paragraph=0.0pt
+secbefore.paragraph=-12.0pt plus -4.0pt minus -4.0pt
+secafter.paragraph=-5.0pt plus -2.20001pt minus -1.00006pt
+cap.figure=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+cap.table=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|10.0pt|0.0pt
+abstract=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|28.45274pt
+@@ scrartcl|
+paperwidth=597.50793pt
+paperheight=845.04694pt
+textwidth=418.25555pt
+textheight=595.80026pt
+oddsidemargin=17.3562pt
+topmargin=-25.16531pt
+headheight=17.0pt
+headsep=20.40001pt
+footskip=47.6pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.6pt
+parindent=10.95pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=9|11.0pt
+size.small=10|12.0pt
+size.normalsize=10.95|13.6pt
+size.large=12|14.0pt
+size.Large=14.4|18.0pt
+size.LARGE=17.28|22.0pt
+size.huge=20.74|25.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\if@captionabove \vskip \belowcaptionskip \else \vskip \abovecaptionskip \fi \@@makecaption \@firstofone {#1}{#2}\if@captionabove \vskip \abovecaptionskip \else \vskip \belowcaptionskip \fi 
+abstractdef=\long macro:->\if@titlepage \titlepage \null \vfil \@beginparpenalty \@lowpenalty \if@abstrt \begin {center} \normalfont \sectfont \nobreak \abstractname \@endparpenalty \@M \end {center} \fi \else \if@twocolumn \if@abstrt \addsec *{\abstractname } \fi \else \if@abstrt \small \begin {center} {\normalfont \sectfont \nobreak \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center} \fi \quotation \fi \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\protect 4\hskip .5em\relax 
+fmt.subsection=\protect 4.5\hskip .5em\relax 
+fmt.subsubsection=\protect 4.5.6\hskip .5em\relax 
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.figure=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+cap.table=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt
+footnote=9|m|n|lmr|"[lmroman9-regular]:mapping=tex-text;" at 9.0pt|13.5pt|0.0pt
+abstract=10.95|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.95pt|0.0pt|0.0pt|27.37498pt
+title=20.74|bx|n|lmss|"[lmsans10-bold]:mapping=tex-text;" at 20.74pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=14.4|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 14.4pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ scrartcl|12pt
+paperwidth=597.50793pt
+paperheight=845.04694pt
+textwidth=448.13095pt
+textheight=635.5pt
+oddsidemargin=2.4185pt
+topmargin=-41.72441pt
+headheight=18.125pt
+headsep=21.75pt
+footskip=50.75pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=14.5pt
+parindent=12.0pt
+parskip=0.0pt plus 1.0pt
+twocol=0
+body=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+rm=lmr
+sf=lmss
+tt=lmtt
+familydefault=lmr
+encoding=TU
+secnumdepth=3
+size.tiny=6|7.0pt
+size.scriptsize=8|9.5pt
+size.footnotesize=10|12.0pt
+size.small=10.95|13.6pt
+size.normalsize=12|14.5pt
+size.large=14.4|18.0pt
+size.Large=17.28|22.0pt
+size.LARGE=20.74|25.0pt
+size.huge=24.88|30.0pt
+size.Huge=24.88|30.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+thefigure=4
+thetable=4
+fnumfigure=Figure\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+fnumtable=Table\protect \unhbox \voidb@x \protect \penalty \@M \ 4
+makecaption=\long macro:#1#2->\if@captionabove \vskip \belowcaptionskip \else \vskip \abovecaptionskip \fi \@@makecaption \@firstofone {#1}{#2}\if@captionabove \vskip \abovecaptionskip \else \vskip \belowcaptionskip \fi 
+abstractdef=\long macro:->\if@titlepage \titlepage \null \vfil \@beginparpenalty \@lowpenalty \if@abstrt \begin {center} \normalfont \sectfont \nobreak \abstractname \@endparpenalty \@M \end {center} \fi \else \if@twocolumn \if@abstrt \addsec *{\abstractname } \fi \else \if@abstrt \small \begin {center} {\normalfont \sectfont \nobreak \abstractname \vspace {-.5em}\vspace {\z@ }}\end {center} \fi \quotation \fi \fi 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=\protect 4\hskip .5em\relax 
+fmt.subsection=\protect 4.5\hskip .5em\relax 
+fmt.subsubsection=\protect 4.5.6\hskip .5em\relax 
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.figure=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+cap.table=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt
+footnote=10|m|n|lmr|"[lmroman10-regular]:mapping=tex-text;" at 10.0pt|15.0pt|0.0pt
+abstract=12|m|n|lmr|"[lmroman12-regular]:mapping=tex-text;" at 12.0pt|0.0pt|0.0pt|30.0pt
+title=24.88|bx|n|lmss|"[lmsans10-bold]:mapping=tex-text;" at 24.88pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=17.28|m|n|lmr|"[lmroman17-regular]:mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+@@ acmart|sigconf
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=506.295pt
+textheight=626.0pt
+oddsidemargin=-18.26999pt
+topmargin=-15.26999pt
+headheight=13.0pt
+headsep=14.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=24.0pt
+baselineskip=11.0pt
+parindent=10.0pt
+parskip=0.0pt
+twocol=0
+body=9|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+rm=LinLibertine(0)
+sf=LinBiolinum(0)
+tt=inconsolata(0)
+familydefault=LinLibertine(0)
+encoding=TU
+secnumdepth=3
+size.tiny=5|6.0pt
+size.scriptsize=6|7.0pt
+size.footnotesize=7|8.0pt
+size.small=8|10.0pt
+size.normalsize=9|11.0pt
+size.large=10|12.0pt
+size.Large=10.95|13.0pt
+size.LARGE=12|14.0pt
+size.huge=14.4|17.0pt
+size.Huge=17.28|20.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\ 4
+fnumtable=Table\ 4
+makecaption=\long macro:#1#2->\caption@nobreak \caption@make@above \caption@nobreak \caption@@make {#1}{#2}\caption@nobreak \caption@make@below \caption@nobreak 
+abstractdef=\long macro:->\Collect@Body \@saveabstract 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=10.95|b|n|LinLibertine(0)|"[LinLibertine_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 10.95pt|0.0pt|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=-8.25pt plus -2.0pt minus -0.2pt
+secafter.section=2.75pt
+sec.subsection=10.95|b|n|LinLibertine(0)|"[LinLibertine_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 10.95pt|0.0pt|0.0pt plus 1.0fil
+secindent.subsection=0.0pt
+secbefore.subsection=-8.25pt plus -2.0pt minus -0.2pt
+secafter.subsection=2.75pt
+sec.subsubsection=9|m|it|LinBiolinum(0)|"[LinBiolinum_RI.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-5.5pt plus -2.0pt minus -0.2pt
+secafter.subsubsection=-3.5pt
+sec.paragraph=9|m|it|LinLibertine(0)|"[LinLibertine_RI.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+secindent.paragraph=10.0pt
+secbefore.paragraph=-5.5pt plus -2.0pt minus -0.2pt
+secafter.paragraph=-3.5pt
+cap.figure=9|b|n|LinLibertine(0)|"[LinLibertine_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+cap.figure=9|b|n|LinLibertine(0)|"[LinLibertine_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+cap.table=9|b|n|LinLibertine(0)|"[LinLibertine_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+cap.table=9|b|n|LinLibertine(0)|"[LinLibertine_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+footnote=7|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 7.0pt|0.0pt|0.0pt
+title=17.28|b|n|LinBiolinum(0)|"[LinBiolinum_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 17.28pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+author=12|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 12.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+abstract=9|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt|0.0pt
+author=8|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+title=8|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+@@ acmart|manuscript
+paperwidth=614.295pt
+paperheight=794.96999pt
+textwidth=430.00462pt
+textheight=560.0pt
+oddsidemargin=1.44614pt
+topmargin=-3.87262pt
+headheight=13.0pt
+headsep=14.0pt
+footskip=12.0pt
+hoffset=0.0pt
+voffset=0.0pt
+columnsep=10.0pt
+baselineskip=13.75pt
+parindent=10.0pt
+parskip=0.0pt
+twocol=0
+body=9|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+rm=LinLibertine(0)
+sf=LinBiolinum(0)
+tt=inconsolata(0)
+familydefault=LinLibertine(0)
+encoding=TU
+secnumdepth=3
+size.tiny=5|7.5pt
+size.scriptsize=6|8.75pt
+size.footnotesize=7|10.0pt
+size.small=8|12.5pt
+size.normalsize=9|13.75pt
+size.large=10|15.0pt
+size.Large=10.95|16.25pt
+size.LARGE=12|17.5pt
+size.huge=14.4|21.25pt
+size.Huge=17.28|25.0pt
+figurename=Figure
+tablename=Table
+abstractname=Abstract
+refname=References
+bibname=Bibliography
+thefigure=4
+thetable=4
+fnumfigure=Figure\ 4
+fnumtable=Table\ 4
+makecaption=\long macro:#1#2->\caption@nobreak \caption@make@above \caption@nobreak \caption@@make {#1}{#2}\caption@nobreak \caption@make@below \caption@nobreak 
+abstractdef=\long macro:->\Collect@Body \@saveabstract 
+the.section=4
+the.subsection=4.5
+the.subsubsection=4.5.6
+the.paragraph=4.5.6.7
+fmt.section=4\hskip 1em\relax 
+fmt.subsection=4.5\hskip 1em\relax 
+fmt.subsubsection=4.5.6\hskip 1em\relax 
+sec.section=9|b|n|LinBiolinum(0)|"[LinBiolinum_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.section=0.0pt
+secbefore.section=-10.3125pt plus -2.0pt minus -0.2pt
+secafter.section=3.4375pt
+sec.subsection=9|b|n|LinBiolinum(0)|"[LinBiolinum_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt plus 1.0fil
+secindent.subsection=0.0pt
+secbefore.subsection=-10.3125pt plus -2.0pt minus -0.2pt
+secafter.subsection=3.4375pt
+sec.subsubsection=9|m|it|LinBiolinum(0)|"[LinBiolinum_RI.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+secindent.subsubsection=0.0pt
+secbefore.subsubsection=-6.875pt plus -2.0pt minus -0.2pt
+secafter.subsubsection=-3.5pt
+sec.paragraph=9|m|it|LinLibertine(0)|"[LinLibertine_RI.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 9.0pt|0.0pt|0.0pt
+secindent.paragraph=10.0pt
+secbefore.paragraph=-6.875pt plus -2.0pt minus -0.2pt
+secafter.paragraph=-3.5pt
+cap.figure=8|m|n|LinBiolinum(0)|"[LinBiolinum_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.figure=8|m|n|LinBiolinum(0)|"[LinBiolinum_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+cap.table=8|m|n|LinBiolinum(0)|"[LinBiolinum_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+cap.table=8|m|n|LinBiolinum(0)|"[LinBiolinum_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt plus 1.0fil|0.0pt plus 1.0fil
+footnote=7|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 7.0pt|0.0pt|0.0pt
+title=12|b|n|LinBiolinum(0)|"[LinBiolinum_RB.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 12.0pt|0.0pt|0.0pt plus 1.0fil
+AUTHOR=10.95|M|N|LINBIOLINUM(0)|"[LINBIOLINUM_R.OTF]/OT:SCRIPT=LATN;LANGUAGE=DFLT;+TNUM;+LNUM;MAPPING=TEX-TEXT;" AT 10.95PT|0.0PT|0.0PT
+author=7|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 7.0pt|0.0pt|0.0pt
+abstract=8|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt|0.0pt
+author=8|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt
+title=8|m|n|LinLibertine(0)|"[LinLibertine_R.otf]/OT:script=latn;language=dflt;+tnum;+lnum;mapping=tex-text;" at 8.0pt|0.0pt|0.0pt

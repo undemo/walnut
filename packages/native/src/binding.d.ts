@@ -48,6 +48,10 @@ export interface NativePlan {
 	files: unknown;
 	writes: Array<NativeFileWrite>;
 }
+export declare function exportWord(
+	root: string,
+	cancel: Cancellation,
+): Promise<Buffer>;
 export declare function byteOffset(text: string, units: number): number;
 export declare function utf16Offset(text: string, byte: number): number;
 export declare class NativeBuild {

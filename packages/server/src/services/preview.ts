@@ -27,6 +27,7 @@ export class PreviewService {
 	private job: Revision | undefined;
 	private session: Promise<LiveSession> | undefined;
 	private readonly inputs: PendingInputs;
+	readonly manuscript: Inputs;
 	private timer: ReturnType<typeof setTimeout> | undefined;
 	private running = false;
 	private pending = false;
@@ -54,6 +55,7 @@ export class PreviewService {
 		started?: (revision: number) => void,
 	) {
 		this.log = log;
+		this.manuscript = workspace;
 		this.started = started;
 		if (resources) {
 			this.cache = new PreviewCache(

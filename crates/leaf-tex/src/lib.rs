@@ -3,6 +3,7 @@ mod command;
 pub mod convergence;
 mod diagnostics;
 pub mod engine;
+pub mod figure;
 mod format;
 pub mod live;
 pub mod location;
@@ -17,7 +18,9 @@ impl CancelToken {
     pub fn cancel(&self) {
         self.0.store(true, Ordering::Release);
     }
-    pub(crate) fn check(&self) -> Result<(), TexError> {
+    /// # Errors
+    /// Returns `TexError::Cancelled` after cancellation.
+    pub fn check(&self) -> Result<(), TexError> {
         if self.0.load(Ordering::Acquire) {
             Err(TexError::Cancelled)
         } else {

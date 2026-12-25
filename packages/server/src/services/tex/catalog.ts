@@ -122,6 +122,26 @@ export function fileOwners<P extends TexPackage>(packages: Iterable<P>) {
 	return result;
 }
 
+// TeX Live retired the CTeX default fonts in December 2026.
+export const archivedFandol: TexPackage = {
+	name: "fandol",
+	description: "Fandol 中文字体",
+	category: "fonts",
+	size: 21582588,
+	checksum:
+		"309b19d6bff9d3e009610d698a73ba191da70cabd57157f274dfca7583a9e9b31fc30ea52b2b2ab3386be7290a680f8eb47dc92381c3da8251b01d8c6a65c3ff",
+	files: [
+		"Fang-Regular",
+		"Hei-Bold",
+		"Hei-Regular",
+		"Kai-Regular",
+		"Song-Bold",
+		"Song-Regular",
+	].map((style) => `fonts/opentype/public/fandol/Fandol${style}.otf`),
+	maps: [],
+	dependencies: [],
+};
+
 export class Catalog {
 	readonly packages = new Map<string, TexPackage>();
 	readonly files: ReturnType<typeof fileOwners>;
@@ -132,6 +152,8 @@ export class Catalog {
 			const pkg = readPackage(record);
 			if (pkg) this.packages.set(pkg.name, pkg);
 		}
+		if (this.packages.has("ctex") && !this.packages.has("fandol"))
+			this.packages.set("fandol", archivedFandol);
 		this.files = fileOwners(this.packages.values());
 	}
 	package(name: string) {

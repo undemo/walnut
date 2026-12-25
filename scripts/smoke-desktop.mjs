@@ -153,6 +153,9 @@ try {
 		}),
 		file,
 	);
+	await page
+		.getByRole("button", { name: "下载", exact: true })
+		.click({ timeout });
 	await page.getByRole("button", { name: "下载 PDF" }).click({ timeout });
 	assert.equal(await download.evaluate((d) => d.finished), "completed");
 	const pdf = await readFile(file);
