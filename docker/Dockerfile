@@ -19,7 +19,7 @@ ARG PNPM_VERSION=10.25.0
 ARG NPM_REGISTRY=https://registry.npmjs.org
 RUN arch=$(dpkg --print-architecture | sed s/amd64/x64/) && curl --retry 3 -fsSL ${NPM_REGISTRY}/node-linux-$arch/-/node-linux-$arch-${NODE_VERSION}.tgz | tar -xz -C /usr/local --strip-components=1 package/bin/node && node --version
 RUN mkdir -p /opt/pnpm && curl --retry 3 -fsSL ${NPM_REGISTRY}/pnpm/-/pnpm-${PNPM_VERSION}.tgz | tar -xz -C /opt/pnpm --strip-components=1 && ln -s /opt/pnpm/bin/pnpm.cjs /usr/local/bin/pnpm && pnpm --version
-RUN apt-get update && apt-get install -y --no-install-recommends mupdf-tools=1.21.1+ds2-1+deb12u1 chromium=156.0.8078.149-1~deb12u1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends mupdf-tools=1.21.1+ds2-1+deb12u1 chromium=156.0.8078.159-1~deb12u1 && rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends libxxhash-dev=0.8.1-1 && rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends libvips-tools=8.14.1-3+deb12u3 librsvg2-bin=2.54.7+dfsg-1~deb12u2 && rm -rf /var/lib/apt/lists/*
 ENV PATH="/cache/tex-base-2026/bin:${PATH}"
